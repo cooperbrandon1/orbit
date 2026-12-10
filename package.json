@@ -23,6 +23,7 @@
     "test": "npm run build && node --test \"dist/test/*.test.js\"",
     "check": "npm run test && node dist/src/cli.js validate examples/bakery && node dist/src/cli.js coverage examples/bakery",
     "demo:flat": "npm run build && node dist/demo/build.js",
+    "demo:page": "npm run build && node dist/demo/page-build.js",
     "example:map": "npm run build && node dist/src/cli.js viz examples/bakery --out site/index.html",
     "plugin:cli": "npm run build && node scripts/plugin-cli.mjs"
   },

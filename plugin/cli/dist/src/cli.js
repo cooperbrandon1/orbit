@@ -9635,6 +9635,146 @@ function blastText(g, id) {
   out.push(b.reliesOn.length ? "Relies on:" : "It relies on nothing recorded.", ...tiers(b.reliesOn));
   return out.join("\n");
 }
+var SHOW_KEYS = ["use_cases", "apps", "servers", "calls", "databases", "shared"];
+var SHOW_DEFAULT = { app: ["servers", "calls", "shared"] };
+var KIND_TYPE = { use_cases: "use_case", apps: "app", servers: "server", databases: "database", shared: "implementation" };
+function picksAll(g, view) {
+  const links = view.links.filter((l) => l.trust !== "known-false");
+  const outs = /* @__PURE__ */ new Map(), ins = /* @__PURE__ */ new Map();
+  for (const l of links) {
+    outs.set(l.a, [...outs.get(l.a) ?? [], l]);
+    ins.set(l.b, [...ins.get(l.b) ?? [], l]);
+  }
+  const outOf = (id, kind) => (outs.get(id) ?? []).filter((l) => l.kind === kind).map((l) => l.b);
+  const intoOf = (id, kind) => (ins.get(id) ?? []).filter((l) => l.kind === kind).map((l) => l.a);
+  const typeOf = (id) => g.byId.get(id)?.type;
+  const isType = (t) => (id) => typeOf(id) === t;
+  const builtIn = (from) => {
+    const out2 = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set([from]);
+    let frontier = [[from, []]];
+    while (frontier.length) {
+      const next = [];
+      for (const [at, via] of frontier)
+        for (const c of outOf(at, "builds_in"))
+          if (!seen.has(c)) {
+            seen.add(c);
+            out2.set(c, via);
+            next.push([c, [...via, c]]);
+          }
+      frontier = next;
+    }
+    return out2;
+  };
+  const buildersOf = (code) => {
+    const apps = /* @__PURE__ */ new Set(), seen = /* @__PURE__ */ new Set([code]);
+    let frontier = [code];
+    while (frontier.length) {
+      const next = [];
+      for (const at of frontier)
+        for (const x of intoOf(at, "builds_in")) {
+          if (seen.has(x))
+            continue;
+          seen.add(x);
+          isType("app")(x) ? apps.add(x) : next.push(x);
+        }
+      frontier = next;
+    }
+    return [...apps];
+  };
+  const footprint = (id) => {
+    const base = /* @__PURE__ */ new Set(), context = /* @__PURE__ */ new Set();
+    let apps = [];
+    switch (typeOf(id)) {
+      case "persona": {
+        const ucs = outOf(id, "uses");
+        ucs.forEach((u) => base.add(u));
+        apps = [...new Set(ucs.flatMap((u) => outOf(u, "in")))];
+        apps.forEach((a) => context.add(a));
+        break;
+      }
+      case "use_case":
+        [...outOf(id, "in"), ...intoOf(id, "uses")].forEach((x) => base.add(x));
+        apps = outOf(id, "in");
+        break;
+      case "app":
+        apps = [id];
+        break;
+      case "server":
+        intoOf(id, "runs_on").forEach((x) => base.add(x));
+        apps = intoOf(id, "runs_on").filter(isType("app"));
+        break;
+      case "database": {
+        const users = intoOf(id, "data");
+        [...users, ...outOf(id, "runs_on")].forEach((x) => base.add(x));
+        for (const c of users.filter(isType("implementation")))
+          for (const a of buildersOf(c)) {
+            base.add(a);
+            (builtIn(a).get(c) ?? []).forEach((x) => base.add(x));
+          }
+        apps = [...base].filter(isType("app"));
+        break;
+      }
+      case "implementation":
+        [...intoOf(id, "builds_in"), ...outOf(id, "builds_in"), ...outOf(id, "calls"), ...outOf(id, "data")].forEach((x) => base.add(x));
+        apps = buildersOf(id);
+        apps.forEach((a) => base.add(a));
+        break;
+      case "integration": {
+        const callers = intoOf(id, "calls");
+        callers.forEach((x) => base.add(x));
+        apps = [.../* @__PURE__ */ new Set([...callers.filter(isType("app")), ...callers.filter(isType("implementation")).flatMap(buildersOf)])];
+        apps.forEach((a) => base.add(a));
+        break;
+      }
+    }
+    return { base, context, apps };
+  };
+  const further = (apps) => {
+    const add = Object.fromEntries(SHOW_KEYS.map((k) => [k, /* @__PURE__ */ new Set()]));
+    const via = Object.fromEntries(SHOW_KEYS.map((k) => [k, /* @__PURE__ */ new Set()]));
+    for (const a of apps) {
+      add.apps.add(a);
+      for (const u of intoOf(a, "in"))
+        add.use_cases.add(u);
+      for (const sv of outOf(a, "runs_on"))
+        add.servers.add(sv);
+      for (const c of [...outOf(a, "calls"), ...intoOf(a, "calls")])
+        add.calls.add(c);
+      for (const d of outOf(a, "data"))
+        add.databases.add(d);
+      for (const [c, through] of builtIn(a)) {
+        add.shared.add(c);
+        through.forEach((x) => via.shared.add(x));
+        for (const d of outOf(c, "data")) {
+          add.databases.add(d);
+          [...through, c].forEach((x) => via.databases.add(x));
+        }
+        for (const t of outOf(c, "calls")) {
+          add.calls.add(t);
+          [...through, c].forEach((x) => via.calls.add(x));
+        }
+      }
+    }
+    return { add, via };
+  };
+  const out = /* @__PURE__ */ new Map();
+  for (const n of view.nodes) {
+    const id = n.id;
+    const { base, context, apps } = footprint(id);
+    const { add, via } = further(apps);
+    const t = typeOf(id);
+    const has = (k) => [...base].some((x) => typeOf(x) === KIND_TYPE[k]);
+    const options = SHOW_KEYS.map((key2) => {
+      const fixed = t === "persona" && key2 === "use_cases";
+      const enabled = !fixed && [...add[key2]].some((x) => x !== id && !base.has(x));
+      return { key: key2, enabled, always: !enabled && (fixed || t === KIND_TYPE[key2] || has(key2)) };
+    });
+    const offered = (k) => options.find((o) => o.key === k).enabled;
+    const keep = (m) => Object.fromEntries(SHOW_KEYS.filter((k) => offered(k) && m[k].size).map((k) => [k, [...m[k]]]));
+    out.set(id, { base: [...base], context: [...context], add: keep(add), via: keep(via), options });
+  }
+  return out;
+}
 
 // dist/src/affected.js
 import { execFileSync } from "node:child_process";
@@ -10545,7 +10685,7 @@ function mapData(g, focus) {
 }
 function systemData(g) {
   const view = systemView(g);
-  return { nodes: view.nodes, links: view.links, blast: Object.fromEntries(blastAll(g, view)) };
+  return { nodes: view.nodes, links: view.links, blast: Object.fromEntries(blastAll(g, view)), picks: Object.fromEntries(picksAll(g, view)), showDefault: SHOW_DEFAULT };
 }
 function templatePath(file = "map.html") {
   const here = dirname(fileURLToPath(import.meta.url));

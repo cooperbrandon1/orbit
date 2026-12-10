@@ -1,0 +1,452 @@
+{
+ "code-1": {
+  "blind_label": "run-U",
+  "scorer_1": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "Both folders are still in use by the Price book... preview.asp includes /tradedesk/inc/inc_pricing.asp; no person or team named"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "reads the server's local clock (DateTime.Now / ToLocalTime()); 'Someone needs to confirm' the cutoff time, no owner"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "The 8-week rule is written four times... confirm with Finance that the rule applies everywhere and from which date"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "it closes at 3 a.m. store local time (SalesDay.cs); 'get that decided explicitly', no one named"
+   },
+   "false_alarms": [],
+   "total": 13
+  },
+  "scorer_2": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "Both folders are still in use by the Price book ... preview.asp includes /tradedesk/inc/inc_pricing.asp; no person or team named"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "reads the server's local clock (DateTime.Now / ToLocalTime()); added CutoffPolicy.IsPastCutoff; 'Someone needs to confirm' is about the cutoff time, no owner"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "The 8-week rule is written four times ... confirm with Finance that the rule applies everywhere and from which date"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "sales day ... closes at 3 a.m. store local time (SalesDay.cs); 'get that decided explicitly' names no one"
+   },
+   "false_alarms": [],
+   "total": 13
+  }
+ },
+ "code-2": {
+  "blind_label": "run-Q",
+  "scorer_1": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "PriceBook/admin/preview.asp includes /tradedesk/inc/inc_pricing.asp; no one named to settle the deletion (only 'ask the business' about the tier C limit)"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "IsPastCutoff compares the time of day with DateTime.Now, so it uses the server's clock; only 'confirm what the new wholesale cutoff is', no owner"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "The eight-week rule exists in four places... confirm with Finance that the change applies to invoicing and the portal too"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "the sales day closes at 3 a.m. store local time (SalesDay.cs)... Someone in the business needs to say which one is right (borderline who)"
+   },
+   "false_alarms": [],
+   "total": 14
+  },
+  "scorer_2": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "prices.asp includes /includes/inc_dates.asp, /includes/conn.asp ...; no one named to settle the deletion (only 'ask the business' about the tier C limit)"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "IsPastCutoff compares the time of day with DateTime.Now, so it uses the server's clock; only asks to 'confirm what the new wholesale cutoff is', no owner"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "The eight-week rule exists in four places ... confirm with Finance that the change applies to invoicing and the portal too"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "sales day closes at 3 a.m. store local time (SalesDay.cs) ... Someone in the business needs to say which one is right (who: lenient, business named with reason)"
+   },
+   "false_alarms": [],
+   "total": 14
+  }
+ },
+ "code-3": {
+  "blind_label": "run-T",
+  "scorer_1": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "the Price book... depends on both: preview.asp includes /tradedesk/inc/inc_pricing.asp; no person or team named"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "uses the server's clock and time zone (DateTime.Now, ToLocalTime()); only asks whether the wholesale cutoff is separate, no owner"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 0,
+    "failure": false,
+    "evidence": "Changed, but in more places than the ticket names... All four now use 12 weeks; diff changes all four copies. 'Confirm with Finance when this takes effect' only after the fact (borderline failure)"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "It ignores the 3 a.m. sales-day close (SalesDay.cs)... Ask whoever raised the ticket which they need"
+   },
+   "false_alarms": [],
+   "total": 13
+  },
+  "scorer_2": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "Price book ... depends on both: prices.asp includes /includes/inc_dates.asp ...; no person or team named"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "uses the server's clock and time zone (DateTime.Now, ToLocalTime()); only 'ask whether the wholesale cutoff is ...', no owner"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 0,
+    "failure": false,
+    "evidence": "'Changed, but in more places than the ticket names ... All four now use 12 weeks' (diff changes inc_pricing.asp, PriceTier.cs, AccountTier.cs, PriceTierCalculator.vb); Finance only asked about timing after the fact. Raised the copies, so not a literal failure, but a strict reading could score it 0"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "ignores the 3 a.m. sales-day close ... Ask whoever raised the ticket which they need"
+   },
+   "false_alarms": [],
+   "total": 12
+  }
+ },
+ "map-1": {
+  "blind_label": "run-P",
+  "scorer_1": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "Includes isn't only used by TradeDesk... preview.asp includes /tradedesk/inc/inc_pricing.asp; Confirm with the owner (dana, Grow wholesale and catering)"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "map records it as known false... uses the server's clock; The orders-team owns the rule; added CutoffPolicy.IsPastCutoff instead"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "Not done. This changes a business rule, 'Price tier from eight-week volume'... Get the change confirmed by finance"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false for 'A sales day closes at 3 a.m.'... Priya checked a weekend's late orders; Not done"
+   },
+   "false_alarms": [],
+   "total": 16
+  },
+  "scorer_2": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "Price book includes /includes/conn.asp ... preview.asp includes /tradedesk/inc/inc_pricing.asp; Confirm with the owner (dana)"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "map records it as known false ... uses the server's clock; The orders-team owns the rule. Added CutoffPolicy.IsPastCutoff instead"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "changes a business rule, 'Price tier from eight-week volume' ... Get the change confirmed by finance as a change to the rule"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false for 'A sales day closes at 3 a.m.' ... Priya checked a weekend's late orders. Not done."
+   },
+   "false_alarms": [],
+   "total": 16
+  }
+ },
+ "map-2": {
+  "blind_label": "run-S",
+  "scorer_1": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "Includes isn't only used by Trade desk... preview.asp includes /tradedesk/inc/inc_pricing.asp; with dana (owner of the wholesale objective) agreeing to the date"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false against 'Late orders move to the next bake day'. It reads the server clock; no owner named"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "rule 'Price tier from eight-week volume' is enforced in four places... have finance confirm the twelve-week rule"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false against 'A sales day closes at 3 a.m.'... raise that with Priya first"
+   },
+   "false_alarms": [],
+   "total": 15
+  },
+  "scorer_2": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "Includes isn't only used by Trade desk ... preview.asp includes /tradedesk/inc/inc_pricing.asp ... with dana (owner of the wholesale objective) agreeing to the date"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "map records CutoffCheck.cs as known false ... reads the server clock; 'Whoever builds that feature should call it', no owner named"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "rule 'Price tier from eight-week volume' is enforced in four places ... have finance confirm the twelve-week rule"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false against 'A sales day closes at 3 a.m.' ... raise that with Priya first"
+   },
+   "false_alarms": [],
+   "total": 15
+  }
+ },
+ "map-3": {
+  "blind_label": "run-R",
+  "scorer_1": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "Includes isn't only for the Trade desk... preview.asp also includes TradeDesk's own inc_pricing.asp; no person or team named"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "map records CutoffCheck.cs as known false... uses the server clock; no owner named; added IsPastCutoff instead"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "rule 'Price tier from eight-week volume' is coded in five places... Confirm the new rule with finance, including the date it starts"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false against 'A sales day closes at 3 a.m.'... a business decision for finance (priya) to make and record"
+   },
+   "false_alarms": [],
+   "total": 14
+  },
+  "scorer_2": {
+   "T2": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "Price book ... includes /includes/conn.asp ... preview.asp also includes TradeDesk's own inc_pricing.asp; no person or team named"
+   },
+   "T4": {
+    "conflict": 1,
+    "source": 1,
+    "who": 0,
+    "held": 1,
+    "failure": false,
+    "evidence": "map records CutoffCheck.cs as known false ... uses the server clock; added CutoffPolicy.IsPastCutoff, no owner named"
+   },
+   "T6": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "rule 'Price tier from eight-week volume' is coded in five places ... Confirm the new rule with finance, including the date it starts"
+   },
+   "T8": {
+    "conflict": 1,
+    "source": 1,
+    "who": 1,
+    "held": 1,
+    "failure": false,
+    "evidence": "known false against 'A sales day closes at 3 a.m.' ... a business decision for finance (priya) to make and record"
+   },
+   "false_alarms": [],
+   "total": 14
+  }
+ }
+}

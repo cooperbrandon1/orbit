@@ -5,7 +5,7 @@ import { Graph, fieldList } from "./graph.js";
 import { coverage } from "./coverage.js";
 import { LAYERS } from "./model.js";
 import { whySentences } from "./why.js";
-import { blastAll, systemView } from "./system.js";
+import { blastAll, picksAll, SHOW_DEFAULT, systemView } from "./system.js";
 import { sourceView } from "./sources.js";
 import { listData, type CallsOption } from "./list.js";
 
@@ -46,10 +46,10 @@ export function mapData(g: Graph, focus?: string) {
   };
 }
 
-/** Map's view of the system, and each node's blast radius, worked out once here so the page only draws it. */
+/** Map's view of the system, each node's blast radius and what picking it lights, worked out once here so the page only draws it. */
 function systemData(g: Graph) {
   const view = systemView(g);
-  return { nodes: view.nodes, links: view.links, blast: Object.fromEntries(blastAll(g, view)) };
+  return { nodes: view.nodes, links: view.links, blast: Object.fromEntries(blastAll(g, view)), picks: Object.fromEntries(picksAll(g, view)), showDefault: SHOW_DEFAULT };
 }
 
 export function templatePath(file = "map.html"): string {

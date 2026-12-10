@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node dist/src/cli.js viz examples/bakery --out site/index.html
+      - run: node dist/demo/page-build.js site/how-it-works.html
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push' && !github.event.repository.private
         with:
