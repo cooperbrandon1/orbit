@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EXAMPLE, memRepo } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
-import { blast, blastAll, blastText, systemView } from "../src/system.js";
+import { blast, blastAll, blastText, lit, picksAll, SHOW_DEFAULT, systemView } from "../src/system.js";
 
 // A small shop: the web host runs the shop app and its orders code; the till's lookup code calls the orders
 // code; the till's checkout code calls a payment provider only.
@@ -101,4 +101,100 @@ test("the example: the shop's web host takes down the online shop, and the till 
   assert.match(text, /Online shop  \[/);
   assert.match(text, /Store till \(partly: some of its code needs it\)/);
   assert.match(blastText(new Graph(load(EXAMPLE)), "rule:order-cutoff"), /not in the system view|No node/);
+});
+
+// Picks: what lighting one node shows in System, before and after the reader ticks "Also show" boxes.
+const picksOf = (g: Graph) => picksAll(g, systemView(g));
+const opt = (p: ReturnType<typeof picksOf> extends Map<string, infer P> ? P : never, key: string) => p.options.find((o) => o.key === key)!;
+const sorted = (xs: Iterable<string>) => [...xs].sort();
+
+test("a persona lights its use cases, with the apps they happen in shown faintly, and can add more from those apps", () => {
+  const p = picksOf(shop()).get("persona:clerk")!;
+  assert.deepEqual(sorted(p.base), ["use_case:check-out", "use_case:look-up"]);
+  assert.deepEqual(p.context, ["app:till"]);
+  // Its use cases are already shown, so that box is ticked and greyed; the till's calls are on offer.
+  assert.deepEqual(opt(p, "use_cases"), { key: "use_cases", enabled: false, always: true });
+  assert.equal(opt(p, "calls").enabled, true);
+  assert.deepEqual(sorted(lit(p, []).near), ["use_case:check-out", "use_case:look-up"]);
+  assert.deepEqual(sorted(lit(p, ["calls"]).near), ["app:shop", "integration:payments", "use_case:check-out", "use_case:look-up"]);
+  // Ticking apps lights the till, so it no longer shows faintly.
+  assert.deepEqual(lit(p, ["apps"]).context.size, 0);
+});
+
+test("a server lights what runs on it; a box with nothing to add is greyed, ticked only when the pick already shows that kind", () => {
+  const p = picksOf(shop()).get("server:web")!;
+  assert.deepEqual(p.base, ["app:shop"]);
+  assert.deepEqual(opt(p, "apps"), { key: "apps", enabled: false, always: true });
+  assert.deepEqual(opt(p, "servers"), { key: "servers", enabled: false, always: true });
+  assert.deepEqual(opt(p, "databases"), { key: "databases", enabled: false, always: false });
+  assert.equal(opt(p, "use_cases").enabled, true);
+  assert.deepEqual(sorted(lit(p, ["use_cases"]).near), ["app:shop", "use_case:buy-online"]);
+});
+
+test("shared code lights the apps that build it in, and a database reached through it brings the code along faintly", () => {
+  const lib = (id: string, links: Record<string, unknown>[]) => ({ ...node(id, links), library: true });
+  const g = shop([
+    node("database:stock"),
+    lib("implementation:common", [link("app:shop", "part_of"), link("implementation:inner", "depends_on")]),
+    lib("implementation:inner", [link("app:shop", "part_of"), link("database:stock", "uses")]),
+    node("implementation:shop-page", [link("app:shop", "part_of"), link("implementation:common", "depends_on")]),
+    node("implementation:till-page", [link("app:till", "part_of"), link("implementation:common", "depends_on")]),
+  ]);
+  const picks = picksOf(g);
+  const common = picks.get("implementation:common")!;
+  assert.ok(["app:shop", "app:till"].every((a) => common.base.includes(a)));
+  // The till reaches the stock database only through the two libraries, which show faintly to carry the line.
+  const till = picks.get("app:till")!;
+  assert.equal(opt(till, "databases").enabled, true);
+  const { near, context } = lit(till, ["databases"]);
+  assert.ok(near.has("database:stock"));
+  assert.deepEqual(sorted(context), ["implementation:common", "implementation:inner"]);
+  assert.deepEqual(SHOW_DEFAULT.app, ["servers", "calls", "shared"]);
+});
+
+test("a known-false link lights nothing", () => {
+  const g = shop([node("use_case:refund", [link("persona:clerk", "serves", "contradicted"), link("app:till", "happens_in")])]);
+  assert.ok(!picksOf(g).get("persona:clerk")!.base.includes("use_case:refund"));
+});
+
+test("the page lights a pick the same way lit does, for every pick and every set of ticked boxes", async () => {
+  // The page can't import TypeScript, so it keeps its own few lines that combine a pick with the ticked boxes. This
+  // runs those lines from viz/map.html against lit on the whole example, so the two can't drift apart.
+  const { readFileSync } = await import("node:fs");
+  const { templatePath } = await import("../src/viz.js");
+  const { SHOW_KEYS } = await import("../src/system.js");
+  const html = readFileSync(templatePath(), "utf8");
+  const src = html.slice(html.indexOf("  const SHOW = ["), html.indexOf("  function lightOf("));
+  const g = new Graph(await load(EXAMPLE));
+  const view = systemView(g);
+  const picks = picksAll(g, view);
+  const page = new Function("SYS", "byId", "T", `${src}\nreturn { nextTo, shownFor };`)(
+    { picks: Object.fromEntries(picks), showDefault: SHOW_DEFAULT },
+    g.byId,
+    () => ({ plural: "Apps" }),
+  ) as { nextTo: (id: string) => { near: Set<string>; context: Set<string> }; shownFor: Map<string, Set<string>> };
+  for (const n of view.nodes) {
+    const type = g.byId.get(n.id)!.type;
+    for (let mask = 0; mask < 1 << SHOW_KEYS.length; mask++) {
+      const ticked = SHOW_KEYS.filter((_, i) => mask & (1 << i));
+      page.shownFor.set(type, new Set(ticked));
+      const a = page.nextTo(n.id), b = lit(picks.get(n.id)!, ticked);
+      assert.deepEqual([sorted(a.near), sorted(a.context)], [sorted(b.near), sorted(b.context)], `${n.id} with ${ticked.join(", ") || "nothing"} ticked`);
+    }
+  }
+});
+
+test("a third party an app calls only through shared code lights under Calls, the shared code faint to carry the line", () => {
+  const lib = (id: string, links: Record<string, unknown>[]) => ({ ...node(id, links), library: true });
+  const g = shop([
+    node("integration:sms"),
+    lib("implementation:texts", [link("app:shop", "part_of"), link("integration:sms", "depends_on")]),
+    node("implementation:shop-notify", [link("app:shop", "part_of"), link("implementation:texts", "depends_on")]),
+    node("implementation:till-notify", [link("app:till", "part_of"), link("implementation:texts", "depends_on")]),
+  ]);
+  const till = picksOf(g).get("app:till")!;
+  assert.equal(opt(till, "calls").enabled, true);
+  const { near, context } = lit(till, ["calls"]);
+  assert.ok(near.has("integration:sms"));
+  assert.deepEqual(sorted(context), ["implementation:texts"]);
 });

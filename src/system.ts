@@ -285,3 +285,192 @@ export function blastText(g: Graph, id: string): string {
   out.push(b.reliesOn.length ? "Relies on:" : "It relies on nothing recorded.", ...tiers(b.reliesOn));
   return out.join("\n");
 }
+
+// ------------------------------------------------------------------ picks
+// What a pick lights in System. Its own footprint always; anything further out is the reader's choice, from a row of
+// "Also show" boxes. Further out is reached from the pick's apps: a persona's are the apps its use cases happen in, a
+// server's the apps on it, a database's the apps that use it, shared code's the apps that build it in. Worked out here,
+// once per node, so the page only combines it with the boxes the reader has ticked.
+
+/** The "Also show" boxes, in the order they are drawn. */
+export const SHOW_KEYS = ["use_cases", "apps", "servers", "calls", "databases", "shared"] as const;
+export type ShowKey = (typeof SHOW_KEYS)[number];
+/** Ticked when a pick of that type is first made. */
+export const SHOW_DEFAULT: Readonly<Record<string, readonly ShowKey[]>> = { app: ["servers", "calls", "shared"] };
+/** The node type a box is about; calls can reach apps and third parties alike, so it has none. */
+const KIND_TYPE: Partial<Record<ShowKey, string>> = { use_cases: "use_case", apps: "app", servers: "server", databases: "database", shared: "implementation" };
+
+export interface ShowOption {
+  key: ShowKey;
+  /** Ticking it would light something new. */
+  enabled: boolean;
+  /** Not enabled because the pick already shows that kind (drawn ticked), rather than because there is none. */
+  always: boolean;
+}
+
+export interface Pick {
+  /** Always lit: the pick's own footprint. */
+  base: string[];
+  /** Shown faintly so the lines to what is lit can be drawn. */
+  context: string[];
+  /** What each box lights when ticked, and what then shows faintly to carry its lines. */
+  add: Partial<Record<ShowKey, string[]>>;
+  via: Partial<Record<ShowKey, string[]>>;
+  options: ShowOption[];
+}
+
+/** Every node in the view, and what picking it lights. */
+export function picksAll(g: Graph, view: SystemView): Map<string, Pick> {
+  const links = view.links.filter((l) => l.trust !== "known-false");
+  const outs = new Map<string, SysLink[]>(), ins = new Map<string, SysLink[]>();
+  for (const l of links) {
+    outs.set(l.a, [...(outs.get(l.a) ?? []), l]);
+    ins.set(l.b, [...(ins.get(l.b) ?? []), l]);
+  }
+  const outOf = (id: string, kind: Kind) => (outs.get(id) ?? []).filter((l) => l.kind === kind).map((l) => l.b);
+  const intoOf = (id: string, kind: Kind) => (ins.get(id) ?? []).filter((l) => l.kind === kind).map((l) => l.a);
+  const typeOf = (id: string) => g.byId.get(id)?.type;
+  const isType = (t: string) => (id: string) => typeOf(id) === t;
+
+  /** Shared code an app or shared code builds in, through other shared code: code → the shared code passed through. */
+  const builtIn = (from: string) => {
+    const out = new Map<string, string[]>(), seen = new Set([from]);
+    let frontier: [string, string[]][] = [[from, []]];
+    while (frontier.length) {
+      const next: [string, string[]][] = [];
+      for (const [at, via] of frontier)
+        for (const c of outOf(at, "builds_in"))
+          if (!seen.has(c)) {
+            seen.add(c);
+            out.set(c, via);
+            next.push([c, [...via, c]]);
+          }
+      frontier = next;
+    }
+    return out;
+  };
+  /** Apps that build shared code in, directly or through other shared code. */
+  const buildersOf = (code: string) => {
+    const apps = new Set<string>(), seen = new Set([code]);
+    let frontier = [code];
+    while (frontier.length) {
+      const next: string[] = [];
+      for (const at of frontier)
+        for (const x of intoOf(at, "builds_in")) {
+          if (seen.has(x)) continue;
+          seen.add(x);
+          isType("app")(x) ? apps.add(x) : next.push(x);
+        }
+      frontier = next;
+    }
+    return [...apps];
+  };
+
+  const footprint = (id: string) => {
+    const base = new Set<string>(), context = new Set<string>();
+    let apps: string[] = [];
+    switch (typeOf(id)) {
+      case "persona": {
+        const ucs = outOf(id, "uses");
+        ucs.forEach((u) => base.add(u));
+        apps = [...new Set(ucs.flatMap((u) => outOf(u, "in")))];
+        // Use cases are drawn around their apps, so those apps show faintly behind them.
+        apps.forEach((a) => context.add(a));
+        break;
+      }
+      case "use_case":
+        [...outOf(id, "in"), ...intoOf(id, "uses")].forEach((x) => base.add(x));
+        apps = outOf(id, "in");
+        break;
+      case "app":
+        apps = [id];
+        break;
+      case "server":
+        intoOf(id, "runs_on").forEach((x) => base.add(x));
+        apps = intoOf(id, "runs_on").filter(isType("app"));
+        break;
+      case "database": {
+        // Everything that keeps data in it, and the apps that build in shared code that does.
+        const users = intoOf(id, "data");
+        [...users, ...outOf(id, "runs_on")].forEach((x) => base.add(x));
+        for (const c of users.filter(isType("implementation")))
+          for (const a of buildersOf(c)) {
+            base.add(a);
+            (builtIn(a).get(c) ?? []).forEach((x) => base.add(x));
+          }
+        apps = [...base].filter(isType("app"));
+        break;
+      }
+      case "implementation":
+        [...intoOf(id, "builds_in"), ...outOf(id, "builds_in"), ...outOf(id, "calls"), ...outOf(id, "data")].forEach((x) => base.add(x));
+        apps = buildersOf(id);
+        apps.forEach((a) => base.add(a));
+        break;
+      case "integration": {
+        const callers = intoOf(id, "calls");
+        callers.forEach((x) => base.add(x));
+        apps = [...new Set([...callers.filter(isType("app")), ...callers.filter(isType("implementation")).flatMap(buildersOf)])];
+        apps.forEach((a) => base.add(a));
+        break;
+      }
+    }
+    return { base, context, apps };
+  };
+
+  const further = (apps: string[]) => {
+    const add = Object.fromEntries(SHOW_KEYS.map((k) => [k, new Set<string>()])) as Record<ShowKey, Set<string>>;
+    const via = Object.fromEntries(SHOW_KEYS.map((k) => [k, new Set<string>()])) as Record<ShowKey, Set<string>>;
+    for (const a of apps) {
+      add.apps.add(a);
+      for (const u of intoOf(a, "in")) add.use_cases.add(u);
+      for (const sv of outOf(a, "runs_on")) add.servers.add(sv);
+      for (const c of [...outOf(a, "calls"), ...intoOf(a, "calls")]) add.calls.add(c);
+      for (const d of outOf(a, "data")) add.databases.add(d);
+      for (const [c, through] of builtIn(a)) {
+        add.shared.add(c);
+        through.forEach((x) => via.shared.add(x));
+        // A database or a third party the app reaches only through shared code: that code shows faintly, carrying the line.
+        for (const d of outOf(c, "data")) {
+          add.databases.add(d);
+          [...through, c].forEach((x) => via.databases.add(x));
+        }
+        for (const t of outOf(c, "calls")) {
+          add.calls.add(t);
+          [...through, c].forEach((x) => via.calls.add(x));
+        }
+      }
+    }
+    return { add, via };
+  };
+
+  const out = new Map<string, Pick>();
+  for (const n of view.nodes) {
+    const id = n.id;
+    const { base, context, apps } = footprint(id);
+    const { add, via } = further(apps);
+    const t = typeOf(id);
+    const has = (k: ShowKey) => [...base].some((x) => typeOf(x) === KIND_TYPE[k]);
+    // Every box, always in the same place. One that would light nothing new is disabled: ticked when the pick already
+    // shows that kind (a persona's use cases, a server's apps), unticked when there is none to show.
+    const options = SHOW_KEYS.map((key) => {
+      const fixed = t === "persona" && key === "use_cases";
+      const enabled = !fixed && [...add[key]].some((x) => x !== id && !base.has(x));
+      return { key, enabled, always: !enabled && (fixed || t === KIND_TYPE[key] || has(key)) };
+    });
+    const offered = (k: ShowKey) => options.find((o) => o.key === k)!.enabled;
+    const keep = (m: Record<ShowKey, Set<string>>) => Object.fromEntries(SHOW_KEYS.filter((k) => offered(k) && m[k].size).map((k) => [k, [...m[k]]]));
+    out.set(id, { base: [...base], context: [...context], add: keep(add), via: keep(via), options });
+  }
+  return out;
+}
+
+/** What one pick lights, given the boxes ticked for its type: lit, and shown faintly. */
+export function lit(p: Pick, ticked: Iterable<ShowKey>): { near: Set<string>; context: Set<string> } {
+  const near = new Set(p.base), context = new Set(p.context);
+  for (const k of ticked) {
+    p.add[k]?.forEach((x) => near.add(x));
+    p.via[k]?.forEach((x) => context.add(x));
+  }
+  for (const x of near) context.delete(x);
+  return { near, context };
+}

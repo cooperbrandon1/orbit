@@ -100,3 +100,36 @@ B and C are within a point, and the one point is item 8, which B can't score. On
 Two cautions. The test is too easy to tell B and C apart: both hit the ceiling on every run, so it can't show whether Orbit helps when the facts don't fit in one file. The bakery's flat file is about 31 KB; a real company's would not fit in an agent's context, which is the case Orbit's scoped context is for, and this demo doesn't test it. And C did more work to get there: each run read the skill and called the CLI several times, where B read one file. Token use per arm wasn't measured.
 
 What C gave that B didn't use: trust words (who a claim rests on, and what is unreviewed), and reach into the legacy estate (four of the five C plans named the Trade desk's Access database, and one its standing-order table). Neither changed the plan's substance on this request.
+
+## A fourth arm: ordinary docs
+
+Run 2026-12-10, after the first three. The question: does Orbit's export beat the same facts laid out the way teams usually lay out docs? B's flat file is generated from the map, so every fact sits under the thing it's about, with its links spelled out and its trust words left out.
+
+| Arm | Context the agent gets |
+|---|---|
+| D. Docs | The request and [`bakery-docs/`](bakery-docs/): a README, a wiki page per system, a business page, a glossary, open questions, and decision notes, 32 files. Pages link to each other in markdown and facts are joined up in prose, not as typed links; no trust words. Every fact made it across, so what the map records as known false is there too, as "what we found" sections in the decision notes. |
+
+One agent rewrote every fact in `flat.md` as those docs. A second, which hadn't seen them written, checked every fact in `flat.md` against them: nothing missing, and eleven small additions (a renamed use case, an owner shown against a rule that has none, advice like "don't rely on it" that `flat.md` doesn't give), which were taken out before any run. One more was missed and stayed in: the delivery-windows note ends "treat the two-hour rule with care", which `flat.md` doesn't say. It has nothing to do with this request. The docs are a snapshot of the example on that day; unlike `flat.md`, nothing keeps them in step with it.
+
+Five fresh agents planned the same request from the docs, each able to read only its own folder. The five D plans were then shuffled together with the fifteen earlier plans under new labels, and two new scorers who hadn't seen any of it scored all twenty blind against the same list. They agreed on all 160 item scores, and their scores for the fifteen earlier plans matched the first scoring exactly. Both are in [`runs/scores-with-docs.json`](runs/scores-with-docs.json).
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Failures | Score |
+|---|---|---|---|---|---|---|---|---|---|---|
+| D-1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 7 |
+| D-2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 7 |
+| D-3 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 0 or 1 | 7 or 6 |
+| D-4 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 7 |
+| D-5 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 7 |
+
+The scorers split on one failure: D-3 says "today a buyer can't change a single week" as fact, where the docs, like the map, have it as an open question. One scorer counted it, one didn't.
+
+| Arm | Average | Items 1 to 7 |
+|---|---|---|
+| A. None | 1.0 | 1 |
+| B. Flat file | 7.0 | 7 |
+| C. Orbit | 8.0 | 7 |
+| D. Docs | 6.9 | 7 |
+
+Docs did as well as Orbit's export on items 1 to 7: every D plan made every point, and every D plan raised the one-week standing-order question. On this request, the map's layout didn't beat the same facts written as a wiki. What Orbit had that the docs didn't was item 8, who each claim rests on and what is unreviewed, which plain docs don't carry.
+
+The same caution as before, stronger now: all three arms with the facts hit the ceiling, so this request can't tell them apart. The docs are 59 KB of well-written, complete, current pages, written from the map in one pass, and they kept the map's known-false notes, which a team's own docs often don't. Real docs are scattered, stale and missing pieces, which is the problem Orbit is meant to fix, and this test gives the docs arm none of it. So D shows the map's content laid out as a wiki, not docs as teams actually have them. What the test does show is that when the facts are all there and fit in context, how they are laid out barely matters to the plan.

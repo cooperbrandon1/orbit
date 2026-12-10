@@ -2,7 +2,7 @@
 
 Orbit is a map of what a business's software does and why. It links what the business needs (objectives, the people it serves, what they do, the rules they follow) to the apps, code, databases and servers that deliver it. The map is plain YAML in git, so people read it in the browser and agents read it as files.
 
-See it on a fictional bakery chain: [the example map](https://cooperbrandon1.github.io/orbit/).
+See it on a fictional bakery chain: [the example map](https://cooperbrandon1.github.io/orbit/), and [how it works, with what blind-scored tests showed](https://cooperbrandon1.github.io/orbit/how-it-works.html).
 
 ## What it does
 
@@ -25,10 +25,11 @@ Everything on the map passes through an AI model. Check your AI policy and data 
 
 ## Does it help?
 
-Two tests on the fictional example, each scored blind by two scorers:
+Three tests on the fictional example, each scored blind by two scorers ([charts](https://cooperbrandon1.github.io/orbit/how-it-works.html#tested)):
 
-- **Planning a change** ([`demo/wholesale-cutoff`](demo/wholesale-cutoff)): plans written with no knowledge of the business scored 1 of 8; with the map, 7 to 8 of 8. Whether an agent read the map as one file or through Orbit's tools made almost no difference, so agents read it as files.
+- **Planning a change** ([`demo/wholesale-cutoff`](demo/wholesale-cutoff)): plans written with no knowledge of the business scored 1 of 8; with the facts, about 7, whether they came as the map in one file, as a 32-page team wiki, or through Orbit's tools. Orbit's extra point was saying who stands behind each claim. How the facts were laid out made almost no difference, so agents read the map as files.
 - **A legacy rewrite** ([`demo/rewrite-trade-desk`](demo/rewrite-trade-desk)): with only the code, every plan missed that another app builds in the old app's pricing include and breaks when it goes. With the map, every plan caught it.
+- **Stopping on a bad ticket** ([`demo/defensive`](demo/defensive)): given eight tickets, four of which go against what the team knows, agents with and without the map caught all four conflicts, since this code shows them. With the map they also said who settles each one (9 of 12 against 5); without it, one run changed a pricing rule everywhere before asking. Neither refused an ordinary ticket.
 
 ## Install
 
