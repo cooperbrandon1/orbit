@@ -1,0 +1,52 @@
+import { Graph } from "./graph.js";
+// Why a node exists, in words: each path up to an objective or persona read back as one sentence, carrying
+// the weakest trust word along the way. Shown in the map's side panel.
+/** Weakest first. A sentence is only as trusted as its weakest hop. */
+const ORDER = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
+const weakest = (ts) => ts.reduce((a, b) => (ORDER.indexOf(b) < ORDER.indexOf(a) ? b : a), "reviewed");
+export const linkTrust = (s) => (s === "confirmed" ? "reviewed" : s === "stale" ? "needs-recheck" : s === "contradicted" ? "known-false" : "unreviewed");
+/** "advance" -> "advances", "depend on" -> "depends on". */
+export function thirdPerson(verb) {
+    const [first, ...rest] = verb.split(" ");
+    const s = /(s|sh|ch|x|z)$/.test(first) ? `${first}es` : /[^aeiou]y$/.test(first) ? `${first.slice(0, -1)}ies` : `${first}s`;
+    return [s, ...rest].join(" ");
+}
+/** How a link that points down reads from its lower end. Other link types fall back to "is what <x> <verb>s". */
+const FROM_BELOW = { about: "is the subject of", depends_on: "is used by", runs_on: "runs", uses: "is used by" };
+/**
+ * Plain words for links whose model verb is jargon to a business reader, matching the page headings
+ * ("Delivers", "Applies to", "Part of"). Link types not listed, including a knowledge repo's own, read with their verb.
+ */
+const SAID_AS = { realizes: "delivers", constrains: "applies to", refines: "is part of" };
+/**
+ * Why a node exists: each path up to a persona or objective, read back as one sentence. The sentence carries
+ * the weakest trust word of any node or link along the way.
+ */
+export function whySentences(g, id, limit = 3) {
+    const name = (x) => g.byId.get(x)?.title ?? x;
+    // Paths ending at an objective first: that is the answer an executive accepts. Then the people it serves.
+    const endsAtObjective = (p) => (g.byId.get(p[p.length - 1])?.type === "objective" ? 0 : 1);
+    const paths = g.pathsUp(id).map((p, i) => ({ p, i })).sort((a, b) => endsAtObjective(a.p) - endsAtObjective(b.p) || a.i - b.i).map((x) => x.p);
+    const whys = paths.slice(0, limit).map((path) => {
+        const parts = [{ id: path[0] }];
+        const trusts = [g.trust(path[0])];
+        for (let i = 0; i + 1 < path.length; i++) {
+            const [lo, hi] = [path[i], path[i + 1]];
+            const e = g.edgesOf(lo).find((x) => x.status !== "contradicted" && Graph.upEnds(x)?.[0] === lo && Graph.upEnds(x)?.[1] === hi);
+            const verb = SAID_AS[e.type] ?? thirdPerson(g.linkTypes.get(e.type)?.verb ?? e.type.replace(/_/g, " "));
+            const lead = i === 0 ? " " : ", which ";
+            // A forward link reads from the lower end: "Place a preorder advances Grow repeat online orders".
+            if (e.from === lo)
+                parts.push(`${lead}${verb} `, { id: hi });
+            else if (FROM_BELOW[e.type])
+                parts.push(`${lead}${FROM_BELOW[e.type]} `, { id: hi });
+            else
+                parts.push(`${lead}is what `, { id: hi }, ` ${verb}`);
+            trusts.push(linkTrust(e.status), g.trust(hi));
+        }
+        parts.push(".");
+        const text = parts.map((p) => (typeof p === "string" ? p : name(p.id))).join("");
+        return { text, parts, trust: weakest(trusts) };
+    });
+    return { whys, more: Math.max(0, paths.length - limit) };
+}

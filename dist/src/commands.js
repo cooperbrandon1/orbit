@@ -1,0 +1,502 @@
+import { matchCalls } from "./calls.js";
+import { Graph, field, fieldList } from "./graph.js";
+import { TRUST_WORDS } from "./model.js";
+import { coverage } from "./coverage.js";
+import { gist, scopeOf } from "./scope.js";
+import { docNote, docOrigin } from "./sources.js";
+import { appsOf, membersOf } from "./apps.js";
+import { runningOn, serversOf } from "./servers.js";
+import { usersOf } from "./databases.js";
+export const trustWord = (g, id) => TRUST_WORDS[g.trust(id)];
+const name = (g, id) => g.byId.get(id)?.title ?? id;
+const line = (g, n) => `${n.title} (${g.label(n.type)}, ${trustWord(g, n.id)})`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+/** "Legacy cutoff check does not enforce Late orders move to the next bake day" */
+export function falseSentence(g, e) {
+    return `${name(g, e.from)} does not ${g.linkTypes.get(e.type)?.verb ?? e.type.replace(/_/g, " ")} ${name(g, e.to)}`;
+}
+/** "Late orders move to the next bake day (Single source): the orders table calls it cutoff_local. Which is right? Seen in session:… Reported by sam." */
+export function reportSentence(g, r) {
+    const what = r.about.map((id) => `${name(g, id)} (${g.byId.has(id) ? trustWord(g, id) : id})`).join(", ");
+    const by = r.raised_by ? ` Reported by ${r.raised_by}.` : "";
+    const seen = r.sources.length ? ` Seen in ${r.sources.join(", ")}.` : "";
+    return `${what}: ${r.found ?? ""} ${r.question}${seen}${by}${r.route_to ? ` Ask ${r.route_to}.` : ""}`.replace(/\s+/g, " ").trim();
+}
+// ---------------------------------------------------------------- coverage
+export function coverageText(g) {
+    const c = coverage(g);
+    const pct = (r) => `${r.percent}% (${r.hit} of ${r.total})`;
+    const out = [
+        `${g.repo.config.name}`,
+        ``,
+        `Code traced to a persona       ${pct(c.codeToPersona)}`,
+        `  on reviewed links alone      ${pct(c.codeToPersonaReviewed)}`,
+        `Code traced to an objective    ${pct(c.codeToObjective)}`,
+        `Rules enforced by code         ${pct(c.rulesEnforced)}`,
+        `Use cases tied to an objective ${pct(c.useCasesWithObjective)}`,
+        `Reviewed or single source      ${pct(c.reviewed)}`,
+    ];
+    const list = (title, ids) => {
+        if (!ids.length)
+            return;
+        out.push("", `${title} (${ids.length})`, ...ids.map((id) => `  ${id}  ${name(g, id)}`));
+    };
+    if (c.contradictions.length) {
+        out.push("", `Known false (${c.contradictions.length})`);
+        for (const x of c.contradictions)
+            out.push(`  ${falseSentence(g, x)}`, `    ${x.note}`);
+    }
+    list("Dark code: no path to a persona", c.darkCode);
+    list("Use cases nothing implements", c.orphanedUseCases);
+    list("Objectives nothing advances", c.orphanedObjectives);
+    list("Rules no code enforces", c.unenforcedRules);
+    return out.join("\n");
+}
+// ---------------------------------------------------------------- trace
+export function traceText(g, id, down = false) {
+    const n = g.byId.get(id);
+    if (!n)
+        return `No node "${id}".`;
+    const out = [`${line(g, n)}`, `${id}`, ""];
+    if (!down) {
+        const paths = g.pathsUp(id);
+        if (!paths.length)
+            out.push("Nothing above this: no path to a persona or objective.");
+        for (const p of paths)
+            out.push(p.map((x) => name(g, x)).join("  →  "));
+        if (paths.length === 50)
+            out.push("", "Showing the 50 shortest paths.");
+    }
+    else {
+        const layers = g.layers(id, "down");
+        if (!layers.size)
+            out.push("Nothing below this.");
+        const byD = new Map();
+        for (const [x, inf] of layers)
+            byD.set(inf.d, [...(byD.get(inf.d) ?? []), x]);
+        for (const d of [...byD.keys()].sort()) {
+            out.push(`${"  ".repeat(d - 1)}${d}: ${byD.get(d).map((x) => `${name(g, x)} [${g.label(g.byId.get(x).type)}]`).join(", ")}`);
+        }
+    }
+    const falseHere = g.edgesOf(id).filter((e) => e.status === "contradicted");
+    if (falseHere.length) {
+        out.push("", "Known false:");
+        for (const e of falseHere)
+            out.push(`  ${falseSentence(g, e)}. ${e.note ?? ""}`);
+    }
+    return out.join("\n");
+}
+// ---------------------------------------------------------------- context (for agents)
+/** Markdown an agent reads before changing or designing something: the rules in play, who it serves, what is known false. */
+export function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status === "open")) {
+    // An app is reached sideways, so its context is the context of what it is used for and built from.
+    const apps = ids.map((id) => g.byId.get(id)).filter((n) => n?.type === "app");
+    const expanded = ids.flatMap((id) => {
+        if (g.byId.get(id)?.type !== "app")
+            return [id];
+        const m = membersOf(g, id);
+        return [...m.useCases, ...m.code].map((n) => n.id);
+    });
+    const s = scopeOf(g, expanded);
+    if (!s.start.length && !apps.length)
+        return `No knowledge recorded for: ${ids.join(", ")}`;
+    const out = [];
+    const from = (n) => {
+        const o = docOrigin(n);
+        return o ? ` (${docNote(o)})` : "";
+    };
+    const t = (n) => `**${trustWord(g, n.id)}**${from(n)}`;
+    out.push(`# Orbit context: ${ids.map((id) => g.byId.get(id)).filter((n) => !!n).map((n) => n.title).join(", ")}`, "");
+    out.push("Trust words: Reviewed (confirmed by someone other than its author), Single source (one person vouches), Unreviewed (recorded, not checked), Needs re-check (may no longer be true), Known false. Treat Unreviewed knowledge as a lead, not a fact; ask before relying on it. Unreviewed knowledge taken from a document shows the day the document was last edited: the older, the less likely it still holds.", "");
+    for (const a of apps) {
+        const m = membersOf(g, a.id);
+        const also = fieldList(a, "also_called");
+        out.push(`## ${a.title}`, `${g.label(a.type)} · ${t(a)} · \`${a.id}\`${also.length ? ` · also called ${also.join(", ")}` : ""}`, "");
+        if (gist(a))
+            out.push(gist(a), "");
+        if (m.useCases.length)
+            out.push(`Used for: ${m.useCases.map((u) => `${u.title} (\`${u.id}\`)`).join(", ")}`, "");
+        if (m.code.length)
+            out.push(`Built from: ${m.code.map((c) => `${c.title} (\`${c.id}\`)`).join(", ")}`, "");
+        if (!m.useCases.length && !m.code.length)
+            out.push("Nothing is recorded as happening in it or belonging to it yet.", "");
+    }
+    for (const n of s.start.filter((x) => ids.includes(x.id))) {
+        out.push(`## ${n.title}`, `${g.label(n.type)} · ${t(n)} · \`${n.id}\``, "");
+        if (gist(n))
+            out.push(gist(n), "");
+        if (n.status === "contradicted")
+            out.push(`Known false: ${field(n, "notes") ?? field(n, "note") ?? "recorded as wrong."} Do not build on it.`, "");
+        const why = field(n, "rationale");
+        if (why)
+            out.push(`Why: ${why}`, "");
+        const paths = fieldList(n, "paths");
+        if (paths.length)
+            out.push(`Lives in: ${paths.map((p) => `\`${field(n, "repo") ? field(n, "repo") + "/" : ""}${p}\``).join(", ")}`, "");
+    }
+    if (s.contradictions.length || s.falseNodes.length) {
+        out.push("## Known false: do not repeat these", "");
+        for (const e of s.contradictions)
+            out.push(`- ${falseSentence(g, e)}. ${e.note ?? ""}`);
+        for (const n of s.falseNodes)
+            out.push(`- ${g.label(n.type)} *${n.title}* (\`${n.id}\`) is known false. ${field(n, "notes") ?? field(n, "note") ?? ""}`.trimEnd());
+        out.push("");
+    }
+    const scopeIds = new Set([...s.start.map((n) => n.id), ...s.up, ...s.down, ...s.rules.map((r) => r.id)]);
+    const inScope = openGaps.filter((x) => x.about.some((a) => scopeIds.has(a)));
+    const reports = inScope.filter((x) => x.kind === "report");
+    if (reports.length) {
+        out.push("## Reported as not matching: check before relying on these", "", "Someone found, while working, that the map may be wrong here. Nobody has decided yet; the trust word has not changed.", "");
+        for (const r of reports)
+            out.push(`- ${reportSentence(g, r)}`);
+        out.push("");
+    }
+    // What the start is tied to itself comes in full. What is only reached through code that depends on it is
+    // named in one line each, so an agent is not handed another feature's rules as if they applied here.
+    const tied = s.direct.useCases.length > 0;
+    const rules = tied ? s.direct.rules : s.rules;
+    const concepts = tied ? s.direct.concepts : s.concepts;
+    const useCases = tied ? s.direct.useCases : s.useCases;
+    const personas = tied ? s.direct.personas : s.personas;
+    const objectives = tied ? s.direct.objectives : s.objectives;
+    if (rules.length) {
+        out.push("## Rules that apply", "");
+        for (const r of rules) {
+            out.push(`- ${t(r)} ${r.title}: ${field(r, "statement") ?? ""}${field(r, "rationale") ? ` _Why: ${field(r, "rationale")}_` : ""}`);
+            for (const c of fieldList(r, "caveats"))
+                out.push(`  - Caveat: ${c}`);
+        }
+        out.push("");
+    }
+    if (concepts.length) {
+        out.push("## Concepts", "");
+        for (const c of concepts)
+            out.push(`- **${c.title}**: ${field(c, "definition") ?? field(c, "summary") ?? ""} (${trustWord(g, c.id)}${docOrigin(c) ? `, ${docNote(docOrigin(c))}` : ""})`);
+        out.push("");
+    }
+    if (useCases.length || personas.length || objectives.length) {
+        out.push("## Who and why", "");
+        for (const u of useCases)
+            out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}). ${field(u, "goal") ?? ""}`);
+        if (personas.length)
+            out.push(`- Personas: ${personas.map((p) => p.title).join(", ")}`);
+        const inApps = [...new Map([...s.start, ...useCases].flatMap((n) => appsOf(g, n.id)).map((a) => [a.id, a])).values()];
+        if (inApps.length && !apps.length)
+            out.push(`- Apps: ${inApps.map((a) => a.title).join(", ")}`);
+        for (const o of objectives)
+            out.push(`- Objective: ${o.title}. ${field(o, "measure") ? `Measured by: ${field(o, "measure")}` : ""}`);
+        out.push("");
+    }
+    if (tied) {
+        const has = (list, n) => list.some((x) => x.id === n.id);
+        const farUse = s.useCases.filter((u) => !has(useCases, u));
+        const farRules = s.rules.filter((r) => !has(rules, r));
+        if (farUse.length || farRules.length) {
+            out.push("## Also reached, through code that depends on this", "", "A change here can break these. Ask for their context by id before touching them.", "");
+            if (farUse.length)
+                out.push(`- Use cases: ${farUse.map((u) => `${u.title} (\`${u.id}\`)`).join(", ")}`);
+            if (farRules.length)
+                out.push(`- Rules: ${farRules.map((r) => `${r.title} (\`${r.id}\`)`).join(", ")}`);
+            out.push("");
+        }
+    }
+    const built = [...s.down].map((id) => g.byId.get(id)).filter((n) => n.type === "implementation" || n.type === "integration");
+    if (built.length) {
+        out.push("## Built on", "", ...built.map((n) => `- ${line(g, n)}: ${field(n, "summary") ?? ""}`), "");
+    }
+    const gaps = inScope.filter((x) => x.kind !== "report");
+    if (gaps.length) {
+        out.push("## Open questions nobody has answered", "", ...gaps.map((x) => `- ${x.question}${x.route_to ? ` (ask ${x.route_to})` : ""}`), "");
+    }
+    return out.join("\n").trimEnd() + "\n";
+}
+export function search(g, query, limit = 10) {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length)
+        return [];
+    const hits = [];
+    for (const n of g.nodes) {
+        // Other names count as much as the title: people search for "eFiling" as often as "eFile".
+        const title = [n.title, ...fieldList(n, "also_called")].join(" | ").toLowerCase();
+        const body = [n.id, gist(n), field(n, "summary"), field(n, "rationale"), ...fieldList(n, "caveats")].join(" ").toLowerCase();
+        let score = 0;
+        for (const t of terms) {
+            if (title.includes(t))
+                score += title.startsWith(t) || title.includes(`| ${t}`) ? 6 : 4;
+            else if (body.includes(t))
+                score += 1;
+            else {
+                score = 0;
+                break;
+            }
+        }
+        if (score)
+            hits.push({ node: n, score });
+    }
+    return hits.sort((a, b) => b.score - a.score || a.node.title.localeCompare(b.node.title)).slice(0, limit);
+}
+export function searchText(g, query) {
+    const hits = search(g, query);
+    if (!hits.length)
+        return `Nothing matches "${query}".`;
+    return hits.map((h) => `${h.node.id}\n  ${line(g, h.node)}\n  ${gist(h.node)}`).join("\n");
+}
+/** Recorded open questions plus the ones the map's shape raises. */
+export function questions(g, within) {
+    const inScope = (id) => !within || within.has(id);
+    const c = coverage(g);
+    const qs = [];
+    const open = g.repo.gaps.filter((gap) => gap.status === "open" && !(within && gap.about.length && !gap.about.some(inScope)));
+    // Reports first: someone found the map wrong in real work, which beats anything the map's shape suggests.
+    for (const gap of open.filter((x) => x.kind === "report")) {
+        qs.push({ kind: "Doesn't match", about: gap.about[0], text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), routeTo: gap.route_to });
+    }
+    for (const gap of open.filter((x) => x.kind !== "report")) {
+        qs.push({ kind: "Open question", about: gap.about[0], text: gap.sources.length ? `${gap.question} Seen in ${gap.sources.join(", ")}.` : gap.question, routeTo: gap.route_to });
+    }
+    for (const e of c.contradictions) {
+        if (!inScope(e.from) && !inScope(e.to))
+            continue;
+        qs.push({ kind: "Known false", about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
+    }
+    const fromDocs = [];
+    for (const n of g.nodes) {
+        if (!inScope(n.id))
+            continue;
+        const trust = g.trust(n.id);
+        const owner = field(n, "owner") ?? n.review.author;
+        if (trust === "needs-recheck")
+            qs.push({ kind: "Needs re-check", about: n.id, text: `Is this still true? ${n.title}: ${gist(n)}`, routeTo: owner });
+        if (trust === "single-source")
+            qs.push({ kind: "Single source", about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
+        const doc = docOrigin(n);
+        if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
+            fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
+        }
+        else if (trust === "unreviewed" && (n.type === "rule" || n.type === "objective" || n.type === "app")) {
+            qs.push({ kind: "Unreviewed", about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
+        }
+    }
+    // Oldest documents first, undated ones before all: they are the likeliest to be out of date.
+    qs.push(...fromDocs.sort((a, b) => a.date.localeCompare(b.date)).map((x) => x.q));
+    const ask = (kind, ids, text) => {
+        for (const id of ids)
+            if (inScope(id))
+                qs.push({ kind, about: id, text: text(g.byId.get(id)) });
+    };
+    ask("Dark code", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
+    ask("Nothing implements", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
+    ask("Nothing advances", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
+    ask("Unenforced rule", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
+    for (const u of g.ofType("use_case")) {
+        if (!inScope(u.id))
+            continue;
+        if (!g.edgesOf(u.id).some((e) => e.type === "constrains" && e.to === u.id && g.live(e))) {
+            qs.push({ kind: "No rules", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
+        }
+        if (!g.reachesType(u.id, "objective"))
+            qs.push({ kind: "No objective", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
+    }
+    // Calls between code: a match is an inference, so it is a question for whoever wrote the calling code.
+    const calls = matchCalls(g, 0);
+    const callOwner = (id) => {
+        const n = g.byId.get(id);
+        return field(n, "owner") ?? n.review.author;
+    };
+    for (const c of calls.candidates) {
+        if (!inScope(c.from) && !inScope(c.to))
+            continue;
+        const from = g.byId.get(c.from).title, to = g.byId.get(c.to).title;
+        qs.push({ kind: "Possible connection", about: c.from, text: `Does ${from} call ${to}? ${from} makes ${c.call.route.text}${c.call.at ? ` at ${c.call.at}` : ""}. ${c.reasons.join(" ")}`, routeTo: callOwner(c.from) });
+    }
+    for (const u of calls.unknown) {
+        if (!inScope(u.from))
+            continue;
+        const n = g.byId.get(u.from);
+        qs.push({ kind: "Unknown dependency", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from) });
+    }
+    // Apps are optional, so only an app that is on the map raises questions: who uses it, and what it is built from.
+    for (const a of g.ofType("app")) {
+        if (!inScope(a.id))
+            continue;
+        const m = membersOf(g, a.id);
+        if (!m.useCases.length)
+            qs.push({ kind: "Nobody uses", about: a.id, text: `Who uses ${a.title}, and what do they do in it?` });
+        if (!m.code.length && g.ofType("implementation").length)
+            qs.push({ kind: "Nothing built", about: a.id, text: `What is ${a.title} built from: which repos or services?` });
+    }
+    // Servers are optional too. Once a map has any, an app with nowhere to run is a question, and so is an empty server.
+    const servers = g.ofType("server");
+    for (const s of servers) {
+        if (!inScope(s.id))
+            continue;
+        const r = runningOn(g, s.id);
+        if (!r.apps.length && !r.code.length && !r.databases.length)
+            qs.push({ kind: "Nothing runs here", about: s.id, text: `What runs on ${s.title}?` });
+    }
+    if (servers.length) {
+        for (const a of g.ofType("app")) {
+            if (!inScope(a.id) || serversOf(g, a.id).length)
+                continue;
+            if (membersOf(g, a.id).code.some((c) => serversOf(g, c.id).length))
+                continue;
+            qs.push({ kind: "Where it runs", about: a.id, text: `Which servers does ${a.title} run on?` });
+        }
+    }
+    // Databases are optional the same way. Not every app has one, so only a database on the map raises questions:
+    // what uses it, and, once the map has servers, where it lives.
+    for (const d of g.ofType("database")) {
+        if (!inScope(d.id))
+            continue;
+        const u = usersOf(g, d.id);
+        if (!u.apps.length && !u.code.length)
+            qs.push({ kind: "Nothing uses it", about: d.id, text: `Which apps or code use ${d.title}?` });
+        if (servers.length && !u.servers.length)
+            qs.push({ kind: "Where it runs", about: d.id, text: `Which server does ${d.title} run on?` });
+    }
+    return qs;
+}
+/** Every server and what runs on it: the answer to "which apps are on which servers". */
+export function serversText(g) {
+    const servers = [...g.ofType("server")].sort((a, b) => a.title.localeCompare(b.title));
+    if (!servers.length)
+        return "No servers on the map. Add one as a `server` node and link apps or code to it with `runs_on`.";
+    const out = [];
+    for (const s of servers) {
+        const env = typeof s.fields.environment === "string" ? ` (${s.fields.environment})` : "";
+        out.push(`${s.title}${env}  ${s.id}  [${trustWord(g, s.id)}]`);
+        const about = [field(s, "os"), fieldList(s, "platform").join(", "), field(s, "hosting")].filter(Boolean);
+        if (about.length)
+            out.push(`  ${about.join(" · ")}`);
+        if (fieldList(s, "hosts").length)
+            out.push(`  Hosts: ${fieldList(s, "hosts").join(", ")}`);
+        const r = runningOn(g, s.id);
+        if (!r.apps.length && !r.code.length && !r.databases.length)
+            out.push("  Nothing recorded runs here.");
+        if (r.apps.length)
+            out.push(`  Apps: ${r.apps.map((a) => a.title).join(", ")}`);
+        if (r.code.length)
+            out.push(`  Code: ${r.code.map((c) => c.title).join(", ")}`);
+        if (r.databases.length)
+            out.push(`  Databases: ${r.databases.map((d) => d.title).join(", ")}`);
+        out.push("");
+    }
+    const homeless = g.ofType("app").filter((a) => !serversOf(g, a.id).length && !membersOf(g, a.id).code.some((c) => serversOf(g, c.id).length));
+    if (homeless.length)
+        out.push(`Apps with no server recorded: ${homeless.map((a) => a.title).sort().join(", ")}`);
+    return out.join("\n").trimEnd();
+}
+/** Every database and what uses it: the answer to "which apps depend on this database". */
+export function databasesText(g) {
+    const dbs = [...g.ofType("database")].sort((a, b) => a.title.localeCompare(b.title));
+    if (!dbs.length)
+        return "No databases on the map. Add one as a `database` node and link the apps or code that use it with `uses`.";
+    const out = [];
+    for (const d of dbs) {
+        const env = typeof d.fields.environment === "string" ? ` (${d.fields.environment})` : "";
+        out.push(`${d.title}${env}  ${d.id}  [${trustWord(g, d.id)}]`);
+        const u = usersOf(g, d.id);
+        const about = [field(d, "engine"), u.servers.length ? `on ${u.servers.map((s) => s.title).join(", ")}` : ""].filter(Boolean);
+        if (about.length)
+            out.push(`  ${about.join(" · ")}`);
+        if (!u.apps.length && !u.code.length)
+            out.push("  Nothing recorded uses it.");
+        if (u.apps.length)
+            out.push(`  ${u.apps.length > 1 ? `Shared by ${u.apps.length} apps` : "Apps"}: ${u.apps.map((a) => a.title).join(", ")}`);
+        if (u.code.length)
+            out.push(`  Code: ${u.code.map((c) => c.title).join(", ")}`);
+        out.push("");
+    }
+    return out.join("\n").trimEnd();
+}
+/** Lists stay short by default so a big map doesn't fill an agent's context; 0 means no cap. */
+export const DEFAULT_LIMIT = 10;
+const capped = (list, limit) => limit > 0 && list.length > limit ? { shown: list.slice(0, limit), more: list.length - limit } : { shown: list, more: 0 };
+export function gapsText(g, limit = DEFAULT_LIMIT) {
+    const qs = questions(g);
+    if (!qs.length)
+        return "No open questions.";
+    const groups = new Map();
+    for (const q of qs)
+        groups.set(q.kind, [...(groups.get(q.kind) ?? []), q]);
+    const out = [];
+    for (const [kind, list] of groups) {
+        out.push(`${kind} (${list.length})`);
+        const { shown, more } = capped(list, limit);
+        for (const q of shown)
+            out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}`);
+        if (more)
+            out.push(`  …and ${more} more. --limit 0 shows all; --json lists every one.`);
+        out.push("");
+    }
+    return out.join("\n").trimEnd();
+}
+/** An interview agenda on a topic: what to confirm, what to correct, and what nobody has written down. */
+export function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
+    let within;
+    let heading = `Interview agenda: ${g.repo.config.name}`;
+    if (topic) {
+        const found = g.byId.has(topic) ? [topic] : search(g, topic, 6).map((h) => h.node.id);
+        // An app is reached sideways, so a topic that names one covers what it is used for and built from.
+        const start = [...new Set(found.flatMap((id) => {
+                if (g.byId.get(id)?.type !== "app")
+                    return [id];
+                const m = membersOf(g, id);
+                return [id, ...m.useCases.map((n) => n.id), ...m.code.map((n) => n.id)];
+            }))];
+        if (!start.length)
+            return `Nothing on the map matches "${topic}". Start the interview from scratch: ask for the people involved, what they do, and the rules they follow.`;
+        within = new Set(start);
+        for (const id of start) {
+            for (const x of g.reach(id, "up"))
+                within.add(x);
+            for (const x of g.reach(id, "down"))
+                within.add(x);
+            for (const e of g.edgesOf(id))
+                within.add(e.from === id ? e.to : e.from);
+        }
+        const s = scopeOf(g, start);
+        for (const r of s.rules)
+            within.add(r.id);
+        heading = `Interview agenda: ${topic}`;
+    }
+    let qs = questions(g, within);
+    if (forPerson)
+        qs = qs.filter((q) => !q.routeTo || q.routeTo.toLowerCase() === forPerson.toLowerCase());
+    const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
+    const titles = {
+        "Known false": "Check what is recorded as false",
+        "Doesn't match": "Settle what someone found doesn't match the map",
+        "Needs re-check": "Re-check what may have changed",
+        "Open question": "Questions already asked and not answered",
+        Unreviewed: "Confirm or correct",
+        "From a document": "Double-check what came from documents, oldest first",
+        "Single source": "Find a second source",
+        "Unenforced rule": "Find where rules are enforced",
+        "No rules": "Draw out the rules",
+        "Dark code": "Explain code nobody has tied to a person",
+        "Nothing implements": "Find what implements these",
+        "No objective": "Ask why",
+        "Nothing advances": "Connect objectives to work",
+        "Nobody uses": "Ask who uses it",
+        "Nothing built": "Ask what it is built from",
+    };
+    const out = [`# ${heading}`, ""];
+    if (forPerson)
+        out.push(`For: ${forPerson}`, "");
+    out.push(`${plural(qs.length, "question", "questions")}. Record answers as proposed knowledge; someone other than you confirms it later.`, "");
+    for (const kind of order) {
+        const list = qs.filter((q) => q.kind === kind);
+        if (!list.length)
+            continue;
+        out.push(`## ${titles[kind]}`, "");
+        const { shown, more } = capped(list, limit);
+        for (const q of shown)
+            out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.about ? ` \`${q.about}\`` : ""}`);
+        if (more)
+            out.push(`- …and ${more} more. Work through these first; --limit 0 shows all.`);
+        out.push("");
+    }
+    return out.join("\n").trimEnd() + "\n";
+}
+export const loadGraph = (repo) => new Graph(repo);
