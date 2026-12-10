@@ -1,0 +1,26 @@
+id: implementation:cancel-flow
+type: implementation
+title: Cancel flow
+status: proposed
+summary: Lets a customer cancel an order from the website.
+repo: bakery-orders
+paths:
+  - src/Web/Cancel/**
+review:
+  author: sam
+links:
+  - to: use_case:cancel-order
+    type: realizes
+    status: proposed
+  - to: rule:refund-before-bake
+    type: enforces
+    status: proposed
+  - to: integration:paygate
+    type: depends_on
+    status: proposed
+  - to: implementation:preorder-api
+    type: depends_on
+    status: proposed
+  - to: app:online-shop
+    type: part_of
+    status: proposed

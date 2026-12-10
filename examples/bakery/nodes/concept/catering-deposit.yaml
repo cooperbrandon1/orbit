@@ -1,0 +1,9 @@
+id: concept:catering-deposit
+type: concept
+title: Catering deposit
+status: proposed
+definition: The up-front payment that secures a catering booking.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa

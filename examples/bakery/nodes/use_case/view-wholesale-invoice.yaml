@@ -1,0 +1,26 @@
+id: use_case:view-wholesale-invoice
+type: use_case
+title: View a wholesale invoice
+status: proposed
+summary: A wholesale buyer or finance analyst reviews a monthly invoice.
+goal: See exactly what was delivered and at which price tier.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:wholesale-buyer
+    type: serves
+    status: proposed
+  - to: persona:finance-analyst
+    type: serves
+    status: proposed
+  - to: objective:close-the-books-on-time
+    type: advances
+    status: proposed
+  - to: app:wholesale-portal
+    type: happens_in
+    status: proposed
+  - to: app:trade-desk
+    type: happens_in
+    status: proposed

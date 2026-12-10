@@ -1,0 +1,277 @@
+# The Orbit model
+
+Orbit records what a team knows as a graph of small YAML files. Every piece of code, every database it keeps data in and every server it runs on traces up to the use cases it delivers, the people those serve, and the objectives they advance. The rules and terms that govern it all sit alongside.
+
+| Layer | Answers | Node types |
+|---|---|---|
+| Objectives | Why does the business want this? | `objective` |
+| Roles | Who needs it? | `persona` |
+| Use cases | What do they do? | `use_case` |
+| Implementation | How is it built, and where does it run? | `app`, `implementation` (code), `integration` (third party), `server`, `database` |
+| Rules and concepts | What must hold, and what do the words mean? | `rule`, `concept` |
+
+Rules and concepts are not the bottom rung. Rules constrain use cases and are enforced by code; concepts are the vocabulary rules are written in. They govern every layer at once.
+
+"Roles" is the layer's name; the node type is `persona`, so it is never confused with access-control roles.
+
+## Node types
+
+| Type | Required | Useful extras |
+|---|---|---|
+| `objective` | `summary` | `measure` (how you would know it is working), `owner` |
+| `persona` | `summary` | |
+| `use_case` | `summary` | `goal` (what the person wants, in their words) |
+| `rule` | `statement` (one sentence someone could test) | `rationale`, `caveats`, `applies_when`, `owner` |
+| `concept` | `definition` | |
+| `app` | `summary` | `also_called` (the other names people use for it), `hosts` |
+| `implementation` | `summary` | `repo`, `paths` (globs, used by `orbit affected`), `library` (true for code that only runs inside what builds it in; see "Shared code"), `endpoints`, `calls`, `hosts` (see "Calls between repos") |
+| `integration` | `summary` | `endpoints`, `hosts` |
+| `server` | `summary` | `hosts` (host names and addresses), `os`, `platform`, `hosting`, `environment` (production, test…), `also_called` (other names people use) |
+| `database` | `summary` | `engine` (the product it runs on, like PostgreSQL), `environment`, `also_called` |
+
+Every node also has `id` (`<type>:<slug>`, matching the file `nodes/<type>/<slug>.yaml`), `title`, `status`, `review` and `links`. Free-form `notes` and `owner` are allowed anywhere.
+
+An app is what a user would name: eFile, the online shop, the driver app, an API outside developers call. People say app, system, site, portal or API for the same idea, so a node has one title and lists the other names in `also_called`, which search matches as well as the title. A name only engineers use (a service, a worker, a queue processor) is code that is `part_of` an app. Apps group use cases and code sideways: one app holds many use cases and many pieces of code, a use case can happen in several apps, and the why chain still runs from code straight to the use case it realizes, so apps never change coverage or the "why" sentences. A knowledge repo that says "System" can rename the type in its config (`types: [{ id: app, layer: implementation, label: System, plural: Systems, required: [summary] }]`); the map, its Home pages and the CLI use that word. Apps are optional.
+
+A server is a machine or hosting service that apps and code run on: a VM, a box in an office, a cloud web host. Code and apps `runs_on` it. The link points down, so a server sits under what runs on it: its "why" sentences read up through the code ("Office server runs Nightly cleanup job, which delivers …"), `orbit trace` from a server reaches the people a patch or an outage would touch, and `orbit servers` lists every server with the apps and code on it. An app counts as on a server when it runs there itself or when code that belongs to it does. Link the app when nobody has mapped its code yet. Servers come from people and documents, never from a survey: the same deployment config points at different machines in each environment. A repo that says "Host" or "Machine" can rename the type in its config. Servers are optional; once a map has one, `orbit gaps` asks where each app runs and what runs on each server. What a server is: `hosts` lists its host names and addresses (`web-01.bakery.example`, `10.0.4.12`); `os` its operating system and version ("Ubuntu 22.04"); `platform` what it runs apps on, a line or a list ("nginx 1.24", "Node 20"); `hosting` where it lives and who provides it ("Rented VM, CloudCo"); `environment` which one it serves. These are the server's own, not what is deployed to it: the version of an app on a server changes with every deploy, and the deploy pipeline already knows it. A server's `hosts` count for the code and apps that run on it, so `orbit calls` can tie a request to the server it reaches (see "Calls between repos").
+
+A database is where apps and code keep their data: one node per logical database ("Orders database"), not per table and not per instance. The instance is a server, so one database server can hold many databases and a patch to it still reaches all of them. Apps and code `uses` a database, and a database `runs_on` a server. Like `runs_on`, `uses` points down: a database sits under everything that uses it, so its "why" sentences read up through the code ("Orders database is used by Preorder API, which delivers …"), `orbit trace` from a database reaches everyone a schema change or an outage would touch, and `orbit databases` lists each one with the apps that share it. An app counts as using a database when it uses it itself or when code that belongs to it does; link the app when nobody has mapped its code. Tables are not modeled: they change too often to keep current by hand. Databases come from people and documents, never from a survey: which database a connection reaches is set in config, per environment, and config files hold secrets (see "What stays out of a map"). Once a map has a database, `orbit gaps` asks what uses one nothing is linked to and, when the map has servers, where it runs. In System, a database sits outside the server rings beside the apps that share it; when it goes down, the code that uses it goes with it, so its apps lose that part, and an app linked to it directly goes down whole, since nobody has said which parts of it need it.
+
+## Shared code
+
+Some code never runs on its own: an include file in a classic ASP site, a class library, a COM component. It runs inside whatever builds it in, so a bad change to it breaks every app that does, and porting it means porting it for all of them. Mark it `library: true`. The code that builds it in links to it with `depends_on`, as with any dependency; a survey writes those links from the include and reference lines it can point at (`<!--#include file="…"-->`, a `ProjectReference`, `Server.CreateObject("…")`), with `evidence: observed` and the line in the `note`.
+
+The apps that build a library in are the apps whose code reaches it through `depends_on`, passing only through other libraries, plus the app it belongs to (`part_of`). Code another app serves over a call is that app's, not built in, so it is never counted this way. A library two or more apps build in is **shared code**:
+
+- In System it is detail, like a use case: drawn only while lit, when an app that builds it in is picked or when it is picked from the Shared code list, on a circle between the server rings and the third parties. Its switch reads "If it breaks": everything that builds it in is hit as its own footprint, not one call away, and those apps are half filled. An app going down doesn't take its libraries down with it, since the other apps run their own copies.
+- `orbit shared` lists each piece with the apps that build it in (directly, or only through another library), the app it belongs to when other apps reach into it, what it builds in, calls and keeps data in, and its known-false links. It ends with a port order: a library comes after everything it builds in, and libraries that build each other in are moved together. These are facts to read, not a score.
+- A database a library uses is shared by every app that builds the library in (`orbit databases`).
+
+A library has no server of its own; `validate` warns about a `runs_on` from one. An include reached by its address on the web server (`<!--#include virtual="/includes/inc_dates.asp"-->`) depends on which folder that address points to, which is server config: a survey raises a question until someone says, then writes the link with `evidence: stated`. Code copied into several apps rather than shared is a question too ("fnGetTier() and PriceTierCalculator both work out the tier: do they agree?"), routed to whoever knows the rule.
+
+The file-by-file include graph is not kept on the map. It changes with every edit, and a stale one looks like fact. The map keeps one code node per library and the links between pieces of code, which is what blast radius and port order need.
+
+## What stays out of a map
+
+Orbit is filled in by talking to an AI model, and agents read the map for context, so everything in a knowledge repo passes through AI tools. Check the map against your organization's AI policy and data classification before you start, and put the knowledge repo, and the AI account that works on it, where that policy allows. What usually stays out, whatever the policy says:
+
+- Secrets: passwords, keys, tokens, connection strings, and the config files that hold them. A survey records config key names (`config:Orders:BaseUrl`), never values.
+- Personal data and anything a contract restricts.
+- Security details: network layouts, firewall rules, vulnerability and audit findings.
+
+Every field that identifies a machine is optional: `hosts`, `os`, `platform` and `hosting` on a server, `engine` on a database. If your policy counts addresses or versions as restricted, leave them out. Names and links are enough to answer what runs where, which apps share a database, and who a change or an outage reaches. Without `hosts`, `orbit calls` can't tie a request to the server it reaches; it asks instead. The skills don't ask for these fields, and when someone says one they check before writing it down.
+
+Rules and concepts are separate types on purpose. A concept says what a word means ("Order cutoff: a store's daily time after which new orders go to a later bake"). A rule says what must hold ("An order placed after cutoff goes to the following bake day"), why, and when it doesn't. Rules are what code enforces and what requirements conflict with; definitions rarely change.
+
+## Link types
+
+Links live on the node they start from. "Up" means toward people and objectives.
+
+| Link | From | To | Up is |
+|---|---|---|---|
+| `advances` | use_case | objective | the objective |
+| `serves` | use_case | persona | the persona |
+| `refines` | use_case | use_case | the broader use case |
+| `realizes` | implementation | use_case | the use case |
+| `constrains` | rule | use_case | the use case |
+| `enforces` | implementation | rule | the rule |
+| `about` | rule | concept | the rule (concepts sit beneath the rules written in them) |
+| `implements` | implementation | concept | the concept |
+| `depends_on` | implementation | implementation, integration | the code that depends |
+| `relates_to` | concept, rule | concept, rule | sideways |
+| `happens_in` | use_case | app | sideways |
+| `part_of` | implementation | app | sideways |
+| `runs_on` | app, implementation, database | server | the app, code or database (servers sit beneath what runs on them) |
+| `uses` | app, implementation | database | the app or code (databases sit beneath what uses them) |
+
+A link has `to`, `type`, `status` and optionally `note` and `evidence` (`stated`, `observed`, `inferred`). Inferred links draw dotted on the map.
+
+## Status and trust
+
+| Status | Trust word | Means |
+|---|---|---|
+| `confirmed` | Reviewed | Confirmed by someone other than its author, with a source |
+| `confirmed` + `review.bypass` | Single source | Confirmed on one person's word, with the reason that is enough. With `review.stamp`, an override |
+| `proposed` | Unreviewed | Recorded, not yet checked |
+| `stale` | Needs re-check | Was confirmed; may no longer be true |
+| `contradicted` | Known false | Recorded as wrong, with the reason |
+
+```yaml
+review:
+  author: rosa                 # who the knowledge came from
+  reviewed_by: [jon]           # who confirmed it; never the author
+  sources: [interview:2026-10-14-rosa, code:bakery-orders/src/Orders]
+  bypass: Rosa is the only person who plans bakes.   # only for single-source knowledge
+  verified_at: 2026-10-20
+```
+
+`review.sources` entries are plain strings with a kind in front: `interview:<session>`, `session:<YYYY-MM-DD>-<slug>` for something a person said while working with an agent, `code:<repo>/<path>#<symbol>`, `survey:<date>-<repo>`, and `doc:<where>#<section>@<YYYY-MM-DD>` for a document, the date being the day it was last edited. A document on the web is recorded by its full address, and a PDF page as `#page=<n>`, so the map links to it: `doc:https://example.com/guides/efile-guide.pdf#page=12@2025-03-01`. The map's side panel and Home pages show every source under "Where it came from", and `orbit validate` warns about a proposed objective, persona, use case, rule or concept with none. Unreviewed knowledge whose only sources are documents is shown with that date ("Unreviewed, from a document last edited 2023-02-14") and listed by `orbit gaps` for a double-check, oldest first. There is no confidence score: the trust words say who has vouched for a claim, and the source says where it came from and how old it is.
+
+`review.stamp: { by, on }` records one person's call on a node: on confirmed knowledge, an override (`by` is then the author, and `bypass` holds the reason; no other source is needed); on known-false knowledge, who rejected it. A link can carry a `stamp` too, saying who confirmed or rejected it. See "Calls from the page" below.
+
+Known false is usually a link, not a node: "Legacy cutoff check does not enforce *Late orders move to the next bake day*: it uses the server's clock." A contradicted link needs a `note`; a contradicted node needs `notes`. Known-false links, and links to known-false nodes, are never followed when tracing: nothing is justified through something recorded as wrong. They are shown first everywhere.
+
+## Review rules
+
+`orbit validate` checks a snapshot:
+
+- Confirmed knowledge has an author, at least one source, and either a reviewer who is not the author or a `bypass` reason.
+- The author is never a reviewer.
+- A link can be confirmed only on a node whose own review is recorded.
+- Ids, file names, required fields, link types and their endpoints are all valid.
+
+`orbit diff --base <ref> --actor <user>` checks a change:
+
+- New knowledge arrives as proposed. Nobody confirms their own knowledge, and nobody adds themselves as a reviewer.
+- Confirming needs a new reviewer who is not the author. It may be the person making the change only when the change does nothing else to that node (a confirm from the page).
+- A stamp, on a node or a link, names the person making the change. Editing overridden knowledge needs a new call, a new reviewer, or a step back to proposed.
+- A substantive edit to confirmed knowledge (title, summary, statement, definition, goal, measure, applies_when, repo, paths, endpoints, calls, hosts, or its links) needs a new independent review, or the status goes back to proposed.
+- Deleting confirmed knowledge is flagged: record it as contradicted instead.
+
+With `--approved-by <user,user>` (the people who approved the pull request on the git host), every newly named reviewer must be among them. The approval is the review; `reviewed_by` records it. Without the flag, as on a laptop, the name is taken on trust.
+
+### Calls from the page
+
+A person can make three calls on a claim without a pull request, each one commit in their own name:
+
+| Call | Command | Result | Trailer |
+|---|---|---|---|
+| Confirm | `orbit confirm <id> --by <user> [--link <type>><to>]` | Added to `reviewed_by` (a link: confirmed and stamped). Reviewed | `Reviewed-by` |
+| Override | `orbit override <id> --by <user> --reason "…" [--set <field>=<text>]` | New words; they become the author; `bypass` and `stamp`. Single source | `Overridden-by` |
+| Reject | `orbit reject <id> --by <user> --reason "…" [--link <type>><to>]` | `notes` (a link: `note`) and `stamp`. Known false. A link that isn't there yet is added already known false, so a match nobody drew stops being proposed | `Rejected-by` |
+
+Anyone signed in can make any of them; the name on the call is what it is worth. Each command writes the node's file, prints the commit message and lists who had vouched for what was overridden or rejected, so they can be told. A confirm is refused for your own claim and for one with no source; an override sets only the words of a claim (title, summary, statement, definition, goal, measure, applies_when, rationale), never code facts. A peer's confirm on an override makes it Reviewed. CI checks such a commit with `orbit diff --base HEAD~1 --actor <commit author> --approved-by ""`.
+
+Reviewer names are the usernames people use on the git host, so the actor in CI and the names in YAML match.
+
+`review.verified_at` is the day the knowledge was last checked against its code. `orbit drift` compares it with the code repo's history and lists code that has changed since, with the use cases and rules that rest on it. Nothing is written: `stale` is still set by a person.
+
+## Gaps
+
+An open question is a file in `gaps/`:
+
+```yaml
+id: gap:holiday-cutoff
+question: Does the cutoff move earlier on holidays when a store closes early?
+status: open            # or answered
+route_to: rosa
+about: [rule:late-orders-move-to-next-bake]
+raised_by: sam
+sources: [code:bakery-orders/src/Orders/Cutoff.cs#IsLate]   # optional: where the question came from
+```
+
+A code survey raises questions, not knowledge: what the code does that the map cannot explain becomes a gap with the code it was seen in, for a person to answer.
+
+`orbit gaps` adds the questions the map's shape raises: dark code, use cases nothing implements, objectives nothing advances, rules no code enforces, use cases with no rules or no objective, single-source and stale knowledge. `orbit agenda` turns them into an interview plan.
+
+### Reports
+
+A report is a gap someone files when they find, during real work, that the map doesn't match what is true: an agent reads a rule that says two-hour windows and then sees a page that promises 90 minutes, or a person corrects an agent mid-task.
+
+```yaml
+id: gap:delivery-window-length
+kind: report                # default is question
+question: Is the promised window still two hours, or did it change to 90 minutes?
+found: The order tracking page tells customers their delivery arrives within a 90-minute window.
+status: open
+about: [rule:promise-two-hour-windows]
+raised_by: sam
+route_to: rosa
+sources: [session:2026-11-20-tracking-page-copy]
+```
+
+A report needs `found`, `about` and at least one source. It changes no status and no trust word: the node keeps what it says until a person decides. Until then `orbit context` shows it right after the known-false claims, and `orbit gaps` and `orbit agenda` list it first.
+
+Reports come from work (an agent sees the map and a page disagree, or a person corrects an agent) and from interviews: a speaker who disagrees with a node someone else stands behind is asked whether to raise it or leave the map as it is, and raising it writes a report routed to that person. A speaker correcting their own node just edits it. Nobody's disagreement records someone else's claim as known false.
+
+The person a report is routed to, or the node's owner or author, settles it one of three ways: the map is right (say why in `notes`, mark it answered); the map is wrong and they say what's right (edit the node, a substantive edit, so it goes back to proposed if it was confirmed); or the map is wrong and nothing replaces it (`orbit reject`, which records it as known false under their name). Anyone else adds what they know to `notes`, and the report stays open.
+
+When a person corrects an agent with something new rather than something that contradicts a node, the agent proposes it as knowledge with that person as `review.author` and a `session:` source. A session source is a person's word, like an interview: unreviewed knowledge that has one doesn't show a document's date.
+
+## Calls between repos
+
+Code in one repo often calls code in another over HTTP, and nothing in either repo says so outright: the caller builds a path and takes the base address from config, set per environment. Orbit keeps each side as a fact about its own code and treats the connection as a question.
+
+```yaml
+# Preorder API, in bakery-orders
+endpoints:                       # the routes it serves: method and full path
+  - POST /preorders
+  - GET /preorders/{orderId}/status
+hosts:                           # addresses and config keys a person said point at it
+  - orders.bakery.example
+  - config:Orders:BaseUrl
+
+# Order tracking page, in bakery-web
+calls:                           # the requests it makes
+  - call: GET /api/preorders/{id}/status
+    at: src/Web/Tracking/StatusClient.ts#fetchStatus
+    host: config:ORDERS_BASE_URL # where the base address comes from; left out when unknown
+```
+
+A survey writes `endpoints` and `calls` from the code (a call can also be a plain string, `GET /orders/{id}`). `hosts` comes from a person, in an interview or when answering a question about a call; it can sit on the code, the third party or the app the code is part of. Third parties have `endpoints` and `hosts` too, so a call to an outside API can be matched the same way.
+
+`orbit calls` matches every call against every endpoint on the map, whichever repo was recorded first. A call matches an endpoint when the method is the same and the paths line up segment by segment: a parameter in the endpoint (`{orderId}`, `:id`) takes anything, a value the caller fills in only fits a parameter, and leading segments the endpoint lacks (`/api`, `/v2`) are taken as part of the base address when the rest still matches a word. It gives reasons, not a score:
+
+- **Possible connections:** a match with no `depends_on` between the two yet. One is listed when the call's host is in the target's `hosts`, when the host sounds like the target's name, its repo or its app, or when the path shares at least two telling words (not `api`, a version, or a route every service has, like `/health`). A host recorded for other code rules a match out.
+- **Calls nothing on the map serves:** a dependency on something nobody has recorded.
+- **Too common to match:** a call that matches only on a common route and has no host. Adding the host makes it matchable.
+- **Already on the map:** the call is covered by a `depends_on` link. A known-false `depends_on` is a match someone rejected, and is never asked again.
+
+A possible connection is a question, not a link. `orbit gaps` and `orbit agenda` ask it ("Does Wholesale portal call Preorder API?"), routed to the owner or author of the calling code, and so do calls nothing serves ("What serves GET /stock/{sku}?"). When someone says yes, the skill writes the `depends_on` link `orbit calls --json` gives: proposed, `evidence: inferred`, with a note naming the call and the endpoint. A person who says how a call is reached adds a `host`, which settles later matches without asking. A person who says no records it with `orbit reject <caller> --link depends_on><target> --reason "…"`, which adds the link already known false.
+
+`orbit affected` lists the code that depends on a change, following `depends_on` links back in any repo, with the requests each makes to the changed code and whether the link has been reviewed. That is the blast radius of a change, as far as the map knows it: code that isn't on the map, or calls nobody has recorded, are outside it.
+
+## Written twice
+
+When many people add to a map, one thing gets written under two names, and two rules get stated that can't both hold. A person decides which; Orbit finds the candidates, asks, and records the answer on the nodes themselves.
+
+`orbit similar` lists pairs of the same type that may be one thing, with reasons a person can check (their titles share a word, their descriptions overlap, they are linked to the same use cases), and rules on the same use case or concept to read together. With `--base <ref>` it only lists pairs that include something the change added or edited. It gives reasons, not a score, and over-reports on purpose: the knowledge-reconcile skill reads each pair before asking anyone.
+
+The answer is recorded in one of two ways:
+
+```yaml
+# On the node that was kept, after someone said "same". `orbit merge <old> <kept>` writes it.
+replaces:
+  - id: persona:wholesale-customer
+    title: Wholesale customer
+    text: A café that orders bread every week on account.   # the old node's summary, so nothing is lost
+    by: rosa                                                # who said they are the same
+    on: 2026-11-21
+
+# On both nodes, after someone said "different". `orbit distinct <a> <b> --reason ...` writes it.
+distinct_from:
+  - id: persona:wholesale-customer
+    reason: Buyers are restaurants on account; customers are cafés on a standing order.
+    by: rosa
+```
+
+A merge moves every link and question from the old id to the kept node, adds the old node's links and sources to it, and deletes the old file. Links keep their own status; a merge confirms nothing. It refuses to merge across types, to merge something recorded as known false, and to merge reviewed knowledge into unreviewed knowledge (keep the reviewed one). A link or question that still names a merged id fails `orbit validate` with the id to use instead. Pairs recorded as `distinct_from` are never suggested again.
+
+`orbit diff` reports a merge as `merged`, not as a deletion, and does not count moving a link onto the kept node, or the kept node taking over the old one's links, as a substantive edit. Merging reviewed knowledge needs an approval of the pull request from someone other than the person making it, when approvals are known (`--approved-by`): that approval is the decision that the two are the same.
+
+## Extending the model
+
+A knowledge repo can add node and link types in `orbit.config.yaml` without forking the framework:
+
+```yaml
+name: Example Bakery
+types:
+  - id: event
+    layer: use_cases
+    label: Event
+    plural: Events
+    required: [summary]
+links:
+  - id: triggers
+    from: [event]
+    to: [use_case]
+    up: forward
+    verb: trigger
+review:
+  require_source: true
+  require_reviewer: true
+web_addresses:          # which repo each web address on the server points to, as a person said
+  /includes: Includes
+```
+
+A type's `layer` is one of `objectives`, `roles`, `use_cases`, `implementation` or `rules_and_concepts`; it decides where the type sorts on the map and Home. Left out, it is `use_cases`. The older ids `behaviors` and `terms` still load, with a warning to rename them; anything else is an error.

@@ -1,0 +1,9 @@
+id: concept:delivery-window
+type: concept
+title: Delivery window
+status: proposed
+definition: The span of time a delivery is promised to arrive in.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa

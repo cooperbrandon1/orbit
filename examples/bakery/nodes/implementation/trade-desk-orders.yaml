@@ -1,0 +1,39 @@
+id: implementation:trade-desk-orders
+type: implementation
+title: TradeDesk/orders
+status: proposed
+summary: Classic ASP pages where a buyer sets up, changes and pauses a weekly standing order (standing.asp, edit.asp, confirm.asp).
+also_called:
+  - standing order pages
+repo: TradeDesk
+paths:
+  - orders/**
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-tradedesk
+    - code:TradeDesk/orders/standing.asp
+links:
+  - to: use_case:place-standing-order
+    type: realizes
+    status: proposed
+    evidence: inferred
+    note: standing.asp inserts a row in tblStandingOrders for Session("AcctID").
+  - to: app:trade-desk
+    type: part_of
+    status: proposed
+  - to: implementation:classic-dates
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/inc_dates.asp"--> in standing.asp. Sam says /includes is the shared Includes folder on the office server.'
+  - to: implementation:classic-db
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/conn.asp"--> in standing.asp. Sam says /includes is the shared Includes folder on the office server.'
+  - to: implementation:trade-desk-pricing
+    type: depends_on
+    status: proposed
+    evidence: observed
+    note: '<!--#include file="../inc/inc_pricing.asp"--> in standing.asp'

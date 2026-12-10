@@ -1,0 +1,13 @@
+id: app:recipe-book
+type: app
+title: Recipe book
+status: proposed
+summary: Where the production lead looks up recipes, scales them to the day's order and checks the allergens in each.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed

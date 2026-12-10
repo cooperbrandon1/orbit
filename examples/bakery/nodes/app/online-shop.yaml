@@ -1,0 +1,16 @@
+id: app:online-shop
+type: app
+title: Online shop
+status: proposed
+summary: The website where customers order ahead, buy gift cards, subscribe to the weekly box and follow their order.
+also_called:
+  - website
+  - ordering site
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: server:shop-web-host
+    type: runs_on
+    status: proposed

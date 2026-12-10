@@ -1,0 +1,27 @@
+id: rule:sales-day-closes-at-3am
+type: rule
+title: A sales day closes at 3 a.m.
+status: confirmed
+statement: A sales day closes at 3 a.m. store local time, not midnight, so late-night sales count toward the previous day.
+rationale: Two stores stay open past midnight on weekends.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+  bypass: Priya runs the late-night reconciliation alone; nobody else has worked with the 3 a.m. close.
+links:
+  - to: use_case:reconcile-daily-sales
+    type: constrains
+    status: confirmed
+  - to: use_case:close-month
+    type: constrains
+    status: confirmed
+  - to: use_case:count-end-of-day-stock
+    type: constrains
+    status: confirmed
+  - to: concept:business-day
+    type: about
+    status: confirmed
+  - to: concept:store-timezone
+    type: about
+    status: confirmed

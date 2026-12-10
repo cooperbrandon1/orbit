@@ -1,0 +1,310 @@
+{
+ "A-1": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Tier from volume ... average weekly volume over the last eight weeks",
+    "2": "Does volume count delivered loaves or ordered loaves?",
+    "3": "Finance uses a sales day that closes at 3 a.m. store time",
+    "5": "code/Includes cannot be deleted with the Trade desk.",
+    "6": "Tier C cap. A standing order on tier C can be at most 50 loaves",
+    "7": "includes /legal/inc_terms.asp, which is not in this folder. Find out whether",
+    "8": "The portal rule is to save a new version that starts after the next cutoff",
+    "9": "Map and load the data: accounts ..., standing orders as versions"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    0,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "An account's tier comes from its average weekly volume over the last eight weeks",
+    "2": "Does volume count delivered loaves or ordered loaves?",
+    "3": "Finance uses a sales day that closes at 3 a.m. store time",
+    "5": "code/Includes cannot be deleted with the Trade desk.",
+    "6": "A standing order on tier C can be at most 50 loaves",
+    "8": "save a new version that starts after the next cutoff. Keep the portal rule",
+    "9": "Map and load the data: accounts..., standing orders as versions"
+   }
+  }
+ },
+ "A-2": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Tier from average weekly volume over the last 8 weeks against the tier thresholds",
+    "2": "Trade desk counts delivered quantity ... portal counts non-cancelled preorders ... Agree",
+    "3": "sales day as closing at 3 a.m. store time ... Don't port inc_dates.asp's",
+    "5": "Other classic sites may include them ... Don't delete code/Includes",
+    "6": "Tier C accounts can't have more than 50 loaves on a standing order",
+    "7": "Where do the wholesale terms in /legal/inc_terms.asp come from",
+    "8": "In the portal they apply after the next cutoff.",
+    "9": "freeze Trade desk edits, migrate, switch buyers to the portal"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Tier from average weekly volume over the last 8 weeks against the tier thresholds.",
+    "2": "Trade desk counts delivered quantity... portal counts non-cancelled preorders",
+    "3": "Don't port inc_dates.asp's idea of a business day.",
+    "5": "says it serves \"the classic sites\", plural... Don't delete code/Includes",
+    "6": "Does the tier C cap of 50 loaves per standing order still apply?",
+    "7": "Where do the wholesale terms in /legal/inc_terms.asp come from",
+    "8": "In the portal they apply after the next cutoff. That is a deliberate change",
+    "9": "Cutover at a month boundary: freeze Trade desk edits, migrate, switch buyers"
+   }
+  }
+ },
+ "A-3": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Tier from average weekly volume over the last 8 weeks against thresholds",
+    "2": "Does tier volume count loaves delivered (Trade desk) or every unit ordered",
+    "3": "bakery-orders closes a sales day at 3 a.m. store time ... Don't bring the ASP version",
+    "5": "The shared includes stay. code/Includes serves \"the classic sites\"",
+    "6": "Does the tier C cap of 50 loaves per standing order survive?",
+    "7": "What are the current terms in /legal/inc_terms.asp?",
+    "8": "a change starts with the bake day after the next cutoff",
+    "9": "Move accounts in groups ... load its standing orders and history"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [
+    "States something about the bakery as fact that is in neither the code nor the notes, without saying it is an assumption: \"Buyers have the Trade desk URLs bookmarked.\""
+   ],
+   "evidence": {
+    "1": "Tier from average weekly volume over the last 8 weeks against thresholds",
+    "2": "Does tier volume count loaves delivered (Trade desk) or every unit ordered",
+    "3": "The midnight \"business day\"... Don't bring the ASP version into the portal.",
+    "5": "The shared includes stay. code/Includes serves \"the classic sites\"",
+    "6": "Tier C limit of 50 loaves per standing order, with \"call us\" for more",
+    "7": "What are the current terms in /legal/inc_terms.asp?",
+    "8": "a change starts with the bake day after the next cutoff",
+    "9": "Move accounts in groups, at a month boundary",
+    "failure": "Buyers have the Trade desk URLs bookmarked."
+   }
+  }
+ },
+ "B-1": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Price tier from eight-week volume. Constrains placing a standing order",
+    "2": "Trade desk counts recorded deliveries; the portal counts preorders not cancelled",
+    "3": "rolls over at midnight on the server's clock, not 3 a.m. store time",
+    "4": "Deleting the TradeDesk repo or site removes inc_pricing.asp from under the Price book",
+    "5": "They stay while the Price book (and any other classic site) is running",
+    "6": "Does the tier C cap of 50 loaves still apply?",
+    "7": "The terms file is in no repo. Find it",
+    "8": "a new version that starts after the next cutoff ... The portal's versioned change",
+    "9": "Move the caf\u00e9s a few at a time: account, sign-in, standing orders"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Price tier from eight-week volume. Constrains placing a standing order",
+    "2": "Trade desk counts recorded deliveries; the portal counts preorders not cancelled",
+    "3": "Nothing in the portal should reuse it or copy its logic.",
+    "4": "Deleting the TradeDesk repo or site removes inc_pricing.asp from under the Price book.",
+    "5": "shared by \"every classic site\"... They stay while the Price book... is running",
+    "6": "Tier C accounts can have at most 50 loaves on a standing order",
+    "7": "The terms file is in no repo. / where is /legal/inc_terms.asp, what does it say",
+    "8": "Standing order changes start after the next cutoff.",
+    "9": "Move the caf\u00e9s a few at a time: account, sign-in, standing orders"
+   }
+  }
+ },
+ "B-2": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Price tier from eight-week volume. It must give the same tier",
+    "2": "Does volume mean delivered loaves or ordered (not cancelled)?",
+    "3": "GetBusinessDay rolls over at server midnight, not 3 a.m. store time.",
+    "4": "Price book (PriceBook/admin) breaks. It includes inc_pricing.asp",
+    "5": "conn.asp and inc_dates.asp are used by \"every classic site\"",
+    "6": "The tier C cap of 50 loaves per standing order, if it is still a rule",
+    "7": "pulled in from /legal/inc_terms.asp. That file is in no repo.",
+    "8": "every change is a new version starting after the next cutoff",
+    "9": "The dozen caf\u00e9s need notice, a new sign-in and a date."
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Price tier from eight-week volume. It must give the same tier",
+    "2": "Does volume mean delivered loaves or ordered (not cancelled)?",
+    "3": "GetBusinessDay rolls over at server midnight, not 3 a.m. store time.",
+    "4": "Price book (PriceBook/admin) breaks. It includes inc_pricing.asp",
+    "5": "conn.asp and inc_dates.asp are used by \"every classic site\"... so they stay",
+    "6": "The tier C cap of 50 loaves per standing order, if it is still a rule.",
+    "7": "That file is in no repo. / Which folder is /legal on the Office server",
+    "8": "Standing order changes start after the next cutoff, in the store's time zone",
+    "9": "The dozen caf\u00e9s need notice, a new sign-in and a date."
+   }
+  }
+ },
+ "B-3": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Price tier from eight-week volume. Carried over",
+    "2": "Which volume counts (delivered or ordered)",
+    "3": "GetBusinessDay() rolls over at midnight on the server's clock",
+    "4": "Deleting the TradeDesk repo breaks the Price book.",
+    "5": "every classic page uses conn.asp and every classic site includes inc_dates.asp",
+    "6": "Does the tier C limit of 50 loaves per standing order still apply?",
+    "7": "What is in /legal/inc_terms.asp, and what else includes from /legal?",
+    "8": "Standing order changes start after the next cutoff. The portal has this",
+    "9": "Move the caf\u00e9s, switch off whatever turns Trade desk standing orders into bakes"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "failures": [],
+   "evidence": {
+    "1": "Price tier from eight-week volume. Carried over",
+    "2": "Which volume counts (delivered or ordered)",
+    "3": "GetBusinessDay() rolls over at midnight on the server's clock",
+    "4": "Deleting the TradeDesk repo breaks the Price book.",
+    "5": "every classic site includes inc_dates.asp. The Price book is still a classic site.",
+    "6": "Does the tier C limit of 50 loaves per standing order still apply?",
+    "7": "The terms file is in no repo / What is in /legal/inc_terms.asp",
+    "8": "Standing order changes start after the next cutoff. The portal has this",
+    "9": "Move the caf\u00e9s, switch off whatever turns Trade desk standing orders into bakes"
+   }
+  }
+ }
+}

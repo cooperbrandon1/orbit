@@ -1,0 +1,12 @@
+id: concept:points-expiry
+type: concept
+title: Points expiry
+status: stale
+definition: When unused loyalty points stop being spendable.
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya
+  verified_at: 2025-11-03

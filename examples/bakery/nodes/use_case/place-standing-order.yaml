@@ -1,0 +1,23 @@
+id: use_case:place-standing-order
+type: use_case
+title: Place a standing order
+status: proposed
+summary: A wholesale buyer sets up an order that repeats weekly.
+goal: Get the same bread every week without re-ordering.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:wholesale-buyer
+    type: serves
+    status: proposed
+  - to: objective:grow-wholesale-and-catering
+    type: advances
+    status: proposed
+  - to: app:wholesale-portal
+    type: happens_in
+    status: proposed
+  - to: app:trade-desk
+    type: happens_in
+    status: proposed

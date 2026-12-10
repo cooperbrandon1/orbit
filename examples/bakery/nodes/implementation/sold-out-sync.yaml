@@ -1,0 +1,23 @@
+id: implementation:sold-out-sync
+type: implementation
+title: Sold-out sync
+status: proposed
+summary: Marks items unavailable when preorders reach the planned quantity.
+repo: bakery-orders
+paths:
+  - src/Inventory/SoldOut/**
+review:
+  author: sam
+links:
+  - to: use_case:mark-item-sold-out
+    type: realizes
+    status: proposed
+  - to: rule:sold-out-when-reserved
+    type: enforces
+    status: proposed
+  - to: implementation:bake-calendar
+    type: depends_on
+    status: proposed
+  - to: app:store-till
+    type: part_of
+    status: proposed

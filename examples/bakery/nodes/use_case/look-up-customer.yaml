@@ -1,0 +1,20 @@
+id: use_case:look-up-customer
+type: use_case
+title: Look up a customer
+status: proposed
+summary: A support agent finds a customer and their orders.
+goal: Find the right person on the first try.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:support-agent
+    type: serves
+    status: proposed
+  - to: objective:resolve-issues-first-contact
+    type: advances
+    status: proposed
+  - to: app:store-till
+    type: happens_in
+    status: proposed

@@ -1,0 +1,6 @@
+id: gap:one-week-standing-change
+question: Can a wholesale buyer change a standing order for a single week?
+status: open
+about:
+  - rule:standing-changes-after-cutoff
+raised_by: sam

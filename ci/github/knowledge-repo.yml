@@ -1,0 +1,117 @@
+# Copy to .github/workflows/knowledge.yml in a knowledge repo.
+# Validates every change, enforces the review rules on pull requests, and builds the map.
+name: knowledge
+
+on:
+  pull_request:
+  # Run again when someone approves, so a named reviewer is checked against the approvals.
+  pull_request_review:
+    types: [submitted, dismissed]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # Pin Orbit to a tag of your fork or of the framework repo.
+  ORBIT_REPO: https://github.com/cooperbrandon1/orbit.git
+  ORBIT_VERSION: v0.17.0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # diff needs the base branch
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Orbit
+        # From a clone, not a git URL: npm installs a git URL globally as a link into a temp folder it later empties.
+        run: |
+          git clone -q --depth 1 -b "$ORBIT_VERSION" "$ORBIT_REPO" "$RUNNER_TEMP/orbit"
+          npm --prefix "$RUNNER_TEMP/orbit" ci --omit=dev --ignore-scripts
+          npm install -g "$RUNNER_TEMP/orbit"
+      - name: Validate
+        run: orbit validate .
+      - name: Review rules
+        if: github.event_name != 'push'
+        # The actor is the pull request author. Reviewer names in YAML are git host usernames.
+        # A reviewer named in YAML must have approved this pull request: the approval is the review.
+        # Turn on "Dismiss stale pull request approvals when new commits are pushed" in branch protection,
+        # or an approval of an earlier version counts for a later one.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          # Each person's latest verdict; keep the ones that are approvals.
+          approved=$(gh api "repos/${{ github.repository }}/pulls/$PR/reviews?per_page=100" | jq -r '
+            [.[] | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")]
+            | group_by(.user.login) | map(last | select(.state == "APPROVED") | .user.login) | join(",")')
+          orbit diff . --base "origin/$BASE" --actor "$AUTHOR" --approved-by "$approved"
+
+  # Asks, on the pull request, about anything it adds that looks like something already on the map (Orbit 0.9.0+).
+  # One comment, edited as the branch changes and removed when there is nothing left to ask.
+  # Answers are handled by knowledge-reconcile.yml; without it, people answer and the author edits by hand.
+  similar:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Orbit
+        # From a clone, not a git URL: npm installs a git URL globally as a link into a temp folder it later empties.
+        run: |
+          git clone -q --depth 1 -b "$ORBIT_VERSION" "$ORBIT_REPO" "$RUNNER_TEMP/orbit"
+          npm --prefix "$RUNNER_TEMP/orbit" ci --omit=dev --ignore-scripts
+          npm install -g "$RUNNER_TEMP/orbit"
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          orbit similar . --base "origin/$BASE" --markdown --out similar.md
+          existing=$(gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" \
+            | jq -r '[.[] | select(.body | startswith("<!-- orbit-similar -->"))][0].id // empty')
+          if [ -s similar.md ]; then
+            if [ -n "$existing" ]; then gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -F body=@similar.md >/dev/null
+            else gh pr comment "$PR" --body-file similar.md; fi
+          elif [ -n "$existing" ]; then
+            gh api -X DELETE "repos/${{ github.repository }}/issues/comments/$existing"
+          fi
+
+  map:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Orbit
+        # From a clone, not a git URL: npm installs a git URL globally as a link into a temp folder it later empties.
+        run: |
+          git clone -q --depth 1 -b "$ORBIT_VERSION" "$ORBIT_REPO" "$RUNNER_TEMP/orbit"
+          npm --prefix "$RUNNER_TEMP/orbit" ci --omit=dev --ignore-scripts
+          npm install -g "$RUNNER_TEMP/orbit"
+      - run: orbit viz . --out site/index.html
+      # A build artifact stays inside the organization. Don't publish company knowledge to GitHub Pages:
+      # Pages sites are public unless your plan supports private Pages.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: knowledge-map
+          path: site/index.html

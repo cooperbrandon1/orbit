@@ -1,0 +1,7 @@
+id: integration:shiftly
+type: integration
+title: Shiftly
+status: proposed
+summary: Fictional shift-scheduling service staff use on their phones.
+review:
+  author: sam

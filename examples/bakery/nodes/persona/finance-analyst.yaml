@@ -1,0 +1,11 @@
+id: persona:finance-analyst
+type: persona
+title: Finance analyst
+status: confirmed
+summary: Reconciles each day's sales and closes the books every month.
+review:
+  author: dana
+  reviewed_by:
+    - jon
+  sources:
+    - doc:wiki/product/personas

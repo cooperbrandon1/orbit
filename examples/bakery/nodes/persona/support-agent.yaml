@@ -1,0 +1,11 @@
+id: persona:support-agent
+type: persona
+title: Support agent
+status: confirmed
+summary: Answers customer emails and calls, fixes orders and issues refunds.
+review:
+  author: dana
+  reviewed_by:
+    - jon
+  sources:
+    - doc:wiki/product/personas

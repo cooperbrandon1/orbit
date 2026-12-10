@@ -1,0 +1,44 @@
+# Copy to azure-pipelines.yml in a knowledge repo (Azure Repos).
+# Add it as a build validation policy on main so pull requests run it.
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  ORBIT_REPO: https://github.com/cooperbrandon1/orbit.git
+  ORBIT_VERSION: v0.17.0
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+  - task: NodeTool@0
+    inputs:
+      versionSpec: "22.x"
+  - script: |
+      git clone -q --depth 1 -b "$(ORBIT_VERSION)" "$(ORBIT_REPO)" "$(Agent.TempDirectory)/orbit"
+      npm --prefix "$(Agent.TempDirectory)/orbit" ci --omit=dev --ignore-scripts
+      npm install -g "$(Agent.TempDirectory)/orbit"
+    # From a clone, not a git URL: npm installs a git URL globally as a link into a temp folder it later empties.
+    displayName: Install Orbit
+  - script: orbit validate .
+    displayName: Validate
+  - script: |
+      TARGET="$(System.PullRequest.TargetBranch)"
+      # Map the pull request author to the username used in review.reviewed_by.
+      # Not wired here yet: --approved-by. Azure Repos lists a pull request's reviewers and their votes at
+      # _apis/git/repositories/{repo}/pullRequests/{id}/reviewers (vote 10 or 5 is an approval); pass those
+      # names, mapped the same way, as --approved-by "a,b" so a named reviewer must have approved.
+      orbit diff . --base "origin/${TARGET#refs/heads/}" --actor "$(Build.RequestedForEmail)"
+    displayName: Review rules
+    condition: eq(variables['Build.Reason'], 'PullRequest')
+  - script: orbit viz . --out $(Build.ArtifactStagingDirectory)/index.html
+    displayName: Build the map
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+  - task: PublishPipelineArtifact@1
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)
+      artifact: knowledge-map

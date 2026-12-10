@@ -1,0 +1,9 @@
+id: persona:shopper
+type: persona
+title: Shopper
+status: confirmed
+summary: Buys things on the website.
+review:
+  author: ana
+  reviewed_by: [ben]
+  sources: [interview:ana]

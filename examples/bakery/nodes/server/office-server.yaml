@@ -1,0 +1,17 @@
+id: server:office-server
+type: server
+title: Office server
+status: proposed
+summary: The machine in the main store's back office that runs the manager tools and the overnight jobs.
+also_called:
+  - back office PC
+environment: production
+hosts:
+  - backoffice-01
+os: Windows 10 Pro
+platform: .NET Framework 4.8
+hosting: Under the desk in the main store's back office
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam

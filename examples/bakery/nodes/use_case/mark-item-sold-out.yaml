@@ -1,0 +1,20 @@
+id: use_case:mark-item-sold-out
+type: use_case
+title: Mark an item sold out
+status: proposed
+summary: An item stops being orderable for a bake day.
+goal: Stop taking orders the bakery cannot fill.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:store-manager
+    type: serves
+    status: proposed
+  - to: objective:bake-what-sells
+    type: advances
+    status: proposed
+  - to: app:store-till
+    type: happens_in
+    status: proposed

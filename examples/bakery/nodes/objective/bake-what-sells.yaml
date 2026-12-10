@@ -1,0 +1,11 @@
+id: objective:bake-what-sells
+type: objective
+title: Bake what sells
+status: proposed
+summary: Each store bakes close to what it sells, with little left over and few sell-outs.
+measure: Unsold waste as a share of each day's bake.
+owner: rosa
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

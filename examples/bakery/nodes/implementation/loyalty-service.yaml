@@ -1,0 +1,36 @@
+id: implementation:loyalty-service
+type: implementation
+title: Loyalty service
+status: confirmed
+summary: Adds and spends loyalty points and applies expiry.
+repo: bakery-orders
+paths:
+  - src/Loyalty/Service/**
+review:
+  author: sam
+  reviewed_by:
+    - jon
+  sources:
+    - code:bakery-orders
+links:
+  - to: use_case:earn-loyalty-points
+    type: realizes
+    status: confirmed
+  - to: use_case:redeem-loyalty-points
+    type: realizes
+    status: confirmed
+  - to: rule:points-after-discounts
+    type: enforces
+    status: confirmed
+  - to: rule:points-expire-after-inactivity
+    type: enforces
+    status: confirmed
+  - to: rule:identify-by-verified-email
+    type: enforces
+    status: confirmed
+  - to: app:online-shop
+    type: part_of
+    status: proposed
+  - to: app:store-till
+    type: part_of
+    status: proposed

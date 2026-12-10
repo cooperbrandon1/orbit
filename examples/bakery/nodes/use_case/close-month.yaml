@@ -1,0 +1,20 @@
+id: use_case:close-month
+type: use_case
+title: Close the month
+status: proposed
+summary: Finance closes the books and exports totals to accounting.
+goal: Close on time with numbers that agree across systems.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:finance-analyst
+    type: serves
+    status: proposed
+  - to: objective:close-the-books-on-time
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

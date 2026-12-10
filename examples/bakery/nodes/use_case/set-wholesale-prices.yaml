@@ -1,0 +1,20 @@
+id: use_case:set-wholesale-prices
+type: use_case
+title: Set wholesale prices
+status: proposed
+summary: A finance analyst sets the volume each wholesale tier starts at and what each product costs in it.
+goal: Change a price once and have every invoice and order use it from the next week.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: persona:finance-analyst
+    type: serves
+    status: proposed
+  - to: objective:grow-wholesale-and-catering
+    type: advances
+    status: proposed
+  - to: app:price-book
+    type: happens_in
+    status: proposed

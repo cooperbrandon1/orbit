@@ -1,0 +1,11 @@
+id: persona:online-customer
+type: persona
+title: Online customer
+status: confirmed
+summary: Someone ordering baked goods ahead of time on the website or app, to pick up in a store.
+review:
+  author: dana
+  reviewed_by:
+    - jon
+  sources:
+    - doc:wiki/product/personas

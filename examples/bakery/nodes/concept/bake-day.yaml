@@ -1,0 +1,9 @@
+id: concept:bake-day
+type: concept
+title: Bake day
+status: proposed
+definition: A day a store's ovens run.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa

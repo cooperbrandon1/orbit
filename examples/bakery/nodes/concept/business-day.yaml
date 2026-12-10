@@ -1,0 +1,14 @@
+id: concept:business-day
+type: concept
+title: Business day
+status: confirmed
+definition: The span of time a store's sales are counted against.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+  bypass: Priya runs the late-night reconciliation alone; nobody else has worked with the 3 a.m. close.
+links:
+  - to: concept:store-timezone
+    type: relates_to
+    status: confirmed

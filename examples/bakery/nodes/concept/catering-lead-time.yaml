@@ -1,0 +1,13 @@
+id: concept:catering-lead-time
+type: concept
+title: Catering lead time
+status: proposed
+definition: The notice a catering order needs before its event.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: concept:bake-day
+    type: relates_to
+    status: proposed

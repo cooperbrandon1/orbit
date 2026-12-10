@@ -1,0 +1,17 @@
+id: use_case:check-out
+type: use_case
+title: Check out
+status: confirmed
+summary: A shopper pays for a basket.
+goal: Pay in under a minute.
+review:
+  author: ana
+  reviewed_by: [ben]
+  sources: [interview:ana]
+links:
+  - to: persona:shopper
+    type: serves
+    status: confirmed
+  - to: objective:sell-more
+    type: advances
+    status: proposed

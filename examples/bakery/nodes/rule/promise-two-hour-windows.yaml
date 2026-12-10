@@ -1,0 +1,22 @@
+id: rule:promise-two-hour-windows
+type: rule
+title: Promise two-hour delivery windows
+status: proposed
+statement: Deliveries are promised as a two-hour window, never an exact time.
+review:
+  author: rosa
+  sources:
+    - doc:https://example.com/bakery/driver-handbook.pdf#page=4@2023-02-14
+links:
+  - to: use_case:follow-delivery-route
+    type: constrains
+    status: proposed
+  - to: use_case:confirm-delivery
+    type: constrains
+    status: proposed
+  - to: use_case:track-order
+    type: constrains
+    status: proposed
+  - to: concept:delivery-window
+    type: about
+    status: proposed

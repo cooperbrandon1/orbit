@@ -1,0 +1,17 @@
+id: use_case:pay-at-counter
+type: use_case
+title: Pay at the counter
+status: proposed
+summary: A walk-in customer pays by card, cash, gift card or points.
+goal: Pay in seconds with any method the store accepts.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:walk-in-customer
+    type: serves
+    status: proposed
+  - to: app:store-till
+    type: happens_in
+    status: proposed

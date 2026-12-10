@@ -1,0 +1,24 @@
+id: implementation:stock-count-app
+type: implementation
+title: Stock count app
+status: proposed
+summary: Tablet app for counting leftovers at close.
+repo: bakery-orders
+paths:
+  - src/Inventory/Count/**
+calls:
+  - call: GET /stock/{sku}
+    at: src/Inventory/Count/StockLookup.cs#Find
+    host: config:Inventory:BaseUrl
+review:
+  author: sam
+links:
+  - to: use_case:count-end-of-day-stock
+    type: realizes
+    status: proposed
+  - to: rule:sales-day-closes-at-3am
+    type: enforces
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

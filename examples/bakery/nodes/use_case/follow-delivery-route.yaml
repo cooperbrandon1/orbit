@@ -1,0 +1,20 @@
+id: use_case:follow-delivery-route
+type: use_case
+title: Follow a delivery route
+status: proposed
+summary: A driver sees the stops for a run in order.
+goal: Reach every stop inside its promised window.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:delivery-driver
+    type: serves
+    status: proposed
+  - to: objective:grow-wholesale-and-catering
+    type: advances
+    status: proposed
+  - to: app:driver-app
+    type: happens_in
+    status: proposed

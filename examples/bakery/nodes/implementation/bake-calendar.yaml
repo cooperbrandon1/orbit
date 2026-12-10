@@ -1,0 +1,26 @@
+id: implementation:bake-calendar
+type: implementation
+title: Bake calendar
+status: proposed
+summary: Knows which days each store bakes and builds the order list for each bake.
+repo: bakery-orders
+paths:
+  - src/Production/BakeCalendar/**
+endpoints:
+  - GET /bake-days/{date}/capacity
+  - GET /health
+review:
+  author: sam
+links:
+  - to: use_case:plan-daily-bake
+    type: realizes
+    status: proposed
+  - to: rule:pickup-on-a-bake-day
+    type: enforces
+    status: proposed
+  - to: concept:bake-day
+    type: implements
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

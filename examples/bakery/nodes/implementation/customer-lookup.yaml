@@ -1,0 +1,23 @@
+id: implementation:customer-lookup
+type: implementation
+title: Customer lookup
+status: proposed
+summary: Support search across customers, orders and loyalty accounts.
+repo: bakery-orders
+paths:
+  - src/Support/Customers/**
+review:
+  author: sam
+links:
+  - to: use_case:look-up-customer
+    type: realizes
+    status: proposed
+  - to: rule:identify-by-verified-email
+    type: enforces
+    status: proposed
+  - to: implementation:loyalty-service
+    type: depends_on
+    status: proposed
+  - to: app:store-till
+    type: part_of
+    status: proposed

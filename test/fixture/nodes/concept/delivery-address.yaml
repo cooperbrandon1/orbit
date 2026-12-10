@@ -1,0 +1,7 @@
+id: concept:delivery-address
+type: concept
+title: Delivery address
+status: proposed
+definition: Where an order is sent.
+review:
+  author: cy

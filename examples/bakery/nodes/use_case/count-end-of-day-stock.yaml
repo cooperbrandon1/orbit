@@ -1,0 +1,20 @@
+id: use_case:count-end-of-day-stock
+type: use_case
+title: Count end-of-day stock
+status: proposed
+summary: Staff count what is left on the shelves at close.
+goal: Record leftovers so tomorrow's bake and waste numbers are right.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:store-manager
+    type: serves
+    status: proposed
+  - to: objective:bake-what-sells
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

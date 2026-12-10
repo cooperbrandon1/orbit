@@ -1,0 +1,9 @@
+id: concept:waste-category
+type: concept
+title: Waste category
+status: proposed
+definition: "The reason an item was thrown away: unsold, damaged, quality or staff meal."
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa

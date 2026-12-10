@@ -1,0 +1,16 @@
+id: app:staff-rota
+type: app
+title: Staff rota
+status: proposed
+summary: Where managers build next week's shifts and staff check theirs.
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam
+links:
+  - to: server:store-app-host
+    type: runs_on
+    status: proposed
+  - to: database:back-office-db
+    type: uses
+    status: proposed

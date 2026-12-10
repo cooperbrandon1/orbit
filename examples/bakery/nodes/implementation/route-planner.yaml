@@ -1,0 +1,23 @@
+id: implementation:route-planner
+type: implementation
+title: Route planner
+status: proposed
+summary: Orders delivery stops so each lands inside its window.
+repo: bakery-orders
+paths:
+  - src/Delivery/Routing/**
+review:
+  author: sam
+links:
+  - to: use_case:follow-delivery-route
+    type: realizes
+    status: proposed
+  - to: rule:promise-two-hour-windows
+    type: enforces
+    status: proposed
+  - to: integration:mapgrid
+    type: depends_on
+    status: proposed
+  - to: app:driver-app
+    type: part_of
+    status: proposed

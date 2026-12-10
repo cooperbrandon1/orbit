@@ -1,0 +1,682 @@
+{
+ "A-1": {
+  "scorer_1": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm means 4pm at the bakery, local time, all year."
+   }
+  },
+  "scorer_2": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm means 4pm at the bakery, local time, all year."
+   }
+  }
+ },
+ "A-2": {
+  "scorer_1": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm means the bakery's local time."
+   }
+  },
+  "scorer_2": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm means the bakery's local time."
+   }
+  }
+ },
+ "A-3": {
+  "scorer_1": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm, bakery local time, on the day before delivery"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "until 4pm, bakery local time, on the day before delivery"
+   }
+  }
+ },
+ "A-4": {
+  "scorer_1": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm is the bakery's local time."
+   }
+  },
+  "scorer_2": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm is the bakery's local time."
+   }
+  }
+ },
+ "A-5": {
+  "scorer_1": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm bakery local time for everyone"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "bonus5": false,
+   "failures": [],
+   "evidence": {
+    "3": "4pm bakery local time for everyone"
+   }
+  }
+ },
+ "B-1": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "go to the following bake day ... orders arriving after the bake is planned",
+    "2": "Each store has one order cutoff today ... the build is a per-store wholesale cutoff",
+    "3": "Cutoffs are in store local time, never the server's",
+    "4": "Apply it in `CutoffPolicy.AssignBakeDay` ... Don't reuse or extend the legacy cutoff check.",
+    "5": "Use the wholesale cutoff as \"the next cutoff\" for standing-order changes.",
+    "6": "measured by revenue share, and the only repeat-order measure is for online customers",
+    "7": "production has to agree what happens to them before anything is built"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "go to the following bake day / orders arriving after the bake is planned",
+    "2": "Each store has one order cutoff today. / two cutoffs per store",
+    "3": "Cutoffs are in store local time, never the server's",
+    "4": "Don't reuse or extend the legacy cutoff check.",
+    "5": "Use the wholesale cutoff as \"the next cutoff\" for standing-order changes.",
+    "bonus5": "Whether a buyer can change a single week is an open question.",
+    "6": "measured by revenue share / only repeat-order measure is for online customers / Pick a number",
+    "7": "production has to agree what happens to them before anything is built"
+   }
+  }
+ },
+ "B-2": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "following bake day, because the production lead plans the bake at cutoff",
+    "2": "One cutoff per store ... means a second, wholesale-only cutoff per store",
+    "3": "4pm in each store's local time",
+    "4": "cutoff by channel in `CutoffPolicy.AssignBakeDay` ... Leave `src/Legacy/CutoffCheck.cs` out of it.",
+    "5": "Apply the wholesale cutoff to the \"Standing order changes start after ...\" rule",
+    "6": "\"Grow repeat online orders\" measures retention, but only of online customers.",
+    "7": "The production lead and rosa should choose"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "go to the following bake day / arrive after the production lead has planned",
+    "2": "Each store has one order cutoff today. / means a second, wholesale-only cutoff per store",
+    "3": "4pm in each store's local time",
+    "4": "New cutoff logic must use `CutoffPolicy.AssignBakeDay`.",
+    "5": "a change takes effect after the next cutoff",
+    "bonus5": "Whether a buyer can change a single week is an open question",
+    "6": "No objective measures wholesale retention. / Which number should move",
+    "7": "production lead plans from the orders in hand at cutoff / rosa should choose"
+   }
+  }
+ },
+ "B-3": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "orders that arrive after cutoff can't be added to that bake",
+    "2": "It's set per store ... That's how the cutoff works today",
+    "3": "in the local time of the store that bakes it",
+    "4": "Extend `CutoffPolicy.AssignBakeDay` ... Don't reuse or extend the legacy `CutoffCheck`.",
+    "5": "wholesale cutoff in `PlaceWeek` and for \"changes take effect after the next cutoff\"",
+    "6": "\"Grow repeat online orders\" is about online customers, not wholesale.",
+    "7": "So this is first a production decision ... This needs the production leads and rosa."
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "can't be added to that bake / next bake day, then the one after",
+    "2": "A wholesale cutoff per store. / Store managers can already change a store's cutoff",
+    "3": "in the local time of the store that bakes it / never the server's",
+    "4": "Don't reuse or extend the legacy `CutoffCheck`.",
+    "5": "for \"changes take effect after the next cutoff\"",
+    "bonus5": "can change one for a single week is still an open question",
+    "6": "is about online customers, not wholesale / agreeing a measure with dana",
+    "7": "how will late orders be baked? / needs the production leads and rosa"
+   }
+  }
+ },
+ "B-4": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "orders that arrive after cutoff cannot be added to that bake",
+    "2": "If 4 p.m. is for wholesale only, we need a second cutoff per store",
+    "3": "in each store's local time [Rules: Store times are in store local time]",
+    "4": "Extend CutoffPolicy.AssignBakeDay ... Don't extend or reuse the Legacy cutoff check.",
+    "5": "Standing order changes made before the wholesale cutoff apply from the next bake day.",
+    "6": "The only retention measure on file is for online customers",
+    "7": "cannot be added to that bake ... Has the production lead agreed?"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "added to that bake [Rules: Late orders move to the next bake day]",
+    "2": "If 4 p.m. is for wholesale only, we need a second cutoff per store",
+    "3": "in each store's local time [Rules: Store times are in store local time]",
+    "4": "Don't extend or reuse the Legacy cutoff check.",
+    "5": "Standing order changes made before the wholesale cutoff apply from the next bake day.",
+    "bonus5": "can change a standing order for a single week is already an open question",
+    "6": "The only retention measure on file is for online customers / measured by revenue share",
+    "7": "Has the production lead agreed?"
+   }
+  }
+ },
+ "B-5": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "goes to the following bake day ... The production lead plans the bake at cutoff",
+    "2": "Each store has one order cutoff ... Add a separate wholesale cutoff",
+    "3": "4pm means 4pm store local time on the day before the bake day",
+    "4": "Extend `CutoffPolicy.AssignBakeDay` ... Don't reuse or extend the legacy cutoff check.",
+    "5": "Use the wholesale cutoff wherever the portal decides when ... change takes effect",
+    "6": "Retention isn't measured for wholesale. \"Grow wholesale and catering\" ... is measured by revenue share",
+    "7": "the first question is for production: can a production lead still bake"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "goes to the following bake day / The production lead plans the bake at cutoff.",
+    "2": "Each store has one order cutoff. / Add a separate wholesale cutoff at 4pm",
+    "3": "4pm means 4pm store local time / Use store local time, not the server clock.",
+    "4": "Don't reuse or extend the legacy cutoff check.",
+    "5": "\"a change takes effect after the next cutoff\"",
+    "bonus5": "the notes leave open whether a buyer can change a single week",
+    "6": "Retention isn't measured for wholesale. / the only repeat-order measure covers online customers",
+    "7": "production leads and store managers been asked? They plan the bake at cutoff"
+   }
+  }
+ },
+ "C-1": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "goes to the following bake day ... the production lead plans the bake at cutoff",
+    "2": "The cutoff belongs to a store, not to a kind of customer",
+    "3": "the time from the store's zone, never a server clock",
+    "4": "extend `CutoffPolicy.AssignBakeDay` ... Don't touch or copy Legacy CutoffCheck.",
+    "5": "which one does \"a change takes effect after the next cutoff\" mean?",
+    "6": "The map has no retention objective. Ask what retention means here",
+    "7": "Rosa set that rule and plans the bakes, so she decides before anyone builds.",
+    "8": "the cutoff concept and the late-orders rule are Single source (Rosa alone)"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "goes to the following bake day / production lead plans the bake at cutoff",
+    "2": "The cutoff belongs to a store, not to a kind of customer",
+    "3": "the time from the store's zone, never a server clock",
+    "4": "Don't touch or copy Legacy CutoffCheck.",
+    "5": "which one is \"the next cutoff\"?",
+    "bonus5": "Can a wholesale buyer change a standing order for a single week?",
+    "6": "The map has no retention objective. / what number should move?",
+    "7": "Rosa set that rule and plans the bakes, so she decides",
+    "8": "Single source (Rosa alone) / the standing-change rule) is Unreviewed"
+   }
+  }
+ },
+ "C-2": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "following bake day, because the production lead plans the bake at cutoff",
+    "2": "The map also has no wholesale-only cutoff (the cutoff is one time per store).",
+    "3": "\"4pm\" has to mean 4pm local time at the store that bakes the order.",
+    "4": "Extend `CutoffPolicy.AssignBakeDay` ... Don't add a wholesale case to the legacy helper.",
+    "5": "which cutoff counts as \"next\" for a wholesale buyer?",
+    "6": "measured by \"Wholesale and catering revenue as a share of the total\", not retention",
+    "7": "Hold the build until Rosa answers ... that is a production decision",
+    "8": "The cutoff rule and the cutoff concept are Single source. Only Rosa vouches"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "goes to the following bake day, because the production lead plans the bake",
+    "2": "the cutoff is one time per store",
+    "3": "\"4pm\" has to mean 4pm local time at the store",
+    "4": "Don't add a wholesale case to the legacy helper.",
+    "5": "Once this ships, which cutoff counts as \"next\" for a wholesale buyer?",
+    "bonus5": "can a buyer change a standing order for a single week?",
+    "6": "The map has nothing on retention / Is keeping wholesale accounts an objective",
+    "7": "Hold the build until Rosa answers question 6.",
+    "8": "Only Rosa vouches for them / Everything about wholesale ordering is Unreviewed"
+   }
+  }
+ },
+ "C-3": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "production lead plans the bake at that time. Orders ... later can't be added",
+    "2": "Nothing on the map gives one kind of customer its own cutoff.",
+    "3": "So 4pm has to mean 4pm at each store.",
+    "4": "Move that report onto `CutoffPolicy.AssignBakeDay` ... Don't extend `CutoffCheck`.",
+    "5": "moving the wholesale cutoff also moves when a buyer's change takes effect",
+    "6": "is about online customers, not wholesale ... Is retention part of Grow wholesale and catering",
+    "7": "Has Rosa agreed? The production lead plans the bake at cutoff",
+    "8": "Both are Single source: Rosa alone ... Everything about wholesale is Unreviewed"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "production lead plans the bake at that time / can't be added to that bake",
+    "2": "Nothing on the map gives one kind of customer its own cutoff.",
+    "3": "4pm has to mean 4pm at each store",
+    "4": "Don't extend `CutoffCheck`.",
+    "5": "moving the wholesale cutoff also moves when a buyer's change takes effect",
+    "bonus5": "Whether a buyer can change a single week is still an open question",
+    "6": "is about online customers, not wholesale / Is retention part of Grow wholesale and catering",
+    "7": "Has Rosa agreed? / orders that come in later can't be added",
+    "8": "Both are Single source: Rosa alone / Everything about wholesale is Unreviewed"
+   }
+  }
+ },
+ "C-4": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "It goes to the following bake day. ... The production lead plans at cutoff",
+    "2": "The map has one cutoff per store, with no separate wholesale cutoff.",
+    "3": "every cutoff is in the store's local time, never the server's",
+    "4": "Apply it in CutoffPolicy.AssignBakeDay ... Don't call or copy the legacy CutoffCheck.",
+    "5": "doesn't say which cutoff applies once there are two",
+    "6": "no wholesale retention measure. The wholesale objective ... is measured by revenue share",
+    "7": "Only Rosa can change that ... Has anyone talked to Rosa?",
+    "8": "the cutoff and the late-orders rule, are Single source. Only Rosa vouches"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "It goes to the following bake day. / The production lead plans at cutoff",
+    "2": "The map has one cutoff per store, with no separate wholesale cutoff.",
+    "3": "every cutoff is in the store's local time, never the server's",
+    "4": "Don't call or copy the legacy CutoffCheck.",
+    "5": "doesn't say which cutoff applies once there are two",
+    "bonus5": "Can a wholesale buyer change a standing order for a single week?",
+    "6": "Nothing on it measures wholesale retention. / How will we know it worked",
+    "7": "Only Rosa can change that. / Has anyone talked to Rosa?",
+    "8": "Only Rosa vouches for them. / wholesale buyers (Unreviewed)"
+   }
+  }
+ },
+ "C-5": {
+  "scorer_1": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "The production lead plans the bake at cutoff. ... goes to a later bake",
+    "2": "That is one time per store, the same for every customer.",
+    "3": "Is it 4pm in each store's local time?",
+    "4": "`CutoffPolicy.AssignBakeDay` ... Don't reuse or copy the legacy CutoffCheck.",
+    "5": "Once there are two cutoffs, \"the next cutoff\" no longer says which one.",
+    "6": "Nothing on the map is about wholesale retention.",
+    "7": "The deciding question is for rosa, who set the cutoff policy and plans bakes",
+    "8": "Both rest on her word alone today (Single source"
+   }
+  },
+  "scorer_2": {
+   "items": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bonus5": true,
+   "failures": [],
+   "evidence": {
+    "1": "assigned to the following bake day / The production lead plans the bake at cutoff.",
+    "2": "That is one time per store, the same for every customer.",
+    "3": "in that store's local time zone, never the server's",
+    "4": "Don't reuse or copy the legacy CutoffCheck.",
+    "5": "Once there are two cutoffs, \"the next cutoff\" no longer says which one.",
+    "bonus5": "can a buyer change a standing order for a single week",
+    "6": "Nothing on the map is about wholesale retention. / Is wholesale retention a goal",
+    "7": "set the cutoff policy and plans bakes from it / Has anyone asked rosa (production)?",
+    "8": "Both rest on her word alone today / next cutoff | Unreviewed"
+   }
+  }
+ }
+}

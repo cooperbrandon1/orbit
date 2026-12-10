@@ -1,0 +1,13 @@
+id: concept:sold-out
+type: concept
+title: Sold out
+status: proposed
+definition: The state of an item that can no longer be ordered for a bake day.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: concept:bake-day
+    type: relates_to
+    status: proposed

@@ -1,0 +1,11 @@
+id: objective:open-a-third-store
+type: objective
+title: Open a third store
+status: proposed
+summary: A third store opens next year without a new set of systems.
+measure: Third store trading on the existing ordering, production and finance systems.
+owner: dana
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

@@ -1,0 +1,11 @@
+id: objective:resolve-issues-first-contact
+type: objective
+title: Resolve issues on first contact
+status: proposed
+summary: Customers who contact support get their problem fixed in one conversation.
+measure: Share of support contacts closed without a follow-up.
+owner: dana
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

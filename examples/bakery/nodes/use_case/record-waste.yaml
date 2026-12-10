@@ -1,0 +1,23 @@
+id: use_case:record-waste
+type: use_case
+title: Record waste
+status: proposed
+summary: Unsold, damaged or rejected items are logged at the end of the day.
+goal: See what was overbaked and why.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: app:kitchen-display
+    type: happens_in
+    status: proposed
+  - to: persona:production-lead
+    type: serves
+    status: proposed
+  - to: objective:bake-what-sells
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

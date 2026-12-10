@@ -1,0 +1,16 @@
+id: rule:deposit-confirms-catering
+type: rule
+title: A 30% deposit confirms catering
+status: proposed
+statement: A catering booking is not confirmed until a 30% deposit is paid.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:book-catering-event
+    type: constrains
+    status: proposed
+  - to: concept:catering-deposit
+    type: about
+    status: proposed

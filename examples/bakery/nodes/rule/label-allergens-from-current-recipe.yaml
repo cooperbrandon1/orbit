@@ -1,0 +1,25 @@
+id: rule:label-allergens-from-current-recipe
+type: rule
+title: Label allergens from the current recipe
+status: confirmed
+statement: Every item sold must show the allergens from its current recipe; a recipe change re-labels the item before its next bake.
+rationale: Legal requirement, and the most serious way a bakery can hurt a customer.
+review:
+  author: rosa
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:place-preorder
+    type: constrains
+    status: confirmed
+  - to: use_case:pay-at-counter
+    type: constrains
+    status: confirmed
+  - to: use_case:quote-catering-event
+    type: constrains
+    status: confirmed
+  - to: concept:allergen-labeling
+    type: about
+    status: confirmed

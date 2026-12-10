@@ -1,0 +1,26 @@
+id: implementation:ingredient-ordering
+type: implementation
+title: Ingredient ordering
+status: proposed
+summary: Builds supplier orders from par levels and upcoming bakes.
+repo: bakery-orders
+paths:
+  - src/Production/Ingredients/**
+review:
+  author: sam
+links:
+  - to: use_case:order-ingredients
+    type: realizes
+    status: proposed
+  - to: rule:top-up-to-par
+    type: enforces
+    status: proposed
+  - to: integration:flourco
+    type: depends_on
+    status: proposed
+  - to: implementation:bake-calendar
+    type: depends_on
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

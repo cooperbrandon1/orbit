@@ -1,0 +1,9 @@
+id: concept:customer-identity
+type: concept
+title: Customer identity
+status: proposed
+definition: How the bakery knows which person a customer is.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya

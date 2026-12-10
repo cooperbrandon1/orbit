@@ -1,0 +1,6 @@
+id: gap:wrap-abroad
+question: Is gift wrap offered on orders sent abroad?
+status: open
+route_to: cy
+about: [rule:wrap-fee]
+raised_by: dev

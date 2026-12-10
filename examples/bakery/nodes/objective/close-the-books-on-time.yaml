@@ -1,0 +1,11 @@
+id: objective:close-the-books-on-time
+type: objective
+title: Close the books on time
+status: proposed
+summary: Finance closes each month within five working days, with numbers that agree.
+measure: Working days from month end to a closed ledger.
+owner: priya
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

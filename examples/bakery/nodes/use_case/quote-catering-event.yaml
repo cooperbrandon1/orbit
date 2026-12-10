@@ -1,0 +1,23 @@
+id: use_case:quote-catering-event
+type: use_case
+title: Quote a catering event
+status: proposed
+summary: A coordinator prices a large order for a date.
+goal: Give a price and date the bakery can meet.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: app:catering-portal
+    type: happens_in
+    status: proposed
+  - to: persona:catering-coordinator
+    type: serves
+    status: proposed
+  - to: objective:grow-wholesale-and-catering
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

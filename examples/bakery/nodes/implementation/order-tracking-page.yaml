@@ -1,0 +1,27 @@
+id: implementation:order-tracking-page
+type: implementation
+title: Order tracking page
+status: proposed
+summary: Shows an order's bake and delivery status to the customer.
+repo: bakery-web
+paths:
+  - src/Web/Tracking/**
+calls:
+  - call: GET /api/preorders/{id}/status
+    at: src/Web/Tracking/StatusClient.ts#fetchStatus
+    host: config:ORDERS_BASE_URL
+review:
+  author: sam
+links:
+  - to: use_case:track-order
+    type: realizes
+    status: proposed
+  - to: rule:promise-two-hour-windows
+    type: enforces
+    status: proposed
+  - to: implementation:preorder-api
+    type: depends_on
+    status: proposed
+  - to: app:online-shop
+    type: part_of
+    status: proposed

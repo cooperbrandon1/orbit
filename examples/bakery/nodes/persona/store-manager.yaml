@@ -1,0 +1,9 @@
+id: persona:store-manager
+type: persona
+title: Store manager
+status: proposed
+summary: Runs one store day to day, including its hours and order cutoff.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

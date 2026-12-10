@@ -1,0 +1,7 @@
+id: integration:paygate
+type: integration
+title: PayGate
+status: proposed
+summary: Fictional card processor that authorizes and captures preorder payments.
+review:
+  author: sam

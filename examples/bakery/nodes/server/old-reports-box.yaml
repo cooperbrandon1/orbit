@@ -1,0 +1,10 @@
+id: server:old-reports-box
+type: server
+title: Old reports box
+status: proposed
+summary: A small machine under the stairs that used to send the weekly reports. Sam thinks it is still switched on.
+os: Windows 7
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam

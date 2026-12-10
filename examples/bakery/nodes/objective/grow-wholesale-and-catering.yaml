@@ -1,0 +1,11 @@
+id: objective:grow-wholesale-and-catering
+type: objective
+title: Grow wholesale and catering
+status: proposed
+summary: Wholesale and catering grow into a steady share of revenue.
+measure: Wholesale and catering revenue as a share of the total.
+owner: dana
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

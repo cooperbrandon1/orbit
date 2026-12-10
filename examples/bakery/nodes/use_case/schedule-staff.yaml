@@ -1,0 +1,20 @@
+id: use_case:schedule-staff
+type: use_case
+title: Schedule staff
+status: proposed
+summary: A store manager builds next week's shift schedule.
+goal: Cover every bake and counter shift without overtime surprises.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: app:staff-rota
+    type: happens_in
+    status: proposed
+  - to: persona:store-manager
+    type: serves
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

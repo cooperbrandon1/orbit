@@ -1,0 +1,7 @@
+id: gap:holiday-cutoff
+question: Does the cutoff move earlier on holidays when a store closes early?
+status: open
+about:
+  - rule:late-orders-move-to-next-bake
+route_to: rosa
+raised_by: sam

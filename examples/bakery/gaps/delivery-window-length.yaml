@@ -1,0 +1,11 @@
+id: gap:delivery-window-length
+kind: report
+question: Is the promised window still two hours, or did it change to 90 minutes?
+found: The order tracking page tells customers their delivery arrives within a 90-minute window.
+status: open
+about:
+  - rule:promise-two-hour-windows
+raised_by: sam
+route_to: rosa
+sources:
+  - session:2026-11-20-tracking-page-copy

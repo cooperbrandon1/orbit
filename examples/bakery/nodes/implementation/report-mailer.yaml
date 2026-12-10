@@ -1,0 +1,14 @@
+id: implementation:report-mailer
+type: implementation
+title: Report mailer
+status: proposed
+summary: Emails a spreadsheet somewhere every Monday at 6 a.m. Nobody on the team knows who reads it.
+repo: bakery-orders
+paths:
+  - src/Jobs/ReportMailer.cs
+review:
+  author: sam
+links:
+  - to: integration:mailpost
+    type: depends_on
+    status: proposed

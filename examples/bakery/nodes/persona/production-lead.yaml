@@ -1,0 +1,9 @@
+id: persona:production-lead
+type: persona
+title: Production lead
+status: proposed
+summary: Plans and runs each store's bake, deciding quantities from the orders in hand at cutoff.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

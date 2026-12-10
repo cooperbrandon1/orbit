@@ -1,0 +1,41 @@
+# Copy to azure-pipelines.yml (or add these steps) in a code repo, and add it as a build validation policy.
+# Posts a pull request comment with what the change touches. The build service needs
+# "Contribute to pull requests" on the repo and read access to the knowledge repo.
+pool:
+  vmImage: ubuntu-latest
+
+resources:
+  repositories:
+    - repository: knowledge
+      type: git
+      name: YOUR-PROJECT/knowledge
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+    path: s/code
+  - checkout: knowledge
+    path: s/knowledge
+  - task: NodeTool@0
+    inputs:
+      versionSpec: "22.x"
+  - script: |
+      git clone -q --depth 1 -b v0.17.0 https://github.com/cooperbrandon1/orbit.git "$(Agent.TempDirectory)/orbit"
+      npm --prefix "$(Agent.TempDirectory)/orbit" ci --omit=dev --ignore-scripts
+      npm install -g "$(Agent.TempDirectory)/orbit"
+    # From a clone, not a git URL: npm installs a git URL globally as a link into a temp folder it later empties.
+    displayName: Install Orbit
+  - script: |
+      TARGET="$(System.PullRequest.TargetBranch)"
+      orbit affected $(Pipeline.Workspace)/s/knowledge \
+        --from-git "origin/${TARGET#refs/heads/}" --code-dir $(Pipeline.Workspace)/s/code \
+        --repo "$(Build.Repository.Name)" --markdown --out comment.md
+      node -e 'const fs=require("fs");fs.writeFileSync("thread.json",JSON.stringify({comments:[{parentCommentId:0,content:fs.readFileSync("comment.md","utf8"),commentType:1}],status:4}))'
+      curl -sS -X POST \
+        -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" -H "Content-Type: application/json" \
+        --data @thread.json \
+        "$(System.CollectionUri)$(System.TeamProject)/_apis/git/repositories/$(Build.Repository.ID)/pullRequests/$(System.PullRequest.PullRequestId)/threads?api-version=7.1"
+    displayName: Comment on the pull request
+    condition: eq(variables['Build.Reason'], 'PullRequest')
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)

@@ -1,0 +1,19 @@
+id: rule:standing-changes-after-cutoff
+type: rule
+title: Standing order changes start after the next cutoff
+status: proposed
+statement: A standing order repeats weekly until the buyer changes it; a change takes effect after the next cutoff.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:place-standing-order
+    type: constrains
+    status: proposed
+  - to: concept:standing-order
+    type: about
+    status: proposed
+  - to: concept:order-cutoff
+    type: about
+    status: proposed

@@ -1,0 +1,29 @@
+id: implementation:catering-booking
+type: implementation
+title: Catering booking
+status: proposed
+summary: Confirms catering events once the deposit is paid.
+repo: bakery-orders
+paths:
+  - src/Catering/Bookings/**
+review:
+  author: sam
+links:
+  - to: use_case:book-catering-event
+    type: realizes
+    status: proposed
+  - to: rule:deposit-confirms-catering
+    type: enforces
+    status: proposed
+  - to: integration:paygate
+    type: depends_on
+    status: proposed
+  - to: implementation:catering-quote-builder
+    type: depends_on
+    status: proposed
+  - to: integration:mailpost
+    type: depends_on
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

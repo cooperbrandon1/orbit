@@ -1,0 +1,7 @@
+node_modules/
+dist/
+site/
+orbit-map.html
+*.tgz
+.DS_Store
+plugin/cli/

@@ -1,0 +1,16 @@
+id: rule:only-unsold-counts-as-overbake
+type: rule
+title: Only unsold waste counts as overbake
+status: proposed
+statement: Waste is recorded as unsold, damaged, quality or staff meal; only unsold waste counts toward overbake reports.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:record-waste
+    type: constrains
+    status: proposed
+  - to: concept:waste-category
+    type: about
+    status: proposed

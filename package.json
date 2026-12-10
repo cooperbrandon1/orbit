@@ -1,0 +1,38 @@
+{
+  "name": "orbit-knowledge",
+  "version": "0.17.0",
+  "description": "Orbit: a knowledge map for software teams, kept as YAML in git. Connects what the business needs to the code and infrastructure that deliver it.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "orbit": "dist/src/cli.js"
+  },
+  "files": [
+    "dist/src",
+    "viz",
+    "assets",
+    "plugin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"dist/test/*.test.js\"",
+    "check": "npm run test && node dist/src/cli.js validate examples/bakery && node dist/src/cli.js coverage examples/bakery",
+    "demo:flat": "npm run build && node dist/demo/build.js",
+    "example:map": "npm run build && node dist/src/cli.js viz examples/bakery --out site/index.html",
+    "prepare": "node scripts/prepare.mjs",
+    "plugin:cli": "npm run build && node scripts/plugin-cli.mjs"
+  },
+  "dependencies": {
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.12",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,20 @@
+id: implementation:allergen-labels
+type: implementation
+title: Allergen label printing
+status: proposed
+summary: Prints shelf and box labels from current recipes.
+repo: bakery-orders
+paths:
+  - src/Labels/**
+review:
+  author: sam
+links:
+  - to: rule:label-allergens-from-current-recipe
+    type: enforces
+    status: proposed
+  - to: integration:labelwise
+    type: depends_on
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

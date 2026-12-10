@@ -1,0 +1,13 @@
+id: objective:grow-repeat-online-orders
+type: objective
+title: Grow repeat online orders
+status: confirmed
+summary: More customers who order online come back and order again.
+measure: Share of online customers who order again within 30 days.
+owner: dana
+review:
+  author: dana
+  reviewed_by:
+    - jon
+  sources:
+    - doc:wiki/product/personas

@@ -1,0 +1,23 @@
+id: use_case:check-gift-card-balance
+type: use_case
+title: Check a gift card balance
+status: proposed
+summary: A customer or cashier checks how much is left on a card.
+goal: Know what a card is worth before paying.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:walk-in-customer
+    type: serves
+    status: proposed
+  - to: objective:resolve-issues-first-contact
+    type: advances
+    status: proposed
+  - to: app:online-shop
+    type: happens_in
+    status: proposed
+  - to: app:store-till
+    type: happens_in
+    status: proposed

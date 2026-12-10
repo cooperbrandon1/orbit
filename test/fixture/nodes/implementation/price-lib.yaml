@@ -1,0 +1,10 @@
+id: implementation:price-lib
+type: implementation
+title: Price library
+status: proposed
+summary: Shared price formatting.
+repo: shop
+paths:
+  - src/Price/*.ts
+review:
+  author: dev

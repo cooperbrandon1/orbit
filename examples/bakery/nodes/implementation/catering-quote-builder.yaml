@@ -1,0 +1,26 @@
+id: implementation:catering-quote-builder
+type: implementation
+title: Catering quote builder
+status: proposed
+summary: Prices catering orders and checks the lead time.
+repo: bakery-orders
+paths:
+  - src/Catering/Quotes/**
+review:
+  author: sam
+links:
+  - to: use_case:quote-catering-event
+    type: realizes
+    status: proposed
+  - to: rule:catering-needs-72-hours
+    type: enforces
+    status: proposed
+  - to: rule:label-allergens-from-current-recipe
+    type: enforces
+    status: proposed
+  - to: implementation:bake-calendar
+    type: depends_on
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

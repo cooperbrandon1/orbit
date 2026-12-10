@@ -1,0 +1,9 @@
+id: persona:wholesale-buyer
+type: persona
+title: Wholesale buyer
+status: proposed
+summary: Buys bread in bulk for a café or restaurant, usually on a standing weekly order.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

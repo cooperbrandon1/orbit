@@ -1,0 +1,14 @@
+id: database:back-office-db
+type: database
+title: Back office database
+status: proposed
+summary: Shifts, waste and the month-end figures the manager tools keep between runs.
+engine: SQL Server Express
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed

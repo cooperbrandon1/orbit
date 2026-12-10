@@ -1,0 +1,7 @@
+id: integration:ledgerly
+type: integration
+title: Ledgerly
+status: proposed
+summary: Fictional accounting system finance closes the books in.
+review:
+  author: sam

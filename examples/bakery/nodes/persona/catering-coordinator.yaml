@@ -1,0 +1,9 @@
+id: persona:catering-coordinator
+type: persona
+title: Catering coordinator
+status: proposed
+summary: Quotes and books large orders for events such as weddings and office breakfasts.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

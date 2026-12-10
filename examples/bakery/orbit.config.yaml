@@ -1,0 +1,7 @@
+name: Example Bakery
+# A fictional bakery chain. Every company, person and system in this example is made up.
+# Which repo each web address on the office server points to, as Sam said. The include reader resolves virtual
+# includes, scripts and stylesheets through these; folders for the repos are found next to the code being surveyed.
+web_addresses:
+  /includes: Includes
+  /tradedesk: TradeDesk

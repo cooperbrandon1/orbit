@@ -1,0 +1,7 @@
+id: gap:staff-meal-waste
+question: Do staff meals count against a store's waste budget?
+status: open
+about:
+  - rule:only-unsold-counts-as-overbake
+route_to: rosa
+raised_by: sam

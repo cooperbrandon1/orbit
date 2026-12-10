@@ -1,0 +1,25 @@
+id: rule:gift-cards-are-liability
+type: rule
+title: Gift card money is a liability until spent
+status: confirmed
+statement: Money paid for a gift card is a liability until the card is spent; it is never counted as sales revenue when sold.
+rationale: "Accounting rules: the bakery still owes the goods until the card is used."
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: use_case:buy-gift-card
+    type: constrains
+    status: confirmed
+  - to: use_case:reconcile-daily-sales
+    type: constrains
+    status: confirmed
+  - to: use_case:close-month
+    type: constrains
+    status: confirmed
+  - to: concept:gift-card-liability
+    type: about
+    status: confirmed

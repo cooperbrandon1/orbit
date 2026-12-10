@@ -1,0 +1,23 @@
+id: use_case:refund-order
+type: use_case
+title: Refund an order
+status: proposed
+summary: A support agent refunds all or part of an order.
+goal: Make it right for the customer without breaking the rules.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:support-agent
+    type: serves
+    status: proposed
+  - to: persona:online-customer
+    type: serves
+    status: proposed
+  - to: objective:resolve-issues-first-contact
+    type: advances
+    status: proposed
+  - to: app:store-till
+    type: happens_in
+    status: proposed

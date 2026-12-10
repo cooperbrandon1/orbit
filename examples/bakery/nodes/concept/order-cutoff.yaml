@@ -1,0 +1,17 @@
+id: concept:order-cutoff
+type: concept
+title: Order cutoff
+status: confirmed
+definition: A store's daily time after which new orders go to a later bake.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+  bypass: Rosa set the cutoff policy and is the only person who plans bakes from it.
+links:
+  - to: concept:store-timezone
+    type: relates_to
+    status: confirmed
+  - to: concept:bake-day
+    type: relates_to
+    status: confirmed

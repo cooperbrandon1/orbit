@@ -1,0 +1,8 @@
+id: objective:sell-more
+type: objective
+title: Sell more
+status: proposed
+summary: More customers finish checkout.
+measure: Checkout completion rate.
+review:
+  author: ana

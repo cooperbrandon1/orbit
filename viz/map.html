@@ -1,0 +1,1895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__ORBIT_TITLE__</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-158.4 -868.4 1036.8 1036.8' role='img' aria-label='Orbit'><title>Orbit</title><rect x='-158.4' y='-868.4' width='1036.8' height='1036.8' rx='207.4' fill='%231f3558'/><path fill='%23f6f0e4' d='M681.7 -511.6A360.0 360.0 0 1 1 521.6 -671.7A122.4 122.4 0 0 0 446.4 -563.6A230.4 230.4 0 1 0 573.6 -436.4A122.4 122.4 0 0 0 681.7 -511.6ZM493.1 -558.7a75.6 75.6 0 1 0 151.2 0a75.6 75.6 0 1 0 -151.2 0Z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Orbit map. A full-bleed graph canvas with a flat detail column. Two views, and nodes never move inside either:
+   Trace (default) lays the layers out as lanes from why to how; Full map groups everything around the persona it
+   serves. Selecting a node lights its path in place. Links are drawn by trust, the same five words as the nodes.
+   Two flat themes: Light, in the Folio palette (navy ink, rust, mustard on cream), and Dark (deep navy).
+   Home (the List view) opens first; Trace and Map are other ways to click through the same knowledge. */
+:root {
+  /* Folio, day: paper #F4ECDD, raised #FBF6EC, navy ink #1E3340, rust #AA3329, mustard #E2B04A. No teal or green. */
+  --space: #f4ecdd;
+  --panel: #fbf6ec;
+  --panel-edge: #d8ccb7;
+  --control-edge: #8a7f70;
+  --ink: #1e3340;
+  --ink-dim: #56605f;
+  --ink-faint: #5e6560;
+  --rule: #d8ccb7;
+  --canvas-rule: #1e3340;
+  --canvas-edge: #1e3340;
+  --track: rgba(30, 51, 64, 0.14);
+  --fill: #1e3340;
+  --field: #fbf6ec;
+  --hover: rgba(30, 51, 64, 0.07);
+  --brand-bg: #1e3340;
+  --brand-ink: #f4ecdd;
+  --brand-sub-bg: #1e3340;
+  --brand-sub-ink: #e2b04a;
+  --brand-stripe: linear-gradient(to bottom, #e2b04a 0 2px, #aa3329 2px 4px, #1e3340 4px 6px);
+  --h3-bg: #1e3340;
+  --h3-ink: #f4ecdd;
+  --h3-pad: 4px 8px;
+  --h3-line: transparent;
+  --objective: #a77b1e;
+  --persona: #2c4f86;
+  --use-case: #1e3340;
+  --concept: #7a4474;
+  --app: #4e6672;
+  --code: #a0582a;
+  --third-party: #7d6b5d;
+  --server: #6b6f3a;
+  --database: #5a5486;
+  --false: #8c1d18;
+  --glow: 0.28;
+  --label: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --panel-w: 360px;
+  --rail-w: 372px; /* Home's sidebar is the same width, so the corner never moves between views */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --space: #0e1524; --panel: #0e1524; --panel-edge: rgba(241, 233, 220, 0.2); --control-edge: rgba(241, 233, 220, 0.2); --brand-stripe: none; --control-edge: rgba(241, 233, 220, 0.2); --brand-stripe: none;
+    --ink: #f1e9dc; --ink-dim: #bdbfc6; --ink-faint: #8e95a6; --rule: rgba(241, 233, 220, 0.24);
+    --canvas-rule: #f1e9dc; --canvas-edge: #f1e9dc; --track: rgba(241, 233, 220, 0.18); --fill: #8db0e6;
+    --field: rgba(241, 233, 220, 0.05); --hover: rgba(241, 233, 220, 0.07);
+    --brand-bg: transparent; --brand-ink: #f1e9dc; --brand-sub-bg: transparent; --brand-sub-ink: #bdbfc6;
+    --h3-bg: transparent; --h3-ink: #f1e9dc; --h3-pad: 0 0 5px; --h3-line: rgba(241, 233, 220, 0.3);
+    --objective: #d8bd73; --persona: #8db0e6; --use-case: #f1e9dc; --concept: #cc9cc6; --app: #7cc2c0; --code: #d39a6a; --third-party: #a3b896; --server: #c4c78f; --database: #a9a3d6; --false: #ec6b78; --glow: 0.55;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --space: #0e1524; --panel: #0e1524; --panel-edge: rgba(241, 233, 220, 0.2);
+    --ink: #f1e9dc; --ink-dim: #bdbfc6; --ink-faint: #8e95a6; --rule: rgba(241, 233, 220, 0.24);
+    --canvas-rule: #f1e9dc; --canvas-edge: #f1e9dc; --track: rgba(241, 233, 220, 0.18); --fill: #8db0e6;
+    --field: rgba(241, 233, 220, 0.05); --hover: rgba(241, 233, 220, 0.07);
+    --brand-bg: transparent; --brand-ink: #f1e9dc; --brand-sub-bg: transparent; --brand-sub-ink: #bdbfc6;
+    --h3-bg: transparent; --h3-ink: #f1e9dc; --h3-pad: 0 0 5px; --h3-line: rgba(241, 233, 220, 0.3);
+    --objective: #d8bd73; --persona: #8db0e6; --use-case: #f1e9dc; --concept: #cc9cc6; --app: #7cc2c0; --code: #d39a6a; --third-party: #a3b896; --server: #c4c78f; --database: #a9a3d6; --false: #ec6b78; --glow: 0.55;
+    color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--space);
+  color: var(--ink);
+  font: 15px/1.45 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#sky.dragging { cursor: grabbing; }
+#sky.pointing { cursor: pointer; }
+.caps { font-family: var(--label); font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; }
+
+/* The left column: brand, search, views, then the details panel. Home's sidebar has the same width, background,
+   edge and spacing, so changing view only changes what is beside it. The drawing gets the rest of the screen. */
+.rail {
+  position: fixed; top: 0; bottom: 0; left: 0;
+  width: var(--rail-w); box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 0 max(16px, env(safe-area-inset-left, 0px));
+  background: var(--panel); border-right: 1px solid var(--panel-edge);
+  display: flex; flex-direction: column; gap: 14px;
+  z-index: 3;
+}
+.chrome { display: flex; flex-direction: column; gap: 10px; }
+.brand { display: flex; flex-direction: column; }
+.brand::after { content: ""; height: 6px; background: var(--brand-stripe); }
+.brand h1 {
+  margin: 0; padding: 6px 10px;
+  background: var(--brand-bg); color: var(--brand-ink);
+  font: 600 19px/1.1 var(--label); text-transform: uppercase; letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--h3-line);
+}
+.brand span {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 3px 10px;
+  background: var(--brand-sub-bg); color: var(--brand-sub-ink);
+  font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.22em;
+}
+.search { position: relative; }
+.search input {
+  display: block; width: 100%; box-sizing: border-box;
+  padding: 9px 12px 9px 34px;
+  background: var(--field); color: var(--ink);
+  border: 1px solid var(--control-edge); border-radius: 2px;
+  font: 15px var(--body);
+}
+.search input::placeholder { color: var(--ink-faint); }
+.search input:focus { outline: none; border-color: var(--ink-dim); }
+.search svg { position: absolute; z-index: 1; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; stroke: var(--ink-faint); fill: none; stroke-width: 1.6; }
+.results { list-style: none; margin: 4px 0 0; padding: 4px; background: var(--panel); border: 1px solid var(--panel-edge); max-height: 50vh; overflow: auto; }
+.results li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; cursor: pointer; }
+.results li[aria-selected="true"], .results li:hover { background: var(--hover); }
+.results .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.results .k { font: 600 11px var(--label); text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-faint); }
+.brand .logo { height: 10px; width: auto; display: block; fill: currentColor; }
+/* Views on the left, the theme apart on the right: they do different things. */
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.theme svg { display: block; }
+.theme svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#theme-dark svg { fill: currentColor; stroke: none; }
+.seg, .theme { display: flex; width: fit-content; border: 1px solid var(--control-edge); }
+.seg button, .theme button {
+  all: unset; cursor: pointer; padding: 4px 12px;
+  font: 600 11px/16px var(--label); text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-dim);
+}
+/* After the reset above, so the icon buttons keep the same height as the view buttons. */
+.controls .theme button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 24px; padding: 0 9px; }
+.seg button[aria-pressed="true"], .theme button[aria-pressed="true"] { background: var(--ink); color: var(--space); }
+.seg button:disabled { cursor: default; opacity: 0.45; }
+.aspage { font-size: 14px; color: var(--ink-dim); width: fit-content; }
+.seg button:focus-visible, .theme button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.panel {
+  flex: 1; min-height: 0;
+  margin: 0 -16px 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  border-top: 1px solid var(--panel-edge);
+  display: flex; flex-direction: column;
+}
+.panel-handle { display: none; }
+.panel-body { overflow-y: auto; padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font: 600 12px/1.2 var(--label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-dim); }
+.catalog { font: 12px var(--mono); color: var(--ink-faint); word-break: break-all; }
+.panel h2 { margin: 2px 0 0; font: 500 26px/1.15 var(--body); text-wrap: balance; }
+.panel h3 {
+  margin: 0 0 8px; padding: var(--h3-pad);
+  background: var(--h3-bg); color: var(--h3-ink);
+  border-bottom: 1px solid var(--h3-line);
+  font: 600 12px/1.3 var(--label); text-transform: uppercase; letter-spacing: 0.12em;
+}
+.panel p { margin: 0; color: var(--ink-dim); }
+.lede { color: var(--ink) !important; }
+.statement { margin: 0; padding: 10px 12px; border-left: 3px solid var(--concept); background: var(--hover); font: 500 16px/1.45 var(--body); color: var(--ink); }
+.statement.goal { border-left-color: var(--use-case); }
+.statement.def { border-left-color: var(--concept); font-weight: 400; }
+.statement.measure { border-left-color: var(--objective); font-weight: 400; }
+.impact { padding: 10px 12px; border: 1px solid var(--panel-edge); color: var(--ink); }
+.impact strong { font-weight: 600; }
+.why p { margin: 0 0 10px; }
+.why .basis { margin-left: 6px; vertical-align: 1px; }
+.whylink { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.whylink:hover { text-decoration-color: currentColor; }
+.whylink:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--panel-edge); font: 500 14px var(--body); color: var(--ink); background: none; cursor: pointer; border-radius: 2px; }
+.chip:hover, .chip:focus-visible { background: var(--hover); outline: none; }
+.basis { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid currentColor; font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.12em; width: fit-content; }
+.basis[data-b="reviewed"] { color: var(--ink); }
+.basis[data-b="single-source"] { color: var(--persona); }
+.basis[data-b="unreviewed"] { color: var(--ink-faint); }
+.basis[data-b="needs-recheck"] { color: var(--code); }
+.basis[data-b="known-false"] { color: var(--false); }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.list button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 6px; cursor: pointer; }
+.list button:hover, .list button:focus-visible { background: var(--hover); }
+.list .t { flex: 1; min-width: 0; }
+.list .s { font: 600 10.5px var(--label); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: currentColor; }
+.dot.diamond { border-radius: 0; width: 7px; height: 7px; transform: rotate(45deg); margin: 0 0.5px; }
+/* System's left column: collapsible lists that light and fade with the pick. */
+/* The selection bar over System's canvas, top right: plain chips like the corner's Find and Legend, no box around them. */
+.sysbar {
+  position: fixed; z-index: 4; top: 16px; right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  max-width: min(780px, calc(100vw - var(--rail-w, 372px) - 48px));
+}
+.sysbar[hidden] { display: none; }
+.sysrow { display: flex; align-items: center; justify-content: flex-end; gap: 6px; max-width: 100%; min-width: 0; }
+/* What else a pick lights: plain checkboxes in one chip, quiet until used. */
+.sysshow { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--control-edge); font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-dim); }
+.sysshow legend { float: left; padding: 0; color: var(--ink-faint); }
+.sysshow label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+.sysshow label:hover { color: var(--ink); }
+.sysshow input { margin: 0; accent-color: var(--ink); cursor: pointer; }
+.sysshow label:has(input:checked) { color: var(--ink); }
+.sysshow label.off, .sysshow label.off:hover, .sysshow label.off:has(input) { color: var(--ink-faint); cursor: default; }
+.sysshow label.off input { cursor: default; opacity: 0.45; }
+@media (max-width: 760px) {
+  .sysbar { top: auto; right: 8px; left: 8px; max-width: none; }
+}
+.crumbs, .breaks {
+  box-sizing: border-box; padding: 5px 10px; background: var(--panel); border: 1px solid var(--control-edge);
+  font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-dim);
+}
+/* One line: earlier steps shorten first, so the current one always shows in full. */
+.crumbs { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.crumbs .sep { flex: none; color: var(--ink-faint); }
+.crumbs button { all: unset; cursor: pointer; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs button:hover, .crumbs button:focus-visible { color: var(--ink); }
+.crumbs button[aria-current] { flex: 0 0 auto; max-width: 100%; color: var(--ink); }
+.sysbtns { display: flex; gap: 6px; flex: none; }
+.breaks { all: unset; box-sizing: border-box; padding: 5px 10px; background: var(--panel); border: 1px solid var(--control-edge); font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-dim); cursor: pointer; white-space: nowrap; }
+.breaks:hover { color: var(--ink); background: var(--hover); }
+.breaks:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sysbar .breaks[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--space); }
+.syslist { display: flex; flex-direction: column; }
+.syslist summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+.syslist summary::-webkit-details-marker { display: none; }
+.sg { border-top: 1px solid var(--rule); }
+.sg:last-child { border-bottom: 1px solid var(--rule); }
+.sg > summary { padding: 12px 2px; font: 600 13px var(--label); text-transform: uppercase; letter-spacing: 0.1em; }
+.sg > summary .h { flex: 1; }
+.sg > summary::after, .pp > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--ink-faint); border-bottom: 1.5px solid var(--ink-faint); transform: rotate(-45deg); margin-right: 4px; flex: none; }
+.sg[open] > summary::after, .pp[open] > summary::after { transform: rotate(45deg); }
+.syslist .n { font: 500 12px var(--body); color: var(--ink-faint); white-space: nowrap; letter-spacing: 0; text-transform: none; }
+.sl { list-style: none; margin: 0 0 8px; padding: 0; }
+.sl.sub { margin: 0 0 4px 18px; border-left: 1px solid var(--rule); }
+.sl li, .pp > summary { display: flex; align-items: center; }
+.sl li > details { flex: 1; min-width: 0; }
+.sl button { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px; cursor: pointer; }
+.sl button:hover, .sl button:focus-visible { background: var(--hover); }
+.sl .t { flex: 1; min-width: 0; }
+.sl .t.none { color: var(--ink-faint); padding: 6px; }
+.sl li.on > button, .pp > summary.on > button { font-weight: 600; }
+.sl .faded, .pp > summary.faded { opacity: 0.3; }
+/* With the switch on, rows dim with distance like the canvas: one call away, then further. */
+.sl .tier-1, .pp > summary.tier-1 { opacity: 0.72; }
+.sl .tier-2, .pp > summary.tier-2 { opacity: 0.5; }
+.sl .pg { font-size: 13px; color: var(--ink-dim); padding: 0 6px; }
+.mk { width: 9px; height: 9px; border-radius: 50%; flex: none; box-sizing: border-box; border: 1.5px solid currentColor; }
+.mk.solid { background: currentColor; }
+.mk.half { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.mk.diamond { border-radius: 0; transform: rotate(45deg); }
+.legend[data-view="map"] .trace-only { display: none; }
+.legend:not([data-view="map"]) .system-only { display: none; }
+.falsebox { padding: 12px 14px; border: 1px solid var(--false); display: flex; flex-direction: column; gap: 8px; }
+.falsebox h3 { background: var(--false) !important; color: var(--space) !important; border: 0 !important; padding: 4px 8px !important; margin: -12px -14px 4px !important; }
+.falsebox .claim { font-weight: 600; color: var(--ink); }
+.paths { font: 12px/1.6 var(--mono); color: var(--ink-dim); margin: 0; padding: 0; list-style: none; }
+.kv { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0 5px; border-bottom: 1px solid var(--rule); }
+.kv span { display: inline-flex; align-items: center; gap: 8px; font: 600 13px var(--label); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink); }
+.kv b { font: 500 14px var(--mono); font-variant-numeric: tabular-nums; }
+.meter { height: 3px; background: var(--track); margin-top: -1px; }
+.meter i { display: block; height: 100%; background: var(--fill); }
+.back { all: unset; cursor: pointer; font: 600 12px var(--label); text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-dim); display: inline-flex; gap: 6px; align-items: center; width: fit-content; }
+.back:hover, .back:focus-visible { color: var(--ink); }
+.hint { font-size: 13px; color: var(--ink-faint) !important; }
+.sources { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.sources a { color: var(--ink); text-underline-offset: 3px; }
+.sources .src-meta { color: var(--ink-faint); font-size: 13px; }
+.gap-q { font-size: 14px; color: var(--ink-dim); padding: 6px 0; border-top: 1px solid var(--rule); }
+.gap-q:first-of-type { border-top: 0; }
+.gap-q em { font-style: normal; font: 600 11px var(--label); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); }
+
+/* Bottom-right corner: Find, Clear and the legend, which opens as a card above them. */
+.dock {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.dock-row { display: flex; gap: 6px; }
+.dock-btn {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 10px; background: var(--panel); border: 1px solid var(--control-edge);
+  font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-dim);
+}
+.dock-btn:hover { color: var(--ink); background: var(--hover); }
+.dock-btn[hidden] { display: none; }
+.dock-btn[aria-expanded="true"] { background: var(--ink); color: var(--space); border-color: var(--ink); }
+.dock-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.dock kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 9px; font: 500 10.5px var(--mono); text-transform: none; letter-spacing: 0; }
+.legend {
+  width: min(400px, calc(100vw - var(--rail-w) - 48px)); box-sizing: border-box;
+  background: var(--panel); border: 1px solid var(--control-edge); padding: 14px 16px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px;
+  font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim);
+  box-shadow: 0 10px 30px rgba(30, 51, 64, 0.14);
+  animation: legend-in 140ms ease-out;
+}
+.legend[hidden] { display: none; }
+.legend h4 { grid-column: 1 / -1; margin: 6px 0 2px; font: inherit; color: var(--ink); letter-spacing: 0.14em; }
+.legend h4:first-child { margin-top: 0; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend .ln { width: 18px; height: 0; border-top: 1.5px solid var(--ink-dim); }
+.legend .ln.reviewed { border-top: 2px solid var(--ink); }
+.legend .ln.single { border-top: 1.5px solid var(--persona); }
+.legend .ln.unreviewed { border-top: 1px solid var(--ink-faint); }
+.legend .ln.recheck { border-top: 1.5px dashed var(--code); }
+.legend .ln.dotted { border-top: 1.5px dotted var(--ink-faint); }
+.legend .ln.false { border-top: 1.5px dashed var(--false); }
+.legend .ln.down { border-top: 2px solid var(--false); }
+.legend .ring { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink-dim); }
+.legend .ring.dash { border-style: dashed; border-color: var(--code); }
+.legend .ring.double { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--ink-dim); background: var(--ink-dim); }
+.legend .solid { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-dim); }
+.legend .pair { display: inline-flex; align-items: center; gap: 4px; width: 30px; }
+@keyframes legend-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Trace labels: page text, always right of the mark, one size. */
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+#labels .lbl {
+  all: unset; position: absolute; left: 0; top: 0; box-sizing: border-box;
+  pointer-events: auto; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 1px 5px; border-radius: 2px; background: color-mix(in srgb, var(--space) 88%, transparent);
+  font: 400 14px/1.35 var(--body); color: var(--ink);
+}
+#labels .lbl.top { font-weight: 600; }
+#labels .lbl.sel { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+#labels .lbl.ghost { color: var(--false); }
+#labels .lbl:hover { text-decoration: underline; text-underline-offset: 3px; }
+#labels .lbl:focus-visible { outline: 2px solid var(--ink); }
+
+/* Trace with nothing selected: where to start. */
+.start {
+  position: fixed; z-index: 1; overflow: auto; box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px 28px; align-content: start;
+}
+.start[hidden] { display: none; }
+.start h3 {
+  margin: 0 0 6px; padding: var(--h3-pad); background: var(--h3-bg); color: var(--h3-ink); border-bottom: 1px solid var(--h3-line);
+  font: 600 12px/1.3 var(--label); text-transform: uppercase; letter-spacing: 0.12em;
+}
+.start .list .t { font-size: 15px; }
+.start .why { font: 600 10.5px var(--label); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); margin-left: 4px; }
+
+@media (max-width: 760px) {
+  .rail { display: contents; }
+  .chrome {
+    position: fixed; z-index: 3;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .dock { display: none; }
+  .panel {
+    position: fixed; z-index: 2; margin: 0; background: var(--panel); border: 1px solid var(--panel-edge);
+    top: auto; left: 0; right: 0; bottom: 0; width: auto;
+    max-height: 46vh;
+    border-bottom: 0; border-left: 0; border-right: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: max(0px, env(safe-area-inset-left, 0px));
+    padding-right: max(0px, env(safe-area-inset-right, 0px));
+    transition: max-height 0.25s ease;
+  }
+  .panel.collapsed { max-height: 64px; }
+  .panel-handle { display: block; all: unset; align-self: center; width: 100%; padding: 8px 0 2px; cursor: pointer; text-align: center; }
+  .panel-handle::before { content: ""; display: inline-block; width: 40px; height: 3px; background: var(--rule); }
+  .panel-body { padding: 8px 16px 20px; }
+  .panel h2 { font-size: 22px; }
+  .brand h1 { font-size: 17px; }
+  .theme { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .panel { transition: none; } .legend { animation: none; } }
+</style>
+
+</head>
+<body>
+<div id="labels" aria-hidden="false"></div>
+<nav class="start" id="start" aria-label="Start from" hidden></nav>
+<canvas id="sky" aria-label="System: servers with the apps on them, and the databases, shared code and third parties they use. Path: one pick's chain from objectives to servers"></canvas>
+
+<div class="rail" id="rail">
+<div class="chrome">
+  <div class="brand"><h1 id="repo-name"></h1><span>Knowledge map <svg class="logo" viewBox="0 -710.0 2705.0 720.0" role="img" aria-label="Orbit"><path d="M681.7 -511.6A360.0 360.0 0 1 1 521.6 -671.7A122.4 122.4 0 0 0 446.4 -563.6A230.4 230.4 0 1 0 573.6 -436.4A122.4 122.4 0 0 0 681.7 -511.6ZM1123.0 -10.0 1022.0 -286.0Q1020.0 -290.0 1017.0 -290.0H954.0Q949.0 -290.0 949.0 -285.0V-12.0Q949.0 -7.0 945.5 -3.5Q942.0 0.0 937.0 0.0H820.0Q815.0 0.0 811.5 -3.5Q808.0 -7.0 808.0 -12.0V-688.0Q808.0 -693.0 811.5 -696.5Q815.0 -700.0 820.0 -700.0H1064.0Q1123.0 -700.0 1169.0 -673.5Q1215.0 -647.0 1240.0 -599.0Q1265.0 -551.0 1265.0 -489.0Q1265.0 -425.0 1237.0 -378.0Q1209.0 -331.0 1158.0 -308.0Q1153.0 -306.0 1155.0 -301.0L1269.0 -14.0Q1270.0 -12.0 1270.0 -9.0Q1270.0 0.0 1259.0 0.0H1137.0Q1126.0 0.0 1123.0 -10.0ZM949.0 -574.0V-403.0Q949.0 -398.0 954.0 -398.0H1041.0Q1078.0 -398.0 1101.0 -422.5Q1124.0 -447.0 1124.0 -488.0Q1124.0 -530.0 1101.0 -554.5Q1078.0 -579.0 1041.0 -579.0H954.0Q949.0 -579.0 949.0 -574.0ZM1617.0 0.0H1393.0Q1388.0 0.0 1384.5 -3.5Q1381.0 -7.0 1381.0 -12.0V-688.0Q1381.0 -693.0 1384.5 -696.5Q1388.0 -700.0 1393.0 -700.0H1602.0Q1709.0 -700.0 1768.0 -652.5Q1827.0 -605.0 1827.0 -508.0Q1827.0 -409.0 1750.0 -365.0Q1745.0 -362.0 1749.0 -359.0Q1837.0 -309.0 1837.0 -194.0Q1837.0 -99.0 1775.5 -49.5Q1714.0 0.0 1617.0 0.0ZM1522.0 -574.0V-417.0Q1522.0 -412.0 1527.0 -412.0H1603.0Q1643.0 -412.0 1666.0 -434.0Q1689.0 -456.0 1689.0 -495.0Q1689.0 -535.0 1666.5 -557.0Q1644.0 -579.0 1603.0 -579.0H1527.0Q1522.0 -579.0 1522.0 -574.0ZM1696.0 -212.0Q1696.0 -255.0 1673.5 -279.5Q1651.0 -304.0 1611.0 -304.0H1527.0Q1522.0 -304.0 1522.0 -299.0V-127.0Q1522.0 -122.0 1527.0 -122.0H1611.0Q1651.0 -122.0 1673.5 -145.5Q1696.0 -169.0 1696.0 -212.0ZM1956.0 -12.0V-688.0Q1956.0 -693.0 1959.5 -696.5Q1963.0 -700.0 1968.0 -700.0H2085.0Q2090.0 -700.0 2093.5 -696.5Q2097.0 -693.0 2097.0 -688.0V-12.0Q2097.0 -7.0 2093.5 -3.5Q2090.0 0.0 2085.0 0.0H1968.0Q1963.0 0.0 1959.5 -3.5Q1956.0 -7.0 1956.0 -12.0ZM2679.0 -688.0V-590.0Q2679.0 -585.0 2675.5 -581.5Q2672.0 -578.0 2667.0 -578.0H2515.0Q2510.0 -578.0 2510.0 -573.0V-12.0Q2510.0 -7.0 2506.5 -3.5Q2503.0 0.0 2498.0 0.0H2381.0Q2376.0 0.0 2372.5 -3.5Q2369.0 -7.0 2369.0 -12.0V-573.0Q2369.0 -578.0 2364.0 -578.0H2217.0Q2212.0 -578.0 2208.5 -581.5Q2205.0 -585.0 2205.0 -590.0V-688.0Q2205.0 -693.0 2208.5 -696.5Q2212.0 -700.0 2217.0 -700.0H2667.0Q2672.0 -700.0 2675.5 -696.5Q2679.0 -693.0 2679.0 -688.0ZM493.1 -558.7a75.6 75.6 0 1 0 151.2 0a75.6 75.6 0 1 0 -151.2 0Z"></path></svg></span></div>
+  <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg>
+    <input id="q" type="search" placeholder="Find an objective, persona, rule or code" autocomplete="off" aria-label="Find a node" aria-controls="results">
+    <ul id="results" class="results" role="listbox" hidden></ul>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" id="view-list" aria-pressed="false">Home</button>
+      <button type="button" id="view-map" aria-pressed="false">System</button>
+      <button type="button" id="view-trace" aria-pressed="true">Path</button>
+    </div>
+    <div class="theme" role="group" aria-label="Theme">
+      <button type="button" id="theme-light" aria-pressed="false" aria-label="Light" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></svg></button>
+      <button type="button" id="theme-dark" aria-pressed="false" aria-label="Dark" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.6 5.6 0 0 1 5.8 2.5 5.6 5.6 0 1 0 13.5 10.2Z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<aside class="panel" id="panel" aria-live="polite">
+  <button class="panel-handle" id="handle" aria-label="Show or hide details"></button>
+  <div class="panel-body" id="panel-body"></div>
+</aside>
+</div>
+
+<div class="sysbar" id="sysbar" hidden></div>
+
+<div class="dock" id="dock">
+  <div class="legend" id="legend" role="region" aria-label="Legend" hidden>
+    <h4>Kinds</h4>
+    <span class="trace-only"><i class="dot" style="color:var(--objective)"></i>Objective</span>
+    <span class="trace-only"><i class="dot" style="color:var(--persona)"></i>Persona</span>
+    <span><i class="dot" style="color:var(--use-case)"></i>Use case</span>
+    <span><i class="dot" style="color:var(--app)"></i><span id="legend-app">App</span></span>
+    <span class="trace-only"><i class="dot" style="color:var(--code)"></i>Code</span>
+    <span class="system-only"><i class="dot" style="color:var(--code)"></i>Shared code</span>
+    <span><i class="dot" style="color:var(--third-party)"></i>Third party</span>
+    <span><i class="dot" style="color:var(--server)"></i>Server</span>
+    <span><i class="dot" style="color:var(--database)"></i>Database</span>
+    <span class="trace-only"><i class="dot diamond" style="color:var(--concept)"></i>Rule</span>
+    <span class="trace-only"><i class="dot" style="color:var(--concept)"></i>Concept</span>
+    <h4>How sure</h4>
+    <span><i class="pair"><i class="solid"></i><i class="ln reviewed"></i></i>Reviewed</span>
+    <span><i class="pair"><i class="ring double"></i><i class="ln single"></i></i>Single source</span>
+    <span><i class="pair"><i class="ring"></i><i class="ln unreviewed"></i></i>Unreviewed</span>
+    <span><i class="pair"><i class="ring dash"></i><i class="ln recheck"></i></i>Needs re-check</span>
+    <span><i class="pair"><i class="ln false"></i></i>Known false</span>
+    <span><i class="pair"><i class="ln dotted"></i></i>Inferred</span>
+    <span class="system-only"><i class="pair"><i class="ln down"></i></i>Goes down with it</span>
+    <span class="system-only"><i class="mk half" style="color:var(--app)"></i>Partly affected</span>
+  </div>
+  <div class="dock-row">
+    <button type="button" class="dock-btn" id="dock-find">Find <kbd>/</kbd></button>
+    <button type="button" class="dock-btn" id="dock-clear">Clear <kbd>Esc</kbd></button>
+    <button type="button" class="dock-btn" id="dock-legend" aria-expanded="false" aria-controls="legend">Legend</button>
+  </div>
+</div>
+
+<script id="orbit-data" type="application/json">__ORBIT_DATA__</script>
+<script>
+(() => {
+  "use strict";
+  const DATA = JSON.parse(document.getElementById("orbit-data").textContent);
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ------------------------------------------------------------ vocabulary
+  // Colors come from the CSS tokens, so the canvas follows the page theme.
+  const PAL = {};
+  const FONT = {};
+  function readPalette() {
+    const cs = getComputedStyle(document.documentElement), g = (v) => cs.getPropertyValue(v).trim();
+    Object.assign(PAL, {
+      bg: g("--space"), ink: g("--ink"), dim: g("--ink-dim"), faint: g("--ink-faint"),
+      rule: g("--canvas-rule"), edge: g("--canvas-edge"), false: g("--false"),
+      objective: g("--objective"), persona: g("--persona"), use_case: g("--use-case"), concept: g("--concept"), rule: g("--concept"),
+      app: g("--app"), implementation: g("--code"), integration: g("--third-party"), server: g("--server"), database: g("--database"), other: g("--ink-dim"),
+      glow: parseFloat(g("--glow")) || 0,
+    });
+    Object.assign(FONT, { label: g("--label"), body: g("--body"), mono: g("--mono") });
+  }
+  readPalette();
+  const kind = (key, label, plural, r, rank) => ({ label, plural, r, rank, get color() { return PAL[key]; } });
+  // Top to bottom: objectives, roles, use cases, implementation, rules and concepts.
+  const TYPES = {
+    objective:      kind("objective", "Objective", "Objectives", 6.5, 0),
+    persona:        kind("persona", "Persona", "Personas", 7, 1),
+    use_case:       kind("use_case", "Use case", "Use cases", 5, 2),
+    app:            kind("app", "App", "Apps", 5.5, 3),
+    implementation: kind("implementation", "Code", "Code", 4, 4),
+    integration:    kind("integration", "Third party", "Third parties", 4.2, 5),
+    server:         kind("server", "Server", "Servers", 4.2, 5.5),
+    database:       kind("database", "Database", "Databases", 4.2, 5.7),
+    rule:           kind("rule", "Rule", "Rules", 4, 6),
+    concept:        kind("concept", "Concept", "Concepts", 4.2, 7),
+  };
+  // A repo can rename a core type for its people ("System" for "App"); the map uses its words.
+  for (const [id, d] of Object.entries(DATA.types || {})) if (TYPES[id] && d.label) Object.assign(TYPES[id], { label: d.label, plural: d.plural || d.label });
+  // Types a repo adds through its config take their names from the data.
+  for (const [id, d] of Object.entries(DATA.types || {})) if (!TYPES[id]) TYPES[id] = kind("other", d.label, d.plural, 4, 8 + (d.layerRank || 0));
+  const OTHER = kind("other", "Other", "Other", 4, 20);
+  document.getElementById("legend-app").textContent = TYPES.app.label;
+  const dotHtml = (type, style = "") => `<i class="dot${type === "rule" ? " diamond" : ""}" style="color:${T(type).color}${style}"></i>`;
+  const T = (t) => TYPES[t] || OTHER;
+  const withAlpha = (hex, a) => {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+    return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex;
+  };
+  const VERB = Object.fromEntries(Object.entries(DATA.links || {}).map(([k, v]) => [k, v.verb]));
+  const TRUST = {
+    reviewed: "Reviewed",
+    "single-source": "Single source",
+    unreviewed: "Unreviewed",
+    "needs-recheck": "Needs re-check",
+    "known-false": "Known false",
+  };
+  const STATUS_TRUST = { confirmed: "reviewed", proposed: "unreviewed", stale: "needs-recheck", contradicted: "known-false" };
+
+  const hash01 = (s, salt = 0) => {
+    let h = 2166136261 ^ salt;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return ((h >>> 0) % 100000) / 100000;
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const hasSpacing = "letterSpacing" in CanvasRenderingContext2D.prototype;
+  const avg = (xs) => xs.reduce((s, v) => s + v, 0) / xs.length;
+
+  // ------------------------------------------------------------ graph
+  const nodes = DATA.nodes.map((n, i) => ({
+    ...n, i, x: 0, y: 0, ox: 0, oy: 0, tx: 0, ty: 0, a: 0, oa: 0, ta: 1,
+    deg: 0, home: null, phase: hash01(n.id) * Math.PI * 2,
+  }));
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const edges = DATA.edges
+    .filter((e) => byId.has(e.from) && byId.has(e.to))
+    .map((e) => ({ ...e, trust: e.trust || STATUS_TRUST[e.status] || "unreviewed", up: (DATA.links[e.type] || {}).up || "none", a: 0, oa: 0, ta: 0, phase: hash01(e.from + e.to) }));
+  const touching = new Map();
+  for (const e of edges) {
+    for (const id of [e.from, e.to]) {
+      if (!touching.has(id)) touching.set(id, []);
+      touching.get(id).push(e);
+    }
+    byId.get(e.from).deg++; byId.get(e.to).deg++;
+  }
+  const upEnds = (e) => (e.up === "forward" ? [e.from, e.to] : e.up === "reverse" ? [e.to, e.from] : null);
+
+  // System: personas, use cases, apps, servers and third parties, with links worked out from the map (src/system.ts),
+  // each app's home server, and for each node what stops if it goes down and what it relies on.
+  const SYS = DATA.system || { nodes: [], links: [], blast: {} };
+  const inSys = new Set(SYS.nodes.map((n) => n.id).filter((id) => byId.has(id)));
+  const homeServer = new Map(SYS.nodes.filter((n) => n.home && byId.has(n.home)).map((n) => [n.id, n.home]));
+  const sysEdges = SYS.links
+    .filter((l) => inSys.has(l.a) && inSys.has(l.b))
+    .map((l) => ({ from: l.a, to: l.b, type: l.kind, trust: l.trust, status: l.trust === "known-false" ? "contradicted" : "proposed", up: "none", sys: true, a: 0, oa: 0, ta: 0, phase: hash01(l.a + l.b) }));
+  const allEdges = edges.concat(sysEdges);
+  const layerOf = (n) => (DATA.types[n.type] || {}).layer || "";
+  const cov = DATA.coverage || {};
+  const isTerm = (n) => layerOf(n) === "rules_and_concepts";
+  const ANY = () => true;
+
+  function neighbors(id, dir, allow = ANY) {
+    const out = [];
+    for (const e of touching.get(id) || []) {
+      if (e.status === "contradicted") continue;
+      const ends = upEnds(e);
+      if (!ends) continue;
+      if (dir === "up" && ends[0] === id && allow(byId.get(ends[1]))) out.push(ends[1]);
+      if (dir === "down" && ends[1] === id && allow(byId.get(ends[0]))) out.push(ends[0]);
+    }
+    return out;
+  }
+  /** Breadth-first layers: id -> { d, parents } where parents sit one layer closer to start. */
+  function layers(start, dir, allow = ANY) {
+    const info = new Map([[start, { d: 0, parents: [] }]]);
+    let frontier = [start];
+    while (frontier.length) {
+      const next = [];
+      for (const id of frontier) {
+        const d = info.get(id).d;
+        for (const nb of neighbors(id, dir, allow)) {
+          const inf = info.get(nb);
+          if (!inf) { info.set(nb, { d: d + 1, parents: [id] }); next.push(nb); }
+          else if (inf.d === d + 1 && !inf.parents.includes(id)) inf.parents.push(id);
+        }
+      }
+      frontier = next;
+    }
+    info.delete(start);
+    return info;
+  }
+
+  // Apps sit beside the why chain: use cases happen in them and code is part of them, so up/down never reach one.
+  const APP_LINKS = new Set(["happens_in", "part_of"]);
+  const appEdges = (id) => (touching.get(id) || []).filter((e) => APP_LINKS.has(e.type) && e.status !== "contradicted");
+  const appMembers = (id) => appEdges(id).filter((e) => e.to === id).map((e) => e.from);
+
+  /** Everything a node touches, up to people and objectives and down to code. Nothing moves to show it. */
+  function traceOf(id, allow = ANY) {
+    const up = layers(id, "up", allow), down = layers(id, "down", allow);
+    const visible = new Set([id, ...up.keys(), ...down.keys()]);
+    // An app: what people use it for, up to who and why, and what it is built from, down to third parties.
+    if (byId.get(id).type === "app") {
+      for (const m of appMembers(id)) {
+        if (!allow(byId.get(m))) continue;
+        visible.add(m);
+        const dir = byId.get(m).type === "use_case" ? "up" : "down";
+        for (const k of layers(m, dir, allow).keys()) visible.add(k);
+      }
+    } else {
+      // Anything else: the apps its use cases happen in and its code is part of.
+      for (const v of [...visible]) for (const e of appEdges(v)) if (e.from === v) visible.add(e.to);
+    }
+    // An objective's personas (and a persona's objectives) are siblings through the use cases, not below it.
+    const siblings = [];
+    const top = (n) => layerOf(n) === "objectives" || layerOf(n) === "roles";
+    if (top(byId.get(id))) {
+      for (const d of down.keys()) {
+        if (layerOf(byId.get(d)) !== "use_cases") continue;
+        for (const s of neighbors(d, "up", allow)) if (top(byId.get(s)) && !visible.has(s)) { visible.add(s); siblings.push(s); }
+      }
+    }
+    // Rules and concepts linked sideways to the selection.
+    const related = [];
+    for (const e of touching.get(id) || []) {
+      if (e.type !== "relates_to" || e.status === "contradicted") continue;
+      const other = e.from === id ? e.to : e.from;
+      if (!visible.has(other) && allow(byId.get(other))) { related.push(other); visible.add(other); }
+    }
+    // Known-false claims touching anything visible: show the other end, flagged.
+    const ghosts = new Set();
+    for (const e of edges) {
+      if (e.status !== "contradicted") continue;
+      const inA = visible.has(e.from), inB = visible.has(e.to);
+      if (inA === inB) continue;
+      const other = inA ? e.to : e.from;
+      if (!allow(byId.get(other))) continue;
+      visible.add(other); ghosts.add(other);
+    }
+    return { id, up, down, visible, siblings, related, ghosts };
+  }
+
+  // What runs on a server, directly.
+  const runsHere = (id) => (touching.get(id) || []).filter((e) => e.type === "runs_on" && e.to === id && e.status !== "contradicted").map((e) => byId.get(e.from));
+
+  // ------------------------------------------------------------ System layout
+  // Each server is a ring with the apps that live on it around it; apps with no server share a dashed ring. Third
+  // parties sit on an outer circle beside the apps that call them. Use cases orbit their app and show only when lit.
+  // Personas are in the list, not on the canvas. Nothing here moves after it is placed.
+  const byTitle = (a, b) => a.title.localeCompare(b.title);
+  const sysOf = (type) => nodes.filter((n) => inSys.has(n.id) && n.type === type).sort(byTitle);
+  const sysApps = sysOf("app");
+  const clusters = sysOf("server").map((s) => ({ id: s.id, center: s, members: sysApps.filter((a) => homeServer.get(a.id) === s.id) }));
+  const homeless = sysApps.filter((a) => !homeServer.has(a.id));
+  if (homeless.length) clusters.push({ id: "unhosted", center: null, members: homeless });
+  clusters.sort((a, b) => b.members.length - a.members.length || (a.center?.title || "~").localeCompare(b.center?.title || "~"));
+  for (const c of clusters) {
+    const k = c.members.length, r = k ? Math.max(48, k * 14) : 0;
+    c.radius = r + 34;
+    c.members.forEach((n, i) => {
+      const ang = -Math.PI / 2 + (i / k) * Math.PI * 2;
+      n.cx = r * Math.cos(ang); n.cy = r * Math.sin(ang); n.home = c.id;
+    });
+    if (c.center) { c.center.cx = 0; c.center.cy = 0; c.center.home = c.id; }
+  }
+  // Spread ring centers on a golden spiral, then push apart until none overlap.
+  clusters.forEach((g, i) => {
+    const r = 150 * Math.sqrt(i), a = i * 2.39996;
+    g.cx = r * Math.cos(a); g.cy = r * Math.sin(a) * 0.8;
+  });
+  for (let it = 0; it < 400; it++) {
+    for (let i = 0; i < clusters.length; i++) for (let j = i + 1; j < clusters.length; j++) {
+      const A = clusters[i], B = clusters[j];
+      let dx = B.cx - A.cx, dy = B.cy - A.cy;
+      const d = Math.hypot(dx, dy) || 0.01, min = A.radius + B.radius + 60;
+      if (d < min) { const push = (min - d) / 2; dx /= d; dy /= d; A.cx -= dx * push; A.cy -= dy * push; B.cx += dx * push; B.cy += dy * push; }
+    }
+    for (const g of clusters) { g.cx *= 0.995; g.cy *= 0.995; }
+  }
+  for (const g of clusters) {
+    for (const n of g.members) { n.gx = g.cx + n.cx; n.gy = g.cy + n.cy; }
+    if (g.center) { g.center.gx = g.cx; g.center.gy = g.cy; }
+  }
+  // Third parties and databases: on a circle outside every ring, each near the middle of the apps that call or use it.
+  const mid = clusters.length ? { x: avg(clusters.map((g) => g.cx)), y: avg(clusters.map((g) => g.cy)) } : { x: 0, y: 0 };
+  const outer = Math.max(160, ...clusters.map((g) => Math.hypot(g.cx - mid.x, g.cy - mid.y) + g.radius)) + 120;
+  const callers = (id) => sysEdges.filter((e) => (e.type === "calls" || e.type === "data" || e.type === "builds_in") && e.to === id && e.trust !== "known-false").map((e) => byId.get(e.from)).filter((m) => m.gx !== undefined);
+  /** Places nodes on a circle, each at the angle of the apps that reach it, spread so none overlap. */
+  const ring = (ns, radius) => {
+    const at = ns.map((n, i) => {
+      const cs = callers(n.id);
+      const ang = cs.length ? Math.atan2(avg(cs.map((m) => m.gy)) - mid.y, avg(cs.map((m) => m.gx)) - mid.x) : -Math.PI / 2 + i * 0.3;
+      return { n, ang };
+    }).sort((a, b) => a.ang - b.ang);
+    const gap = Math.min((Math.PI * 2) / Math.max(1, at.length), 90 / radius);
+    for (let i = 1; i < at.length; i++) at[i].ang = Math.max(at[i].ang, at[i - 1].ang + gap);
+    for (const { n, ang } of at) { n.gx = mid.x + radius * Math.cos(ang); n.gy = mid.y + radius * Math.sin(ang) * 0.85; n.home = "outside"; }
+  };
+  ring([...sysOf("integration"), ...sysOf("database")], outer);
+  // Shared code is detail: it shows only while lit (an app picked, or the code itself), on its own circle between the
+  // server rings and the third parties, so it never takes their places.
+  ring(sysOf("implementation"), outer - 60);
+  // Use cases: satellites of the first app they happen in.
+  const orbiting = new Map();
+  for (const u of sysOf("use_case")) {
+    const app = sysEdges.filter((e) => e.type === "in" && e.from === u.id && e.trust !== "known-false").map((e) => byId.get(e.to)).filter((m) => m.gx !== undefined).sort(byTitle)[0];
+    if (!app) continue;
+    if (!orbiting.has(app.id)) orbiting.set(app.id, []);
+    orbiting.get(app.id).push(u);
+  }
+  // They fan out on the side of the app away from its server, so the server and the app's own label stay clear.
+  for (const [appId, us] of orbiting) {
+    const app = byId.get(appId), ring = clusters.find((g) => g.id === app.home);
+    const out = ring && Math.hypot(app.gx - ring.cx, app.gy - ring.cy) > 1 ? Math.atan2(app.gy - ring.cy, app.gx - ring.cx) : -Math.PI / 2;
+    const k = us.length, r = 40 + k * 4, spread = Math.min(Math.PI * 1.1, 0.42 * (k - 1));
+    us.forEach((u, i) => {
+      const ang = out + (k > 1 ? -spread / 2 + (spread * i) / (k - 1) : 0);
+      u.gx = app.gx + r * Math.cos(ang); u.gy = app.gy + r * Math.sin(ang); u.home = app.home;
+    });
+  }
+  // Everything else waits at the middle, unseen in System.
+  for (const n of nodes) if (n.gx === undefined) { n.gx = mid.x; n.gy = mid.y; }
+
+  // ------------------------------------------------------------ trace layout (one path at a time)
+  // Trace draws only what the selection touches, in lanes from why to how. Rules and concepts sit between use cases and code:
+  // rules constrain the use cases on their left and are enforced by the code on their right.
+  const LANES = [
+    { label: "Objectives" },
+    { label: "Personas" },
+    { label: "Use cases" },
+    { label: "Rules and concepts", terms: true },
+    { get label() { return T("app").plural; } },
+    { label: "Code" },
+    { label: "Third parties" },
+    { label: "Databases" },
+    { label: "Servers" },
+  ];
+  // World units are screen pixels at the zoom Trace prefers, so labels and spacing keep one size.
+  const ROW = 40, LABEL_PX = 14, CURVE = 64;
+  const measure = document.createElement("canvas").getContext("2d");
+  /** Width of a node's label at full size, in the same font the page uses. */
+  function measureLabel(n) {
+    const bold = n.id === sel || layerOf(n) === "objectives" || layerOf(n) === "roles";
+    measure.font = `${bold ? 600 : 400} ${LABEL_PX}px ${FONT.body}`;
+    return measure.measureText(n.title).width + 10;
+  }
+  const laneIndex = (n) => {
+    const l = layerOf(n);
+    if (l === "objectives") return 0;
+    if (l === "roles") return 1;
+    if (l === "use_cases") return 2;
+    if (l === "rules_and_concepts") return 3;
+    if (n.type === "app") return 4;
+    if (n.type === "server") return 8;
+    if (n.type === "database") return 7;
+    return n.type === "integration" ? 6 : 5;
+  };
+  for (const n of nodes) { n.lane = laneIndex(n); n.px = 0; n.py = 0; }
+  const cross = new Map(nodes.map((n) => [n.id, []])), within = new Map(nodes.map((n) => [n.id, []]));
+  for (const e of edges) {
+    const a = byId.get(e.from), b = byId.get(e.to), m = a.lane !== b.lane ? cross : within;
+    m.get(a.id).push(b); m.get(b.id).push(a);
+  }
+  const laneTop = -ROW * 1.25;
+  let laneX = LANES.map(() => null), laneW = LANES.map(() => 0), pathBottom = 0, pathRight = 0;
+  /** Lay out one path in lanes, ordered so its links cross as little as possible. */
+  function layoutPath(ids) {
+    const members = LANES.map(() => []);
+    for (const id of ids) { const n = byId.get(id); members[n.lane].push(n); }
+    const inPath = (m) => ids.has(m.id);
+    members.forEach((m) => m.sort((a, b) => T(a.type).rank - T(b.type).rank || a.title.localeCompare(b.title)).forEach((n, k) => { n.py = k * ROW; }));
+    // Barycenter sweeps: each lane is ordered by the average height of what it links to, then spaced apart.
+    for (let it = 0; it < 12; it++) {
+      const order = LANES.map((_, i) => i);
+      for (const i of it % 2 ? order.reverse() : order) {
+        const items = members[i].map((n) => {
+          // Concepts usually link only to the rules written in them, in their own lane: sit next to those.
+          let nb = cross.get(n.id).filter(inPath);
+          if (!nb.length) nb = within.get(n.id).filter(inPath);
+          return { n, w: nb.length ? avg(nb.map((m) => m.py)) : n.py };
+        }).sort((a, b) => a.w - b.w || a.n.py - b.n.py);
+        if (!items.length) continue;
+        const ys = items.map((x) => x.w);
+        for (let k = 1; k < ys.length; k++) ys[k] = Math.max(ys[k], ys[k - 1] + ROW);
+        const shift = avg(items.map((x, k) => x.w - ys[k]));
+        items.forEach((x, k) => { x.n.py = ys[k] + shift; });
+      }
+    }
+    const all = members.flat();
+    const top = Math.min(...all.map((n) => n.py));
+    for (const n of all) n.py = Math.round(n.py - top);
+    pathBottom = Math.max(...all.map((n) => n.py));
+    // Each lane is as wide as its longest label plus room for the links to curve into the next lane.
+    for (const n of all) n.lw = measureLabel(n);
+    let x = 0, last = null;
+    laneX = LANES.map((_, i) => {
+      if (!members[i].length) return null;
+      const here = x;
+      laneW[i] = Math.max(...members[i].map((n) => n.lw)) + 22;
+      x += Math.min(360, Math.max(150, laneW[i] + CURVE));
+      last = i;
+      return here;
+    });
+    pathRight = laneX[last] + laneW[last];
+    for (const n of all) n.px = laneX[n.lane];
+  }
+
+  // ------------------------------------------------------------ state
+  let view = "trace", sel = null, trace = null, panelTrace = null;
+  // Trace adds the rules-and-concepts lane only when a rule or concept is the pick.
+  const termsShown = () => sel !== null && isTerm(byId.get(sel));
+  const allowed = (n) => !(isTerm(n) && !termsShown());
+  /** In System, a pick lights itself, what stops if it goes down, and what it relies on. */
+  // Only things that run can go down: a server, a database, a third party, an app. Shared code doesn't run on its own,
+  // but a bad change to it breaks everything that builds it in. For those the switch shows what stops with it, its path
+  // in red. A persona or a use case doesn't go down; for those it shows what they rely on instead.
+  const CAN_GO_DOWN = new Set(["server", "database", "integration", "app", "implementation"]);
+  const canGoDown = (id) => CAN_GO_DOWN.has(byId.get(id)?.type);
+  const impactLabel = (id) => (!canGoDown(id) ? "What it relies on" : byId.get(id)?.type === "implementation" ? "If it breaks" : "If it goes down");
+  function blastOf(id) {
+    const B = SYS.blast[id] || { affected: [], reliesOn: [] };
+    const goesDown = canGoDown(id);
+    const reach = goesDown ? B.affected : B.reliesOn;
+    const visible = new Set([...trail, id, ...reach.map((r) => r.id)]);
+    // A link is red when what it points at is down or hit, and what needs it is hit too.
+    const hit = new Set([id, ...B.affected.map((r) => r.id)]);
+    const red = goesDown ? new Set(sysEdges.filter((e) => e.trust !== "known-false" && e.type !== "uses" && hit.has(e.to) && hit.has(e.from)).map((e) => e)) : new Set();
+    // How far, in calls: 0 its own footprint, 1 one call across, 2 anything further. Weight and strength fade with it.
+    const tier = new Map([...trail.map((t) => [t, 0]), ...reach.map((r) => [r.id, Math.min(2, r.calls)])]);
+    tier.set(id, 0);
+    return { id, visible, context: new Set(), red, tier, partly: goesDown ? new Set(B.affected.filter((r) => r.partly).map((r) => r.id)) : new Set(), ghosts: new Set(), siblings: [], related: [], up: new Map(), down: new Map() };
+  }
+  // By default a pick lights one step out; clicking a lit node steps in, and the trail of steps stays lit. "What breaks"
+  // swaps that for the whole blast radius.
+  let trail = [], impact = false;
+  const liveSys = sysEdges.filter((e) => e.trust !== "known-false");
+  // What a pick lights. Its own footprint always; anything further out is the reader's choice, from a row of checkboxes
+  // in the selection bar. Further out is reached from the pick's apps: a persona's are the apps its use cases happen
+  // in, a server's the apps on it, a database's the apps that use it, shared code's the apps that build it in.
+  const SHOW = [
+    { key: "use_cases", label: "Use cases" },
+    { key: "apps", get label() { return T("app").plural; } },
+    { key: "servers", label: "Servers" },
+    { key: "calls", label: "Calls" },
+    { key: "databases", label: "Databases" },
+    { key: "shared", label: "Shared code" },
+  ];
+  // Checked when a pick of that type is first made; a change sticks for that type until the page is reloaded.
+  const SHOW_DEFAULT = { app: ["servers", "calls"] };
+  const shownFor = new Map();
+  const showing = (type) => {
+    if (!shownFor.has(type)) shownFor.set(type, new Set(SHOW_DEFAULT[type] || []));
+    return shownFor.get(type);
+  };
+  const outOf = (id, kind) => liveSys.filter((e) => e.type === kind && e.from === id).map((e) => e.to);
+  const intoOf = (id, kind) => liveSys.filter((e) => e.type === kind && e.to === id).map((e) => e.from);
+  const isType = (t) => (id) => byId.get(id)?.type === t;
+  /** Shared code an app or shared code builds in, through other shared code: [code, the shared code passed through]. */
+  function builtIn(from) {
+    const out = new Map(), seen = new Set([from]);
+    let frontier = [[from, []]];
+    while (frontier.length) {
+      const next = [];
+      for (const [at, via] of frontier) for (const c of outOf(at, "builds_in")) if (!seen.has(c)) { seen.add(c); out.set(c, via); next.push([c, [...via, c]]); }
+      frontier = next;
+    }
+    return out;
+  }
+  /** Apps that build shared code in, directly or through other shared code. */
+  function buildersOf(code) {
+    const apps = new Set(), seen = new Set([code]);
+    let frontier = [code];
+    while (frontier.length) {
+      const next = [];
+      for (const at of frontier) for (const x of intoOf(at, "builds_in")) {
+        if (seen.has(x)) continue;
+        seen.add(x);
+        isType("app")(x) ? apps.add(x) : next.push(x);
+      }
+      frontier = next;
+    }
+    return [...apps];
+  }
+  /** The pick's own footprint, and the apps everything further out is reached from. */
+  function footprint(id) {
+    const base = new Set(), context = new Set();
+    let apps = [];
+    switch (byId.get(id)?.type) {
+      case "persona": {
+        const ucs = outOf(id, "uses");
+        ucs.forEach((u) => base.add(u));
+        apps = [...new Set(ucs.flatMap((u) => outOf(u, "in")))];
+        // Use cases are drawn around their apps, so those apps show faintly behind them.
+        apps.forEach((a) => context.add(a));
+        break;
+      }
+      case "use_case": [...outOf(id, "in"), ...intoOf(id, "uses")].forEach((x) => base.add(x)); apps = outOf(id, "in"); break;
+      case "app": apps = [id]; break;
+      case "server": intoOf(id, "runs_on").forEach((x) => base.add(x)); apps = intoOf(id, "runs_on").filter(isType("app")); break;
+      case "database": {
+        // Everything that keeps data in it, and the apps that build in shared code that does.
+        const users = intoOf(id, "data");
+        [...users, ...outOf(id, "runs_on")].forEach((x) => base.add(x));
+        for (const c of users.filter(isType("implementation")))
+          for (const a of buildersOf(c)) { base.add(a); (builtIn(a).get(c) || []).forEach((x) => base.add(x)); }
+        apps = [...base].filter(isType("app"));
+        break;
+      }
+      case "implementation":
+        [...intoOf(id, "builds_in"), ...outOf(id, "builds_in"), ...outOf(id, "calls"), ...outOf(id, "data")].forEach((x) => base.add(x));
+        apps = buildersOf(id);
+        apps.forEach((a) => base.add(a));
+        break;
+      case "integration": {
+        const callers = intoOf(id, "calls");
+        callers.forEach((x) => base.add(x));
+        apps = [...new Set([...callers.filter(isType("app")), ...callers.filter(isType("implementation")).flatMap(buildersOf)])];
+        apps.forEach((a) => base.add(a));
+        break;
+      }
+    }
+    return { base, context, apps };
+  }
+  /** What each kind would add, reached from the pick's apps; and what has to show faintly so its lines can be drawn. */
+  function further(apps) {
+    const add = Object.fromEntries(SHOW.map((k) => [k.key, new Set()]));
+    const via = Object.fromEntries(SHOW.map((k) => [k.key, new Set()]));
+    for (const a of apps) {
+      add.apps.add(a);
+      for (const u of intoOf(a, "in")) add.use_cases.add(u);
+      for (const sv of outOf(a, "runs_on")) add.servers.add(sv);
+      for (const c of [...outOf(a, "calls"), ...intoOf(a, "calls")]) add.calls.add(c);
+      for (const d of outOf(a, "data")) add.databases.add(d);
+      for (const [c, through] of builtIn(a)) {
+        add.shared.add(c);
+        through.forEach((x) => via.shared.add(x));
+        // A database the app reaches only through shared code: that code shows faintly, carrying the line.
+        for (const d of outOf(c, "data")) { add.databases.add(d); [...through, c].forEach((x) => via.databases.add(x)); }
+      }
+    }
+    return { add, via };
+  }
+  const KIND_TYPE = { use_cases: "use_case", apps: "app", servers: "server", databases: "database", shared: "implementation" };
+  /**
+   * Every checkbox, always in the same place. One that would light nothing new is disabled: ticked when the pick already
+   * shows that kind (a persona's use cases, a server's apps), unticked when there is none to show.
+   */
+  function showOptions(id) {
+    const { base, apps } = footprint(id);
+    const { add } = further(apps);
+    const t = byId.get(id)?.type;
+    const has = (k) => [...base].some((x) => byId.get(x)?.type === KIND_TYPE[k]);
+    return SHOW.map((k) => {
+      const fixed = t === "persona" && k.key === "use_cases";
+      const adds = !fixed && [...add[k.key]].some((x) => x !== id && !base.has(x));
+      return { ...k, enabled: adds, always: !adds && (fixed || t === KIND_TYPE[k.key] || has(k.key)) };
+    });
+  }
+  function nextTo(id) {
+    const { base, context, apps } = footprint(id);
+    const { add, via } = further(apps);
+    const near = new Set(base);
+    const offered = new Set(showOptions(id).filter((k) => k.enabled).map((k) => k.key));
+    for (const k of showing(byId.get(id)?.type)) {
+      if (!offered.has(k)) continue;
+      add[k].forEach((x) => near.add(x));
+      via[k].forEach((x) => context.add(x));
+    }
+    for (const x of near) context.delete(x);
+    return { near, context };
+  }
+  function lightOf(id) {
+    if (impact) return blastOf(id);
+    const { near, context } = nextTo(id);
+    return { id, visible: new Set([...trail, id, ...near]), context, partly: new Set(), ghosts: new Set(), siblings: [], related: [], up: new Map(), down: new Map() };
+  }
+
+  // ------------------------------------------------------------ canvas + camera
+  const sky = document.getElementById("sky");
+  const ctx = sky.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+  const cam = { x: 0, y: 0, k: 1 }, cam0 = { ...cam }, camT = { ...cam };
+  let camStart = 0, camDur = 0;
+  let tweenStart = 0, tweenDur = 0;
+  let lane = { o: 1, t: 1, v: 1 }; // 1 = lanes, 0 = persona groups; tweened alongside the nodes
+
+  const panelEl = document.getElementById("panel");
+  const chromeEl = document.querySelector(".chrome");
+  const railEl = document.getElementById("rail");
+  const dockEl = document.getElementById("dock");
+  const sysbarEl = document.getElementById("sysbar");
+  function viewRect() {
+    // In System the selection bar sits over the top of the canvas; framing starts below it.
+    const bar = view === "map" && !sysbarEl.hidden ? sysbarEl.getBoundingClientRect().bottom + 8 : 0;
+    if (innerWidth > 760) {
+      // Everything right of the left column, clear of the corner buttons at the bottom.
+      const x = railEl.getBoundingClientRect().right + 8, y = Math.max(16, bar);
+      return { x, y, w: Math.max(200, W - x - 16), h: Math.max(200, H - y - 52) };
+    }
+    const pr = panelEl.getBoundingClientRect();
+    const top = Math.max(chromeEl.getBoundingClientRect().bottom + 8, bar);
+    return { x: 0, y: top, w: W, h: Math.max(160, pr.top - top) };
+  }
+  const toScreen = (x, y) => {
+    const v = viewRect();
+    return [(x - cam.x) * cam.k + v.x + v.w / 2, (y - cam.y) * cam.k + v.y + v.h / 2];
+  };
+  const toWorld = (sx, sy) => {
+    const v = viewRect();
+    return [(sx - v.x - v.w / 2) / cam.k + cam.x, (sy - v.y - v.h / 2) / cam.k + cam.y];
+  };
+  function fitTo(points, pad, maxK = 3.2, padRight = 0) {
+    const v = viewRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of points) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (!isFinite(x0)) return { x: 0, y: 0, k: 1 };
+    x1 += padRight;
+    const k = Math.min(maxK, (v.w - pad * 2) / Math.max(1, x1 - x0), (v.h - pad * 2) / Math.max(1, y1 - y0));
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: Math.max(0.15, k) };
+  }
+  function moveCamera(target, dur = 800) {
+    Object.assign(cam0, cam); Object.assign(camT, target);
+    camStart = performance.now(); camDur = reduceMotion ? 0 : dur;
+    if (!camDur) Object.assign(cam, target);
+  }
+  function resize() {
+    DPR = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    sky.width = Math.round(W * DPR); sky.height = Math.round(H * DPR);
+  }
+
+  // ------------------------------------------------------------ state transitions
+  // In System, use cases and shared code are detail: drawn only while lit, with their links.
+  const ONLY_LIT = new Set(["use_case", "implementation"]);
+  function nodeAlpha(n) {
+    if (view === "map") {
+      if (!inSys.has(n.id) || n.type === "persona") return 0;
+      const lit = trace && trace.visible.has(n.id);
+      if (ONLY_LIT.has(n.type) && !lit) return n.type === "implementation" && trace?.context?.has(n.id) ? 0.5 : 0;
+      if (n.type === "use_case") return 1;
+      if (lit && trace.tier) return [1, 0.72, 0.48][trace.tier.get(n.id) ?? 0];
+      return !trace || lit ? 1 : trace.context?.has(n.id) ? 0.5 : 0.15;
+    }
+    if (!allowed(n)) return 0;
+    if (view === "trace") return trace && trace.visible.has(n.id) ? 1 : 0;
+    if (trace) return trace.visible.has(n.id) ? 1 : 0.1;
+    return n.home ? 1 : 0.6;
+  }
+  /** A link is as far as its farther end. */
+  const edgeTier = (e) => Math.max(trace.tier.get(e.from) ?? 2, trace.tier.get(e.to) ?? 2);
+  function edgeAlpha(e) {
+    if (view === "map") {
+      if (!e.sys || e.type === "uses") return 0;
+      const on = (x) => trace && (trace.visible.has(x) || trace.context?.has(x));
+      const lit = on(e.from) && on(e.to) && (trace.visible.has(e.from) || trace.visible.has(e.to));
+      // A use case's tether to its app shows only while both are lit, and shared code's links only while it is.
+      if (e.type === "in") return lit ? 0.6 : 0;
+      if ([e.from, e.to].some((x) => byId.get(x)?.type === "implementation" && !trace?.visible.has(x) && !trace?.context?.has(x))) return 0;
+      if (e.trust === "known-false") return !trace || trace.visible.has(e.from) || trace.visible.has(e.to) ? 0.6 : 0.06;
+      if (trace?.tier) return lit ? [0.95, 0.6, 0.34][edgeTier(e)] : 0.03;
+      if (trace) return lit ? 0.85 : 0.03;
+      // The spoke to an app's own server is quiet; a line to a second server, or a call, is not.
+      return e.type === "runs_on" && homeServer.get(e.from) === e.to ? 0.12 : 0.24;
+    }
+    if (e.sys) return 0;
+    const a = byId.get(e.from), b = byId.get(e.to);
+    if (!allowed(a) || !allowed(b)) return 0;
+    const lit = trace && trace.visible.has(e.from) && trace.visible.has(e.to);
+    if (view === "trace") return lit ? 0.9 : 0;
+    if (trace) return lit ? 0.9 : 0.02;
+    if (e.status === "contradicted") return 0.3;
+    if (!a.home || !b.home) return 0.08;
+    return a.home === b.home ? 0.13 : 0.07;
+  }
+
+  /** Frame one path: real size where it fits, labels room on the right, top-aligned when it runs long. */
+  function pathCamera() {
+    const v = viewRect(), pad = 40;
+    const pts = [...trace.visible].map((id) => byId.get(id)).filter((n) => allowed(n));
+    const x0 = Math.min(...pts.map((n) => n.px)), x1 = Math.max(...pts.map((n) => n.px));
+    const w = pathRight - x0, h = pathBottom - laneTop + 20;
+    const k = Math.max(0.6, Math.min(1, (v.w - pad * 2) / w));
+    const left = Math.max(pad, (v.w - w * k) / 2);
+    const topPad = h * k < v.h - pad * 2 ? Math.max(pad, (v.h - h * k) / 2) : 24;
+    return { x: x0 - (left - v.w / 2) / k, y: laneTop - (topPad - v.h / 2) / k, k };
+  }
+
+  /** Re-target everything after a change of view, terms or selection. In the full map nothing moves on a click;
+   *  in Trace each selection is its own small diagram, which appears in place rather than sliding in. */
+  let shownView = null, shownSel = null;
+  function update({ hash = true, camera = true } = {}) {
+    if (view === "map" && sel && !inSys.has(sel)) sel = null;
+    // The impact switch belongs to one pick; a new pick starts with it off.
+    if (sel !== shownSel) { impact = false; shownSel = sel; }
+    if (view === "map" && sel && !trail.includes(sel)) trail = [sel];
+    if (!sel) trail = [];
+    trace = sel ? (view === "map" ? lightOf(sel) : traceOf(sel, allowed)) : null;
+    panelTrace = sel ? traceOf(sel) : null;
+    if (view === "trace" && trace) layoutPath(new Set([...trace.visible].filter((id) => allowed(byId.get(id)))));
+    const viewChanged = shownView !== view;
+    shownView = view;
+    const fresh = view === "trace" && !viewChanged;
+    for (const n of nodes) {
+      n.ox = n.x; n.oy = n.y; n.oa = n.a;
+      const inPath = view === "trace" && trace && trace.visible.has(n.id);
+      [n.tx, n.ty] = inPath ? [n.px, n.py] : [n.gx, n.gy];
+      n.ta = nodeAlpha(n);
+      if (fresh) { n.x = n.ox = n.tx; n.y = n.oy = n.ty; n.a = n.oa = 0; }
+    }
+    for (const e of allEdges) { e.oa = fresh ? 0 : e.a; if (fresh) e.a = 0; e.ta = edgeAlpha(e); }
+    lane.o = lane.v; lane.t = view === "trace" ? 1 : 0;
+    tweenStart = performance.now(); tweenDur = reduceMotion ? 0 : fresh ? 380 : 750;
+    if (camera) {
+      if (view === "trace" && trace) moveCamera(pathCamera(), fresh ? 0 : 750);
+      // System frames the whole thing when it opens, and stays put on a pick.
+      else if (view === "map" && viewChanged) {
+        const pts = nodes.filter((n) => inSys.has(n.id) && n.type !== "persona" && !ONLY_LIT.has(n.type)).map((n) => [n.tx, n.ty]);
+        moveCamera(fitTo(pts, 56, 2));
+      }
+    }
+    startEl.hidden = !(view === "trace" && !sel);
+    if (!startEl.hidden) renderStart();
+    placeStart();
+    renderPanel();
+    syncControls();
+    if (hash) setHash();
+  }
+  function select(id) {
+    if (!byId.has(id)) return;
+    // System holds only the system; anything else opens in Trace.
+    if (view === "map" && !inSys.has(id)) view = "trace";
+    if (view === "map") {
+      const at = trail.indexOf(id);
+      if (at >= 0) trail = trail.slice(0, at + 1);
+      else if (sel && trace?.visible.has(id)) trail = [...trail, id];
+      else trail = [id];
+    }
+    sel = id;
+    update();
+    closeResults();
+  }
+  function clearSelection() { if (sel) { sel = null; trail = []; update(); } }
+  // From Home, the map is behind the list: pressing Trace or Map shows it even when that view is already set.
+  function setView(v) { if (v !== view || inList()) { view = v; update(); } }
+
+  // ------------------------------------------------------------ start list (Trace with nothing selected)
+  const startEl = document.getElementById("start");
+  function placeStart() {
+    if (startEl.hidden) return;
+    const v = viewRect();
+    Object.assign(startEl.style, { left: v.x + 16 + "px", top: v.y + 8 + "px", width: Math.max(240, v.w - 32) + "px", maxHeight: Math.max(160, v.h - 8) + "px" });
+  }
+  function renderStart() {
+    const ids = (arr) => (arr || []).map((id) => byId.get(id)).filter(Boolean);
+    const count = (n) => {
+      const ucs = n.type === "app"
+        ? appMembers(n.id).filter((id) => byId.get(id).type === "use_case").length
+        : [...layers(n.id, "down").keys()].filter((id) => layerOf(byId.get(id)) === "use_cases").length;
+      return ucs ? plural(ucs, "use case", "use cases") : "nothing yet";
+    };
+    const pickList = (arr) => `<ul class="list">${sortNodes(arr).map((n) => `<li><button data-id="${esc(n.id)}">${dotHtml(n.type)}<span class="t">${esc(n.title)}</span><span class="s">${esc(count(n))}</span></button></li>`).join("")}</ul>`;
+    const look = [
+      ...cov.contradictions.map((c) => byId.get(c.from) && item(byId.get(c.from), ` <span style="color:var(--false)">≠ ${esc(byId.get(c.to)?.title || c.to)}</span>`)),
+      ...ids(cov.darkCode).map((n) => item(n, ` <span class="why">dark code</span>`)),
+      ...ids(cov.orphanedObjectives).map((n) => item(n, ` <span class="why">nothing advances it</span>`)),
+      ...ids(cov.orphanedUseCases).map((n) => item(n, ` <span class="why">nothing implements it</span>`)),
+      ...ids(cov.unenforcedRules).map((n) => item(n, ` <span class="why">no code enforces it</span>`)),
+    ].filter(Boolean);
+    startEl.innerHTML = `
+      <section><h3>Objectives</h3>${pickList(nodes.filter((n) => layerOf(n) === "objectives"))}</section>
+      <section><h3>Personas</h3>${pickList(nodes.filter((n) => layerOf(n) === "roles"))}</section>
+      ${nodes.some((n) => n.type === "app") ? `<section><h3>${esc(T("app").plural)}</h3>${pickList(nodes.filter((n) => n.type === "app"))}</section>` : ""}
+      ${look.length ? `<section><h3>Worth a look</h3><ul class="list">${look.join("")}</ul></section>` : ""}`;
+  }
+  startEl.addEventListener("click", (ev) => { const b = ev.target.closest("[data-id]"); if (b) select(b.dataset.id); });
+
+  // ------------------------------------------------------------ labels (Trace)
+  // Trace labels are page text, not canvas: always to the right of their mark, one size, cut short with an ellipsis.
+  const labelScale = () => Math.max(0.78, Math.min(1, cam.k));
+  /** Where a Trace label sits on screen: left edge and width, after any cut. */
+  function labelBox(n) {
+    const [sx, sy] = toScreen(n.x, n.y), r = nodeRadius(n) * (n.id === sel ? 1.4 : 1);
+    const next = laneX.slice(n.lane + 1).find((x) => x !== null);
+    const max = next === undefined ? Infinity : Math.max(60, toScreen(next, 0)[0] - (sx + r + 7) - 30);
+    return { x: sx + r + 7, y: sy, w: Math.min((n.lw || 0) * labelScale(), max), max };
+  }
+  const labelLayer = document.getElementById("labels");
+  const labelEls = new Map();
+  function syncLabels() {
+    const on = view === "trace" && trace && lane.v > 0.5;
+    for (const n of nodes) {
+      let el = labelEls.get(n.id);
+      const want = on && trace.visible.has(n.id) && n.a > 0.02;
+      if (!want) { if (el && el.style.display !== "none") el.style.display = "none"; continue; }
+      if (!el) {
+        el = document.createElement("button");
+        el.type = "button"; el.className = "lbl"; el.dataset.id = n.id; el.textContent = n.title; el.title = n.title;
+        el.addEventListener("mouseenter", () => { hover = n; });
+        el.addEventListener("mouseleave", () => { if (hover === n) hover = null; });
+        labelLayer.appendChild(el); labelEls.set(n.id, el);
+      }
+      el.style.display = "";
+      el.classList.toggle("sel", n.id === sel);
+      el.classList.toggle("top", layerOf(n) === "objectives" || layerOf(n) === "roles");
+      el.classList.toggle("ghost", trace.ghosts.has(n.id));
+      const box = labelBox(n);
+      el.style.fontSize = (LABEL_PX * labelScale()).toFixed(1) + "px";
+      el.style.maxWidth = isFinite(box.max) ? Math.round(box.max) + "px" : "none";
+      el.style.transform = `translate(${Math.round(box.x)}px, ${Math.round(box.y)}px) translateY(-50%)`;
+      el.style.opacity = String(Math.min(1, n.a));
+    }
+  }
+  labelLayer.addEventListener("click", (ev) => { const b = ev.target.closest("[data-id]"); if (b) select(b.dataset.id); });
+
+  // ------------------------------------------------------------ hash routing
+  // #<node> opens Trace on a node; #full or #full-<node> opens the full map. Plain names only, so links survive hosts
+  // that pass nothing but #name through.
+  // The List view is open exactly when the hash is #list or #list/…; checked here because its own
+  // hashchange handler runs after this one.
+  // Home (the List view) is also what an empty hash means: it opens first.
+  const inList = () => !location.hash || location.hash === "#" || /^#list(\/|$)/.test(location.hash);
+  const hashFor = (id) => id.replace(/_/g, "-").replace(":", "--").replace(/[^A-Za-z0-9-]/g, "-");
+  const fromHash = new Map(nodes.map((n) => [hashFor(n.id), n.id]));
+  let settingHash = false;
+  function hashString() {
+    if (view === "map") return "#system" + (sel ? "-" + hashFor(sel) : "");
+    return sel ? "#" + hashFor(sel) : "#path";
+  }
+  function setHash() {
+    const h = hashString();
+    if (location.hash === h || (!h && !location.hash)) return;
+    settingHash = true;
+    try { history.replaceState(null, "", h || location.pathname + location.search); } catch { location.hash = h; }
+    settingHash = false;
+  }
+  function readHash() {
+    let h = decodeURIComponent(location.hash.slice(1)), v = "trace";
+    // #full is what System was called before.
+    for (const w of ["system", "full"]) if (h === w || (h.startsWith(w + "-") && fromHash.has(h.slice(w.length + 1)))) { v = "map"; h = h.slice(w.length + 1); break; }
+    const id = fromHash.get(h) || null;
+    return { v, id };
+  }
+  addEventListener("hashchange", () => {
+    // #list/… belongs to the List view, drawn over the map.
+    if (settingHash || inList()) return;
+    const { v, id } = readHash();
+    // A page outside the system opens in Trace.
+    view = v === "map" && id && !inSys.has(id) ? "trace" : v; sel = id; trail = id && view === "map" ? [id] : [];
+    update({ hash: false });
+  });
+
+  // ------------------------------------------------------------ drawing
+  let hover = null;
+  function nodeRadius(n) {
+    const base = T(n.type).r * (1 + Math.min(0.6, Math.sqrt(n.deg) * 0.07));
+    return base * Math.max(0.55, Math.pow(cam.k, 0.55));
+  }
+  /** Line style for a link, by its trust: the same five words the nodes carry. */
+  function edgeStyle(e, hl) {
+    switch (e.trust) {
+      case "known-false": return { color: PAL.false, dash: [6, 4], width: 1.6 };
+      case "needs-recheck": return { color: PAL.implementation, dash: [2, 3], width: 1.4 };
+      case "single-source": return { color: PAL.persona, dash: [], width: hl ? 1.8 : 1.4 };
+      case "reviewed": return { color: PAL.ink, dash: [], width: hl ? 2.1 : 1.7 };
+      default: return { color: PAL.faint, dash: e.evidence === "inferred" ? [1.5, 4] : [], width: hl ? 1.3 : 1 };
+    }
+  }
+  function path(ax, ay, bx, by, mix, cross) {
+    ctx.beginPath(); ctx.moveTo(ax, ay);
+    if (mix > 0.5) {
+      if (Math.abs(ax - bx) < 2) {
+        // Within a lane: bow out to the left, away from the labels.
+        const off = Math.min(70, 22 + Math.abs(by - ay) * 0.18);
+        ctx.bezierCurveTo(ax - off, ay, bx - off, by, bx, by);
+      } else {
+        const dx = (bx - ax) / 2;
+        ctx.bezierCurveTo(ax + dx, ay, bx - dx, by, bx, by);
+      }
+    } else {
+      const mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay, bend = cross ? 0.18 : 0.05;
+      ctx.quadraticCurveTo(mx - dy * bend, my + dx * bend, bx, by);
+    }
+  }
+
+  /** Screen ends of a link. In Trace a link between lanes starts where the left node's label ends, so no line runs
+   *  under text. */
+  function linkEnds(a, b) {
+    const [ax, ay] = toScreen(a.x, a.y), [bx, by] = toScreen(b.x, b.y);
+    if (!(view === "trace" && trace && lane.v > 0.5) || a.lane === b.lane) return [ax, ay, bx, by];
+    if (a.lane < b.lane) { const L = labelBox(a); return [L.x + L.w + 3, ay, bx, by]; }
+    const L = labelBox(b); return [ax, ay, L.x + L.w + 3, by];
+  }
+
+  function frame(now) {
+    // The List view covers the map; don't spend frames drawing what nobody can see.
+    if (inList()) { requestAnimationFrame(frame); return; }
+    const p = tweenDur ? ease(Math.min(1, (now - tweenStart) / tweenDur)) : 1;
+    for (const n of nodes) { n.x = lerp(n.ox, n.tx, p); n.y = lerp(n.oy, n.ty, p); n.a = lerp(n.oa, n.ta, p); }
+    for (const e of allEdges) e.a = lerp(e.oa, e.ta, p);
+    lane.v = lerp(lane.o, lane.t, p);
+    if (camDur) {
+      const c = ease(Math.min(1, (now - camStart) / camDur));
+      cam.x = lerp(cam0.x, camT.x, c); cam.y = lerp(cam0.y, camT.y, c);
+      cam.k = Math.exp(lerp(Math.log(cam0.k), Math.log(camT.k), c));
+      if (c >= 1) camDur = 0;
+    }
+    const v = viewRect();
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = PAL.bg; ctx.fillRect(0, 0, W, H);
+    const ticks = (x, y, r, size, alpha) => {
+      ctx.globalAlpha = alpha; ctx.fillStyle = PAL.rule;
+      for (let q = 0; q < 4; q++) {
+        const a = Math.PI / 4 + (q * Math.PI) / 2;
+        ctx.beginPath(); ctx.arc(x + r * Math.cos(a), y + r * Math.sin(a), size, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+
+    // Full map: persona groups as a thin ring with four ticks.
+    const ringAlpha = 1 - lane.v;
+    if (ringAlpha > 0.02) {
+      ctx.strokeStyle = PAL.rule; ctx.lineWidth = 1;
+      for (const g of clusters) {
+        const [sx, sy] = toScreen(g.cx, g.cy), r = g.radius * cam.k;
+        if (sx + r < 0 || sx - r > W || sy + r < 0 || sy - r > H) continue;
+        const litRing = !trace || (g.center ? trace.visible.has(g.center.id) : g.members.some((m) => trace.visible.has(m.id)));
+        ctx.globalAlpha = 0.2 * ringAlpha * (litRing ? 1 : 0.4);
+        if (!g.center) ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        if (g.center) ticks(sx, sy, r, 2, 0.5 * ringAlpha * (litRing ? 1 : 0.4));
+      }
+    }
+    // Trace: a faint guide line down each lane of the path.
+    if (lane.v > 0.02 && trace && view === "trace") {
+      ctx.strokeStyle = PAL.rule; ctx.lineWidth = 1;
+      laneX.forEach((x) => {
+        if (x === null) return;
+        const [sx, sy0] = toScreen(x, laneTop + ROW * 0.55), [, sy1] = toScreen(x, pathBottom + ROW * 0.6);
+        ctx.globalAlpha = 0.1 * lane.v;
+        ctx.beginPath(); ctx.moveTo(sx, Math.max(v.y, sy0)); ctx.lineTo(sx, sy1); ctx.stroke();
+      });
+    }
+
+    // Links, drawn by trust.
+    for (const e of allEdges) {
+      const hl = hover && e.a > 0.01 && (e.from === hover.id || e.to === hover.id) && !trace;
+      const alpha = hl ? Math.max(e.a, 0.8) : e.a;
+      if (alpha < 0.01) continue;
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const [ax, ay, bx, by] = linkEnds(a, b);
+      path(ax, ay, bx, by, lane.v, a.home !== b.home);
+      // Asked "if it goes down" or "what it relies on": red or ink, heavier the closer it is.
+      const st = view === "map" && trace?.tier && e.sys && e.ta > 0.1
+        ? { color: trace.red.has(e) ? PAL.false : PAL.ink, dash: [], width: [2.6, 1.5, 1][edgeTier(e)] }
+        : edgeStyle(e, hl);
+      ctx.strokeStyle = st.color; ctx.lineWidth = st.width; ctx.setLineDash(st.dash);
+      ctx.globalAlpha = Math.min(1, alpha); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.globalAlpha = 1;
+
+    // Nodes: filled when reviewed, hollow when not, a second ring for single-source. Rules are diamonds.
+    const shape = (n, x, y, r) => {
+      if (n.type === "rule") { const d = r * 1.3; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
+      else ctx.arc(x, y, r, 0, Math.PI * 2);
+    };
+    for (const n of nodes) {
+      if (n.a < 0.02) continue;
+      const [sx, sy] = toScreen(n.x, n.y);
+      const isSel = n.id === sel;
+      const r = nodeRadius(n) * (isSel ? 1.4 : 1);
+      if (sx < -40 || sy < -40 || sx > W + 40 || sy > H + 40) continue;
+      const ghost = trace && trace.ghosts.has(n.id);
+      const color = ghost ? PAL.false : T(n.type).color;
+      const alpha = n.a;
+      const reviewed = (n.trust === "reviewed" || n.trust === "single-source") && !(view === "map" && trace?.partly?.has(n.id));
+
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); shape(n, sx, sy, r);
+      // A faint bloom of the node's own color softens the edge without reading as a glow effect.
+      const bloom = () => { ctx.shadowColor = withAlpha(color, PAL.glow); ctx.shadowBlur = Math.max(3, r * 0.9) * DPR; };
+      if (reviewed) {
+        bloom(); ctx.fillStyle = color; ctx.fill();
+      } else {
+        ctx.fillStyle = PAL.bg; ctx.fill();
+        bloom(); ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, r * 0.34);
+        if (n.trust === "needs-recheck") ctx.setLineDash([2, 2]);
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+      // An app that only loses the part of it that calls in: half filled.
+      if (view === "map" && trace?.partly?.has(n.id)) {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(sx, sy, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+      }
+      if (n.trust === "single-source") {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+        ctx.beginPath(); shape(n, sx, sy, r + 3); ctx.stroke();
+      }
+      if (hover === n || isSel) {
+        const rr = r * (n.type === "rule" ? 1.3 : 1) + (n.trust === "single-source" ? 8 : 6);
+        ctx.strokeStyle = PAL.ink; ctx.globalAlpha = Math.max(alpha, 0.6) * 0.8; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.stroke();
+        if (isSel) ticks(sx, sy, rr, 1.6, 0.8);
+      }
+    }
+    ctx.globalAlpha = 1;
+    drawLabels();
+    syncLabels();
+    requestAnimationFrame(frame);
+  }
+
+  function drawLabels() {
+    const placed = [];
+    const fits = (x, y, w, h) => {
+      if (x < 4 || y < 4 || x + w > W - 4 || y + h > H - 4) return false;
+      for (const b of placed) if (x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]) return false;
+      return true;
+    };
+    for (const el of [...(innerWidth > 760 ? [railEl, dockEl] : [panelEl, chromeEl]), ...(sysbarEl.hidden ? [] : [sysbarEl])]) {
+      const r = el.getBoundingClientRect();
+      placed.push([r.left, r.top, r.width, r.height]);
+    }
+    const caps = (on) => { if (hasSpacing) ctx.letterSpacing = on ? "0.09em" : "0px"; };
+    const lanes = lane.v > 0.5;
+    const v = viewRect();
+
+    // Lane headers for the path, pinned to the top of the view while you scroll down a long one.
+    if (lane.v > 0.05 && trace && view === "trace") {
+      ctx.font = `600 12.5px ${FONT.label}`; caps(true); ctx.textBaseline = "alphabetic";
+      LANES.forEach((L, i) => {
+        if (laneX[i] === null) return;
+        const [sx, sy] = toScreen(laneX[i], laneTop);
+        const y = Math.max(v.y + 16, sy);
+        const next = laneX.slice(i + 1).find((x) => x !== null);
+        const room = next === undefined ? Infinity : toScreen(next, 0)[0] - sx - 10;
+        // The heading shortens to fit the lane rather than falling back to a code.
+        let text = L.label.toUpperCase();
+        while (text.length > 1 && ctx.measureText(text).width > room) text = text.slice(0, -2).trimEnd() + "…";
+        const w = ctx.measureText(text).width, x = sx - 6;
+        ctx.globalAlpha = 0.9 * lane.v; ctx.fillStyle = PAL.bg; ctx.fillRect(x - 4, y - 14, w + 8, 20);
+        ctx.globalAlpha = lane.v; ctx.fillStyle = PAL.ink; ctx.fillText(text, x, y);
+        ctx.globalAlpha = 0.5 * lane.v; ctx.fillStyle = PAL.rule; ctx.fillRect(x, y + 4, w, 1.5);
+      });
+      caps(false);
+      ctx.textBaseline = "top";
+    }
+    // Trace labels are page text (syncLabels); the canvas labels only the full map.
+    if (lanes) { ctx.globalAlpha = 1; return; }
+
+    // Keep labels off the visible nodes themselves.
+    for (const n of nodes) {
+      if (n.a < 0.35) continue;
+      const [x, y] = toScreen(n.x, n.y), r = nodeRadius(n) * (n.id === sel ? 1.4 : 1) + 2;
+      placed.push([x - r, y - r, r * 2, r * 2]);
+    }
+    const wants = [];
+    for (const n of nodes) {
+      if (n.a < 0.35 && hover !== n) continue;
+      let pri = -1;
+      // The selection, and the personas or objectives beside it, always get a label.
+      if (view === "map") {
+        // Servers, apps, databases and third parties are always named; a use case or shared code is named while it is lit.
+        const named = { server: 45, app: 40, database: 35, integration: 35, implementation: 35, use_case: 30 }[n.type];
+        if (named !== undefined && (!trace || trace.visible.has(n.id) || trace.context?.has(n.id))) pri = n.id === sel ? 101 : named;
+      } else if (trace && trace.visible.has(n.id)) pri = n.id === sel ? 101 : trace.siblings.includes(n.id) ? 100 : 50 - T(n.type).rank;
+      else if (!trace) {
+        if (n.type === "objective") pri = 45;
+        else if (n.type === "persona") pri = 40;
+        else if (n.type === "use_case" && cam.k > 0.95) pri = 30;
+        else if (cam.k > 1.9) pri = 20 - T(n.type).rank;
+      }
+      if (hover === n) pri = 200;
+      if (pri >= 0) wants.push([pri, n]);
+    }
+    wants.sort((a, b) => b[0] - a[0]);
+    ctx.textBaseline = "top";
+    // In lanes a label may run up to the next lane, minus room for its nodes.
+    for (const [pri, n] of wants) {
+      const [sx, sy] = toScreen(n.x, n.y);
+      const r = nodeRadius(n) * (n.id === sel ? 1.4 : 1);
+      const isSel = n.id === sel;
+      const big = n.type === "persona" || n.type === "objective" || isSel || (view === "map" && n.type === "server");
+      const ghost = trace && trace.ghosts.has(n.id);
+      ctx.font = big ? `600 ${isSel ? 15 : 13.5}px ${FONT.label}` : `500 13px ${FONT.body}`;
+      caps(big);
+      let text = big ? n.title.toUpperCase() : n.title;
+      let w = ctx.measureText(text).width;
+      const h = big ? 17 : 16;
+      const gap = r + 6;
+      const tries = big
+          ? [[sx - w / 2, sy + gap + 2], [sx - w / 2, sy - gap - h - 3], [sx + gap + 4, sy - h / 2], [sx - gap - w - 4, sy - h / 2]]
+          : [[sx + gap, sy - h / 2], [sx - gap - w, sy - h / 2], [sx - w / 2, sy + gap], [sx - w / 2, sy - gap - h]];
+      let spot = tries.find(([x, y]) => fits(x, y, w, h + (big ? 4 : 0)));
+      if (!spot && pri >= 100) spot = tries[0];
+      if (!spot) continue;
+      placed.push([spot[0], spot[1], w, h + (big ? 4 : 0)]);
+      const alpha = Math.max(Math.min(1, n.a), hover === n ? 0.9 : 0) * (pri >= 50 || big ? 1 : 0.9);
+      ctx.globalAlpha = alpha * 0.85; ctx.fillStyle = PAL.bg;
+      ctx.fillRect(spot[0] - 3, spot[1] - 1, w + 6, h + (big ? 5 : 2));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ghost ? PAL.false : pri >= 50 || big || n.type === "use_case" ? PAL.ink : PAL.dim;
+      ctx.fillText(text, spot[0], spot[1] + 1);
+      if (big) {
+        ctx.globalAlpha = alpha * 0.55; ctx.fillStyle = n.type === "persona" || n.type === "objective" ? T(n.type).color : PAL.ink;
+        ctx.fillRect(spot[0], spot[1] + h + 1, w, 1.5);
+      }
+    }
+    caps(false);
+    ctx.globalAlpha = 1;
+
+    // System: name the ring of apps with no server.
+    const unhosted = clusters.find((g) => !g.center);
+    if (view === "map" && lane.v < 0.5 && unhosted) {
+      const [ux, uy] = toScreen(unhosted.cx, unhosted.cy - unhosted.radius - 8);
+      ctx.font = `600 12px ${FONT.label}`; caps(true); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.globalAlpha = trace ? 0.5 : 1; ctx.fillStyle = PAL.dim;
+      if (fits(ux - 70, uy - 12, 140, 14)) ctx.fillText("NO SERVER RECORDED", ux, uy);
+      ctx.textAlign = "start"; caps(false); ctx.globalAlpha = 1;
+    }
+    ctx.textBaseline = "top";
+  }
+
+  // ------------------------------------------------------------ interaction
+  function pick(sx, sy) {
+    let best = null, bestD = Infinity;
+    for (const n of nodes) {
+      if (n.a < 0.05) continue;
+      const [x, y] = toScreen(n.x, n.y), d = Math.hypot(x - sx, y - sy), lim = Math.max(12, nodeRadius(n) * 2.4);
+      // Lit nodes win over dimmed ones at the same spot.
+      const score = d - (n.a > 0.5 ? 6 : 0);
+      if (d < lim && score < bestD) { best = n; bestD = score; }
+    }
+    return best;
+  }
+  const pointers = new Map();
+  let drag = null, pinch = null;
+  sky.addEventListener("pointerdown", (ev) => {
+    sky.setPointerCapture(ev.pointerId);
+    pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    camDur = 0;
+    if (pointers.size === 1) drag = { x: ev.clientX, y: ev.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: cam.k, mid: toWorld((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) };
+      drag = null;
+    }
+  });
+  sky.addEventListener("pointermove", (ev) => {
+    if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const k = Math.min(8, Math.max(0.12, (pinch.k * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d));
+      cam.k = k;
+      const [wx, wy] = toWorld((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      cam.x += pinch.mid[0] - wx; cam.y += pinch.mid[1] - wy;
+      return;
+    }
+    if (drag) {
+      const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 4) { drag.moved = true; sky.classList.add("dragging"); }
+      if (drag.moved) { cam.x = drag.cx - dx / cam.k; cam.y = drag.cy - dy / cam.k; }
+      return;
+    }
+    hover = pick(ev.clientX, ev.clientY);
+    sky.classList.toggle("pointing", !!hover);
+  });
+  const endPointer = (ev) => {
+    pointers.delete(ev.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (drag && !drag.moved && ev.type === "pointerup") {
+      const n = pick(ev.clientX, ev.clientY);
+      if (n) select(n.id); else if (view === "map") clearSelection();
+    }
+    if (pointers.size === 0) { drag = null; sky.classList.remove("dragging"); }
+  };
+  sky.addEventListener("pointerup", endPointer);
+  sky.addEventListener("pointercancel", endPointer);
+  sky.addEventListener("pointerleave", () => { if (!drag) hover = null; });
+  sky.addEventListener("wheel", (ev) => {
+    ev.preventDefault(); camDur = 0;
+    const [wx, wy] = toWorld(ev.clientX, ev.clientY);
+    cam.k = Math.min(8, Math.max(0.12, cam.k * Math.exp(-ev.deltaY * 0.0015)));
+    const [nx, ny] = toWorld(ev.clientX, ev.clientY);
+    cam.x += wx - nx; cam.y += wy - ny;
+  }, { passive: false });
+  addEventListener("keydown", (ev) => {
+    if (inList()) return;
+    if (ev.key === "Escape") {
+      if (!legendEl.hidden) toggleLegend(false);
+      else if (!results.hidden) closeResults();
+      else clearSelection();
+    }
+  });
+
+  // ------------------------------------------------------------ corner: find, clear, legend
+  const legendEl = document.getElementById("legend"), legendBtn = document.getElementById("dock-legend");
+  function toggleLegend(on = legendEl.hidden) {
+    legendEl.hidden = !on;
+    legendBtn.setAttribute("aria-expanded", String(on));
+  }
+  legendBtn.addEventListener("click", () => toggleLegend());
+  document.getElementById("dock-find").addEventListener("click", () => document.getElementById("q").focus());
+  document.getElementById("dock-clear").addEventListener("click", () => { toggleLegend(false); clearSelection(); });
+  addEventListener("resize", () => { resize(); placeStart(); placeSysbar(); if (view === "trace" && trace) moveCamera(pathCamera(), 0); });
+
+  // ------------------------------------------------------------ controls
+  const viewButtons = { trace: document.getElementById("view-trace"), map: document.getElementById("view-map") };
+  viewButtons.trace.addEventListener("click", () => setView("trace"));
+  viewButtons.map.addEventListener("click", () => setView("map"));
+  // The List view is drawn over the map from its own fragment; it opens the selected node's page, if there is one.
+  document.getElementById("view-list").addEventListener("click", () => { location.hash = sel ? "list/" + hashFor(sel) : "list"; });
+  function syncControls() {
+    for (const [k, b] of Object.entries(viewButtons)) b.setAttribute("aria-pressed", String(k === view));
+    legendEl.dataset.view = view;
+  }
+
+  // ------------------------------------------------------------ search
+  const q = document.getElementById("q"), results = document.getElementById("results");
+  let hits = [], cur = 0;
+  function closeResults() { results.hidden = true; q.parentElement.setAttribute("aria-expanded", "false"); }
+  function showResults() {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { closeResults(); return; }
+    hits = nodes
+      .filter((n) => n.title.toLowerCase().includes(term) || (n.also_called || []).some((a) => a.toLowerCase().includes(term)) || n.id.toLowerCase().includes(term) || (n.summary || "").toLowerCase().includes(term))
+      .sort((a, b) => (a.title.toLowerCase().startsWith(term) ? 0 : 1) - (b.title.toLowerCase().startsWith(term) ? 0 : 1) || T(a.type).rank - T(b.type).rank)
+      .slice(0, 9);
+    cur = 0;
+    results.innerHTML = hits.length
+      ? hits.map((n, i) => `<li role="option" id="opt-${i}" aria-selected="${i === cur}" data-id="${esc(n.id)}">${dotHtml(n.type)}<span class="t">${esc(n.title)}</span><span class="k">${esc(T(n.type).label)}</span></li>`).join("")
+      : `<li aria-disabled="true"><span class="t" style="color:var(--ink-faint)">Nothing matches “${esc(q.value.trim())}”</span></li>`;
+    results.hidden = false; q.parentElement.setAttribute("aria-expanded", "true");
+  }
+  q.addEventListener("input", showResults);
+  q.addEventListener("focus", showResults);
+  q.addEventListener("keydown", (ev) => {
+    if (results.hidden || !hits.length) return;
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      cur = (cur + (ev.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length;
+      [...results.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
+      q.setAttribute("aria-activedescendant", "opt-" + cur);
+    } else if (ev.key === "Enter") {
+      ev.preventDefault(); select(hits[cur].id); q.blur();
+    }
+  });
+  results.addEventListener("pointerdown", (ev) => {
+    const li = ev.target.closest("li[data-id]");
+    if (li) { ev.preventDefault(); select(li.dataset.id); q.blur(); }
+  });
+  document.addEventListener("pointerdown", (ev) => { if (!ev.target.closest(".search")) closeResults(); });
+
+  // ------------------------------------------------------------ panel
+  const body = document.getElementById("panel-body");
+  document.getElementById("handle").addEventListener("click", () => panelEl.classList.toggle("collapsed"));
+  body.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-id]");
+    if (b && b.closest("summary")) ev.preventDefault();
+    if (b && view === "map" && b.dataset.id === sel) clearSelection();
+    else if (b) select(b.dataset.id);
+    else if (ev.target.closest("[data-overview]")) clearSelection();
+  });
+  const basisChip = (b) => `<span class="basis" data-b="${esc(b)}">${esc(TRUST[b] || b)}</span>`;
+  const item = (n, extra = "") =>
+    `<li><button data-id="${esc(n.id)}">${dotHtml(n.type)}<span class="t">${esc(n.title)}${extra}</span><span class="s">${esc(TRUST[n.trust] || "")}</span></button></li>`;
+  const list = (title, arr) => (arr.length ? `<section><h3>${esc(title)}</h3><ul class="list">${arr.map((n) => item(n)).join("")}</ul></section>` : "");
+  const sortNodes = (arr) => arr.sort((a, b) => T(a.type).rank - T(b.type).rank || a.title.localeCompare(b.title));
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  const sentence = (e) => `${esc(byId.get(e.from)?.title || e.from)} does not ${esc(VERB[e.type] || e.type.replace(/_/g, " "))} ${esc(byId.get(e.to)?.title || e.to)}`;
+
+  function renderOverviewPanel() {
+    body.innerHTML = DATA.gaps.length
+      ? `<section><h3>Open questions</h3>${[...DATA.gaps].sort((a, b) => (b.kind === "report") - (a.kind === "report")).map((g) => `<div class="gap-q">${g.kind === "report" ? `<em style="color:var(--false)">doesn't match</em> ${esc(g.found || "")} ` : ""}${esc(g.question)}${g.route_to ? ` <em>ask ${esc(g.route_to)}</em>` : ""}</div>`).join("")}</section>`
+      : "";
+    panelEl.classList.remove("collapsed");
+  }
+
+  // ------------------------------------------------------------ System's left column: what to light up
+  // Lists of what is in the system. Picking a row lights it; the lists then show what it reaches by fading the rest,
+  // and each count becomes "3 of 12". Personas open to their use cases. Groups stay open or shut as you leave them.
+  const openGroups = new Set(), openPersonas = new Set();
+  const usesOf = (personaId) => sysEdges.filter((e) => e.type === "uses" && e.from === personaId && e.trust !== "known-false").map((e) => byId.get(e.to));
+  function renderSystemPanel() {
+    const T0 = trace;
+    const lit = (id) => !T0 || T0.visible.has(id);
+    const mark = (n) => {
+      const kind = T0?.partly?.has(n.id) ? "half" : n.trust === "reviewed" || n.trust === "single-source" ? "solid" : "ring";
+      return `<i class="mk ${kind}${n.type === "rule" ? " diamond" : ""}" style="color:${T(n.type).color}" title="${esc(TRUST[n.trust] || "")}"></i>`;
+    };
+    const far = (id) => (T0?.tier && lit(id) ? ` tier-${T0.tier.get(id) ?? 0}` : "");
+    const row = (n) => `<li class="${lit(n.id) ? "" : "faded"}${far(n.id)}${n.id === sel ? " on" : ""}"><button data-id="${esc(n.id)}" aria-pressed="${n.id === sel}">${mark(n)}<span class="t">${esc(n.title)}</span></button>${n.id === sel ? `<a class="pg" href="#list/${hashFor(n.id)}">Page</a>` : ""}</li>`;
+    const count = (ns) => (T0 ? `${ns.filter((n) => lit(n.id)).length} of ${ns.length}` : String(ns.length));
+    const group = (key, title, ns, inner) => {
+      if (!ns.length) return "";
+      // The pick's own group opens so the pick can be seen.
+      const open = openGroups.has(key) || (sel && ns.some((n) => n.id === sel));
+      return `<details class="sg" data-g="${key}"${open ? " open" : ""}><summary><span class="h">${esc(title)}</span><span class="n">${count(ns)}</span></summary>${inner || `<ul class="sl">${ns.map(row).join("")}</ul>`}</details>`;
+    };
+    const personas = sysOf("persona"), useCases = sysOf("use_case");
+    const served = new Set(personas.flatMap((p) => usesOf(p.id).map((u) => u.id)));
+    const personaBlock = (p, ucs) => {
+      const open = openPersonas.has(p.id) || (sel && (p.id === sel || ucs.some((u) => u.id === sel)));
+      const head = p.id ? row(p).replace(/^<li class="([^"]*)">/, '<summary class="$1">').replace(/<\/li>$/, `<span class="n">${count(ucs)}</span></summary>`) : `<summary><span class="t none">No persona recorded</span><span class="n">${count(ucs)}</span></summary>`;
+      return `<li><details class="pp" data-p="${esc(p.id || "none")}"${open ? " open" : ""}>${head}<ul class="sl sub">${ucs.map(row).join("")}</ul></details></li>`;
+    };
+    const orphanUcs = useCases.filter((u) => !served.has(u.id));
+    const people = `<ul class="sl">${personas.map((p) => personaBlock(p, usesOf(p.id).sort(byTitle))).join("")}${orphanUcs.length ? personaBlock({}, orphanUcs) : ""}</ul>`;
+    const top = body.scrollTop;
+    // Always there, so nothing below it moves: the trail (one line), and the two buttons, idle until something is picked.
+    const none = !trail.length;
+    // Under the trail, what else to light: only while exploring, since "If it goes down" shows everything it reaches.
+    const opts = none || impact ? [] : showOptions(sel);
+    const on = none ? new Set() : showing(byId.get(sel).type);
+    const box = (k) => {
+      const checked = k.enabled ? on.has(k.key) : k.always;
+      const why = k.enabled ? "" : ` title="${k.always ? "Already shown for this pick" : "None for this pick"}"`;
+      return `<label${k.enabled ? "" : ' class="off"'}${why}><input type="checkbox" data-show="${k.key}"${checked ? " checked" : ""}${k.enabled ? "" : " disabled"}>${esc(k.label)}</label>`;
+    };
+    const shows = opts.length ? `<fieldset class="sysshow"><legend>Also show</legend>${opts.map(box).join("")}</fieldset>` : "";
+    sysbarEl.innerHTML = `<div class="sysrow"><nav class="crumbs" aria-label="Selected">${none ? `<span>Nothing selected</span>` : trail.map((id, i) => `${i ? `<span class="sep" aria-hidden="true">›</span>` : ""}<button data-crumb="${i}"${i === trail.length - 1 ? ' aria-current="true"' : ""}>${esc(byId.get(id).title)}</button>`).join("")}</nav>${none ? "" : `<div class="sysbtns"><button class="breaks" data-impact aria-pressed="${impact}">${impactLabel(sel)}</button><button class="breaks" data-clear>Clear</button></div>`}</div>${shows}`;
+    body.innerHTML = `
+      <div class="syslist">
+        ${group("persona", T("persona").plural, personas, people)}
+        ${group("app", T("app").plural, sysOf("app"))}
+        ${group("implementation", "Shared code", sysOf("implementation"))}
+        ${group("server", T("server").plural, sysOf("server"))}
+        ${group("database", T("database").plural, sysOf("database"))}
+        ${group("integration", T("integration").plural, sysOf("integration"))}
+      </div>`;
+    body.scrollTop = top;
+    panelEl.classList.remove("collapsed");
+  }
+  body.addEventListener("toggle", (ev) => {
+    const d = ev.target;
+    if (d.dataset?.g) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g);
+    if (d.dataset?.p) d.open ? openPersonas.add(d.dataset.p) : openPersonas.delete(d.dataset.p);
+  }, true);
+  // The selection bar floats over System's canvas, top right: the trail, What breaks and Clear, idle until a pick.
+  /** On a phone the bar sits just under the corner, above the canvas. */
+  function placeSysbar() { sysbarEl.style.top = innerWidth > 760 ? "" : chromeEl.getBoundingClientRect().bottom + 8 + "px"; }
+  sysbarEl.addEventListener("change", (ev) => {
+    const k = ev.target.dataset?.show;
+    if (!k || !sel) return;
+    const set = showing(byId.get(sel).type);
+    ev.target.checked ? set.add(k) : set.delete(k);
+    update();
+  });
+  sysbarEl.addEventListener("click", (ev) => {
+    const c = ev.target.closest("[data-crumb]");
+    if (c) { trail = trail.slice(0, +c.dataset.crumb + 1); sel = trail[trail.length - 1]; update(); }
+    else if (ev.target.closest("[data-impact]")) { impact = !impact; update(); }
+    else if (ev.target.closest("[data-clear]")) clearSelection();
+  });
+  function renderPanel() {
+    sysbarEl.hidden = view !== "map";
+    placeSysbar();
+    // System has its own Clear in the bar.
+    document.getElementById("dock-clear").hidden = view === "map";
+    if (view === "map") renderSystemPanel();
+    else sel ? renderFocusPanel(sel) : renderOverviewPanel();
+  }
+
+  // Where a claim came from. Only a document recorded by its web address gets a link; it opens outside the map.
+  const NEEDS_SOURCE = new Set(["objective", "persona", "use_case", "app", "server", "database", "rule", "concept"]);
+  const sourceItem = (s) => {
+    const name = s.href ? `<a href="${esc(s.href)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>` : esc(s.label);
+    const meta = [s.section, s.date ? (s.kind === "document" ? `last edited ${s.date}` : s.date) : s.kind === "document" ? "undated" : ""].filter(Boolean);
+    return `<li>${name}${meta.length ? ` <span class="src-meta">· ${esc(meta.join(" · "))}</span>` : ""}</li>`;
+  };
+  function sourcesSection(n) {
+    if (!n.sources?.length && !NEEDS_SOURCE.has(n.type)) return "";
+    const from = n.author ? `<p class="hint">From ${esc(n.author)}</p>` : "";
+    const body = n.sources?.length ? `<ul class="sources">${n.sources.map(sourceItem).join("")}</ul>` : `<p class="hint">Nothing says where this came from.</p>`;
+    return `<section><h3>Where it came from</h3>${from}${body}</section>`;
+  }
+
+  function renderFocusPanel(id) {
+    const n = byId.get(id), F = panelTrace;
+    const pick = (set, type) => sortNodes([...set].map((x) => byId.get(x)).filter((m) => m && m.type === type));
+    const upIds = new Set(F.up.keys()), downIds = new Set(F.down.keys()), both = new Set([...upIds, ...downIds]);
+    const siblingIds = new Set(F.siblings);
+    const objectivesUp = pick(upIds, "objective"), people = pick(upIds, "persona"), useCases = pick(upIds, "use_case");
+    const rules = pick(both, "rule"), concepts = pick(both, "concept");
+    const code = pick(downIds, "implementation"), third = pick(downIds, "integration"), servers = pick(downIds, "server");
+    // Databases sit between code and servers: below the code that uses them, above the server they run on.
+    const databases = pick(both, "database");
+    const usedBy = pick(upIds, "implementation");
+    const related = F.related.map((x) => byId.get(x));
+    const falseEdges = edges.filter((e) => e.status === "contradicted" && F.visible.has(e.from) && F.visible.has(e.to));
+    const siblingPeople = pick(siblingIds, "persona"), siblingObjectives = pick(siblingIds, "objective");
+    const isApp = n.type === "app", seen = F.visible;
+    // A server's apps are the ones that run on it, directly or through their code; not every app its trace reaches.
+    const serverApps = () => {
+      const here = runsHere(n.id), out = new Set(here.filter((m) => m.type === "app").map((m) => m.id));
+      for (const c of here) if (c.type === "implementation") for (const e of appEdges(c.id)) if (e.from === c.id) out.add(e.to);
+      return pick(out, "app");
+    };
+    // A database's apps are the ones that use it, directly or through their code: the apps that share it.
+    const databaseApps = () => {
+      const out = new Set();
+      for (const e of touching.get(n.id) || []) {
+        if (e.type !== "uses" || e.to !== n.id || e.status === "contradicted") continue;
+        const m = byId.get(e.from);
+        if (m?.type === "app") out.add(m.id);
+        else if (m) for (const a of appEdges(m.id)) if (a.from === m.id) out.add(a.to);
+      }
+      return pick(out, "app");
+    };
+    const apps = isApp ? [] : n.type === "server" ? serverApps() : n.type === "database" ? databaseApps() : pick(seen, "app");
+
+    body.innerHTML = `
+      <button class="back" data-overview>${view === "trace" ? "← Start" : "← Clear"}</button>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="eyebrow">${dotHtml(n.type)}${esc(T(n.type).label)}</div>
+        <h2>${esc(n.title)}</h2>
+        ${n.also_called?.length ? `<div class="hint">Also called ${n.also_called.map(esc).join(", ")}</div>` : ""}
+        <a class="aspage" href="#list/${hashFor(n.id)}">Page</a>
+        ${basisChip(n.trust)}
+      </div>
+      ${n.summary ? `<p class="lede">${esc(n.summary)}</p>` : ""}
+      ${n.statement ? `<blockquote class="statement">${esc(n.statement)}</blockquote>` : ""}
+      ${n.definition ? `<blockquote class="statement def">${esc(n.definition)}</blockquote>` : ""}
+      ${n.goal ? `<blockquote class="statement goal">${esc(n.goal)}</blockquote>` : ""}
+      ${n.measure ? `<section><h3>Measured by</h3><blockquote class="statement measure">${esc(n.measure)}</blockquote></section>` : ""}
+      ${n.rationale ? `<section><h3>Why</h3><p>${esc(n.rationale)}</p></section>` : ""}
+      ${n.why?.length ? `<section class="why"><h3>Why it exists</h3>${n.why.map((w) => `<p>${w.parts.map((p) => (typeof p === "string" ? esc(p) : `<button class="whylink" data-id="${esc(p.id)}">${esc(byId.get(p.id)?.title ?? p.id)}</button>`)).join("")}${basisChip(w.trust)}</p>`).join("")}${n.morePaths ? `<p class="hint">+${n.morePaths} more</p>` : ""}</section>` : ""}
+      ${falseEdges.length ? `<section class="falsebox"><h3>Known false</h3>${falseEdges.map((e) => `<div><div class="claim">${sentence(e)}</div>${e.note ? `<p>${esc(e.note)}</p>` : ""}</div>`).join("")}</section>` : ""}
+      ${sourcesSection(n)}
+      ${isApp ? list("Used for", pick(seen, "use_case")) + list("Personas", pick(seen, "persona")) + list("Objectives", pick(seen, "objective")) + list("Built from", pick(seen, "implementation")) + list("Third parties", pick(seen, "integration")) : ""}
+      ${list(T("app").plural, apps)}
+      ${list("Objectives", n.type === "persona" ? siblingObjectives : objectivesUp)}
+      ${people.length ? `<section><h3>Personas reached</h3><div class="chips">${people.map((p) => `<button class="chip" data-id="${esc(p.id)}">${dotHtml("persona")}${esc(p.title)}</button>`).join("")}</div></section>` : ""}
+      ${list(n.type === "objective" ? "Use cases that advance it" : "Use cases", n.type === "objective" || n.type === "persona" ? pick(downIds, "use_case") : useCases)}
+      ${n.type === "objective" ? list("Personas", siblingPeople) : ""}
+      ${list("Rules in play", rules)}
+      ${list("Concepts", concepts)}
+      ${list("Code that uses this", usedBy)}
+      ${list(n.type === "persona" || n.type === "objective" ? "Code behind it" : "Built on code", code)}
+      ${list("Third parties", third)}
+      ${list("Databases", databases)}
+      ${list("Servers", servers)}
+      ${list("Related", related)}
+      ${n.caveats?.length ? `<section><h3>Caveats</h3><ul class="paths" style="font-family:var(--body);font-size:13px">${n.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></section>` : ""}
+      ${n.paths?.length ? `<section><h3>Where it lives</h3><ul class="paths">${n.paths.map((p) => `<li>${esc(n.repo ? n.repo + "/" : "")}${esc(p)}</li>`).join("")}</ul></section>` : ""}
+      ${n.notes ? `<section><h3>Notes</h3><p>${esc(n.notes)}</p></section>` : ""}
+      ${n.owner ? `<p class="hint">Owner: ${esc(n.owner)}</p>` : ""}`;
+    body.scrollTop = 0;
+    panelEl.classList.remove("collapsed");
+  }
+
+  // ------------------------------------------------------------ theme
+  const root = document.documentElement, darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const themeButtons = { light: document.getElementById("theme-light"), dark: document.getElementById("theme-dark") };
+  const effectiveTheme = () => root.dataset.theme || (darkQuery.matches ? "dark" : "light");
+  function themeChanged() {
+    readPalette();
+    const t = effectiveTheme();
+    for (const [k, b] of Object.entries(themeButtons)) b.setAttribute("aria-pressed", String(k === t));
+    renderPanel();
+  }
+  for (const [k, b] of Object.entries(themeButtons)) {
+    b.addEventListener("click", () => {
+      root.dataset.theme = k;
+      try { localStorage.setItem("orbit-theme", k); } catch {}
+      themeChanged();
+    });
+  }
+  try { const saved = localStorage.getItem("orbit-theme"); if (saved === "light" || saved === "dark") root.dataset.theme = saved; } catch {}
+  darkQuery.addEventListener?.("change", themeChanged);
+  new MutationObserver(themeChanged).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  addEventListener("keydown", (ev) => {
+    if (inList()) return;
+    if (ev.key === "/" && document.activeElement !== q) { ev.preventDefault(); q.focus(); }
+  });
+
+  // ------------------------------------------------------------ start
+  document.getElementById("repo-name").textContent = DATA.name;
+  resize();
+  {
+    const h = readHash();
+    view = h.v;
+    sel = h.id || (DATA.focus && byId.has(DATA.focus) ? DATA.focus : null);
+    if (view === "map" && sel && !inSys.has(sel)) view = "trace";
+    // --focus opens Trace on that node instead of Home.
+    if (!location.hash && sel) try { history.replaceState(null, "", "#" + hashFor(sel)); } catch {}
+  }
+  for (const n of nodes) { n.x = n.ox = n.tx = n.gx; n.y = n.oy = n.ty = n.gy; n.a = n.oa = 0; }
+  lane.v = lane.o = lane.t = view === "trace" ? 1 : 0;
+  update({ hash: false });
+  Object.assign(cam, camT); camDur = 0;
+  document.fonts?.ready.then(() => { if (view === "trace" && sel) update({ hash: false }); });
+  themeChanged();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<!-- The List view: the same knowledge as pages, drawn over the map. -->
+__ORBIT_LIST__
+</body>
+</html>

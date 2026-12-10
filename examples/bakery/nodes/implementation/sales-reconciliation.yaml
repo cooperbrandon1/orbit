@@ -1,0 +1,36 @@
+id: implementation:sales-reconciliation
+type: implementation
+title: Sales reconciliation job
+status: confirmed
+summary: Matches each store's sales to payments every morning.
+repo: bakery-orders
+paths:
+  - src/Finance/Reconcile/**
+review:
+  author: sam
+  reviewed_by:
+    - jon
+  sources:
+    - code:bakery-orders
+links:
+  - to: use_case:reconcile-daily-sales
+    type: realizes
+    status: confirmed
+  - to: rule:sales-day-closes-at-3am
+    type: enforces
+    status: confirmed
+  - to: rule:gift-cards-are-liability
+    type: enforces
+    status: confirmed
+  - to: integration:paygate
+    type: depends_on
+    status: confirmed
+  - to: integration:ledgerly
+    type: depends_on
+    status: confirmed
+  - to: app:back-office
+    type: part_of
+    status: proposed
+  - to: database:orders-db
+    type: uses
+    status: proposed

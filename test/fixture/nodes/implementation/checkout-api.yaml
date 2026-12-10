@@ -1,0 +1,25 @@
+id: implementation:checkout-api
+type: implementation
+title: Checkout API
+status: confirmed
+summary: Takes payment for a basket.
+repo: shop
+paths:
+  - src/Checkout/**
+review:
+  author: dev
+  reviewed_by: [ben]
+  sources: [code:shop]
+links:
+  - to: use_case:check-out
+    type: realizes
+    status: confirmed
+  - to: rule:tax-at-checkout
+    type: enforces
+    status: confirmed
+  - to: integration:taxly
+    type: depends_on
+    status: proposed
+  - to: implementation:price-lib
+    type: depends_on
+    status: proposed

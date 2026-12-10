@@ -1,0 +1,26 @@
+id: use_case:plan-daily-bake
+type: use_case
+title: Plan the daily bake
+status: proposed
+summary: At cutoff, the production lead gets the final order list for the next bake day.
+goal: Produce exactly what was ordered plus walk-in stock, with no late surprises.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: app:kitchen-display
+    type: happens_in
+    status: proposed
+  - to: persona:production-lead
+    type: serves
+    status: proposed
+  - to: objective:bake-what-sells
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed
+  - to: app:recipe-book
+    type: happens_in
+    status: proposed

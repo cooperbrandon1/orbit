@@ -1,0 +1,72 @@
+---
+name: knowledge-check
+description: Check a requirement, ticket, design or planned change against the Orbit knowledge map before code is written: the rules that apply, who it affects, known-false claims nearby, conflicts with how the business works, and questions to settle first. Use when starting a feature or bug fix, reviewing a ticket, or asking "what am I missing" or "what could this break".
+---
+
+# Knowledge check
+
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+
+Catch the conflict between a requirement and how the business works while it is still cheap: before the code.
+
+## Steps
+
+1. Find the knowledge repo (`orbit.config.yaml` and `nodes/`). If there isn't one, say so and stop: there is nothing to check against.
+2. Pull out of the requirement the people, actions, terms and systems it mentions. Find each on the map:
+   ```
+   orbit search <knowledge-dir> <words>
+   ```
+3. Gather context for what you found, and for any files the change will touch:
+   ```
+   orbit context <knowledge-dir> <node-id or file path> [...]
+   orbit affected <knowledge-dir> <file> [...]          # when you know the files
+   ```
+4. Compare the requirement with every rule in play, sentence by sentence. Look for:
+   - **Conflicts:** the requirement asks for something a rule forbids, or ignores a condition a rule depends on.
+   - **Known false:** the change would build on code recorded as not doing what it seems to do.
+   - **Reach:** use cases, personas and objectives the change touches that the requirement doesn't mention, and code in other repos that depends on what changes ("Code that depends on it" in `orbit affected`, with the requests it makes). A change to a route that code elsewhere calls can break it without touching its repo.
+   - **Shaky ground:** rules the requirement leans on that are Unreviewed, Single source or Needs re-check.
+   - **Missing knowledge:** the requirement touches something the map doesn't cover.
+
+## Report
+
+Lead with what could go wrong, then what to confirm. Keep it short:
+
+1. **Conflicts** (if any): the requirement's words, the rule's statement, its trust word and node id, and why they clash.
+2. **Known false nearby:** "X does not enforce Y", with the recorded reason. Then any open reports on the rules in play ("Reported as not matching" in `orbit context`).
+3. **Rules that apply:** title, trust word, one-line statement.
+4. **Who it reaches:** personas and objectives, and the code elsewhere that depends on it, with each link's trust word. An unreviewed or inferred link is a dependency to confirm with whoever owns that code before changing a route it calls.
+5. **Questions to settle before building**, each with who to ask (`owner` or `review.author`).
+
+Always show trust words. Treat Unreviewed knowledge as a lead, not a fact. If the map says nothing about part of the requirement, say so plainly rather than filling the gap from general knowledge.
+
+## While you work: when the map is wrong, or someone corrects you
+
+You are often the first to see that the map has fallen behind. Record it so the next person or agent doesn't build on it. Write files in the knowledge repo, say in one line what you wrote, and don't commit or push unless asked.
+
+**What you find doesn't match a node** (code, a screen, data, a document newer than the node): write a report. Never edit the node or change its status yourself; a person decides, and the trust word stays until they do.
+
+```yaml
+# gaps/<slug>.yaml
+id: gap:<slug>
+kind: report
+question: <the one thing a person has to settle>
+found: <what you actually saw, with the specific value>
+status: open
+about: [<node id>]
+raised_by: <the person you are working for, as their git host username>
+route_to: <the node's owner, or its review.author>
+sources: [<where you saw it: code:<repo>/<path>#<symbol>, doc:…, or session:<YYYY-MM-DD>-<slug>>]
+```
+
+Report a specific mismatch you can point to, not a hunch, and one report per mismatch. Check `gaps/` first so you don't file the same one twice. Then carry on, treat that node as unsettled, and mention the report in your answer.
+
+**A person corrects you about how the business works:**
+
+- If it contradicts a node, write a report with their words in `found`, `raised_by` set to them and `session:<YYYY-MM-DD>-<slug>` as the source.
+- If it is new, propose it as a node with `status: proposed`, `review.author` set to them and the same `session:` source. Read it back in one sentence first. Their yes means "that's what I said", not a review, and nobody confirms it in the same session.
+- Corrections to your own output (wording, format, which file) are not business knowledge. Don't record them.
+
+## Don't
+
+Don't edit nodes during a check; reports and a person's own corrections, above, are the only files you write. For something missing that a person needs to explain at length, offer a knowledge-interview session.

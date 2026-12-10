@@ -1,0 +1,25 @@
+id: implementation:bakery-common
+type: implementation
+title: Bakery.Common
+status: proposed
+summary: VB.NET class library with RecipeScaler, AllergenLookup and its own copy of the tier calculation, PriceTierCalculator.
+library: true
+repo: Bakery.Common
+paths:
+  - src/Bakery.Common/**
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-bakery-common
+    - code:Bakery.Common/src/Bakery.Common/PriceTierCalculator.vb#GetTierForAccount
+links:
+  - to: rule:tier-from-eight-week-volume
+    type: enforces
+    status: proposed
+    evidence: inferred
+    note: PriceTierCalculator.GetTierForAccount averages eight weeks of orders, like fnGetTier() in inc_pricing.asp.
+  - to: database:back-office-db
+    type: uses
+    status: proposed
+    evidence: stated
+    note: Sam says the recipe tables live in the back office database.

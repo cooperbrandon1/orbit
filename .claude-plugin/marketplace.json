@@ -1,0 +1,21 @@
+{
+  "name": "orbit",
+  "owner": {
+    "name": "Brandon Cooper"
+  },
+  "plugins": [
+    {
+      "name": "orbit",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/cooperbrandon1/orbit.git",
+        "path": "plugin",
+        "ref": "release"
+      },
+      "description": "Build an Orbit knowledge map from interviews, documents and code surveys, reconcile what is written twice, publish the map, check requirements against its rules, and answer questions with trust labels."
+    }
+  ],
+  "metadata": {
+    "description": "Skills for the Orbit knowledge map: interview, import, survey, reconcile, publish, check, answer."
+  }
+}

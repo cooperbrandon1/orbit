@@ -1,0 +1,19 @@
+id: rule:top-up-to-par
+type: rule
+title: Order up to par for three bake days
+status: proposed
+statement: Each ingredient has a par level per store; ordering tops stock up to par for the next three bake days.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:order-ingredients
+    type: constrains
+    status: proposed
+  - to: concept:par-level
+    type: about
+    status: proposed
+  - to: concept:bake-day
+    type: about
+    status: proposed

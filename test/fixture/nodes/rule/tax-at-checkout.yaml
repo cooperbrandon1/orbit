@@ -1,0 +1,17 @@
+id: rule:tax-at-checkout
+type: rule
+title: Tax is added at checkout
+status: confirmed
+statement: Sales tax is calculated from the delivery address at checkout, never from the billing address.
+rationale: Tax law follows where goods are delivered.
+review:
+  author: cy
+  sources: [interview:cy]
+  bypass: Cy is the only tax specialist.
+links:
+  - to: use_case:check-out
+    type: constrains
+    status: confirmed
+  - to: concept:delivery-address
+    type: about
+    status: confirmed

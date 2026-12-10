@@ -1,0 +1,21 @@
+id: rule:points-expire-after-inactivity
+type: rule
+title: Points expire 12 months after the last purchase
+status: stale
+statement: Points expire 12 months after the customer's last purchase, not 12 months after they were earned.
+rationale: Active customers should never lose points.
+notes: Marketing reviewed the loyalty terms in 2026. Re-check before relying on this.
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya
+  verified_at: 2025-11-03
+links:
+  - to: use_case:redeem-loyalty-points
+    type: constrains
+    status: stale
+  - to: concept:points-expiry
+    type: about
+    status: proposed

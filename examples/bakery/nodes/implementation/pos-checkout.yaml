@@ -1,0 +1,32 @@
+id: implementation:pos-checkout
+type: implementation
+title: Counter checkout
+status: proposed
+summary: The point-of-sale app cashiers use to take payment.
+repo: bakery-orders
+paths:
+  - src/Pos/**
+review:
+  author: sam
+links:
+  - to: use_case:pay-at-counter
+    type: realizes
+    status: proposed
+  - to: implementation:loyalty-service
+    type: depends_on
+    status: proposed
+  - to: implementation:gift-card-service
+    type: depends_on
+    status: proposed
+  - to: integration:paygate
+    type: depends_on
+    status: proposed
+  - to: integration:taxcalc
+    type: depends_on
+    status: proposed
+  - to: app:store-till
+    type: part_of
+    status: proposed
+  - to: database:orders-db
+    type: uses
+    status: proposed

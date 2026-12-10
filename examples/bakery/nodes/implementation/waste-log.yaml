@@ -1,0 +1,20 @@
+id: implementation:waste-log
+type: implementation
+title: Waste log
+status: proposed
+summary: Records waste by category at the end of each day.
+repo: bakery-orders
+paths:
+  - src/Production/Waste/**
+review:
+  author: sam
+links:
+  - to: use_case:record-waste
+    type: realizes
+    status: proposed
+  - to: rule:only-unsold-counts-as-overbake
+    type: enforces
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

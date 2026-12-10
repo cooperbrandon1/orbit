@@ -1,0 +1,13 @@
+id: app:price-book
+type: app
+title: Price book
+status: proposed
+summary: Where finance sets the wholesale price tiers and the price of each product in each tier. A classic ASP site only finance uses.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed

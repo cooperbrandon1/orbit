@@ -1,0 +1,16 @@
+id: app:wholesale-portal
+type: app
+title: Wholesale portal
+status: proposed
+summary: Where wholesale buyers set up standing orders and download invoices, in the browser or through its API.
+also_called:
+  - trade portal
+  - wholesale API
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: server:store-app-host
+    type: runs_on
+    status: proposed

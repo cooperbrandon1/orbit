@@ -1,0 +1,7 @@
+id: gap:report-mailer-recipients
+question: What does the Monday report mailer send, and who reads it?
+status: open
+about:
+  - implementation:report-mailer
+route_to: rosa
+raised_by: sam

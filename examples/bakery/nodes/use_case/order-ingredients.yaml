@@ -1,0 +1,20 @@
+id: use_case:order-ingredients
+type: use_case
+title: Order ingredients
+status: proposed
+summary: The production lead orders flour, butter and other supplies.
+goal: Never run out of an ingredient mid-bake.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:production-lead
+    type: serves
+    status: proposed
+  - to: objective:bake-what-sells
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

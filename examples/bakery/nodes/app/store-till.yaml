@@ -1,0 +1,16 @@
+id: app:store-till
+type: app
+title: Store till
+status: proposed
+summary: What counter staff use to take payment, look up a customer, give refunds and mark items sold out.
+also_called:
+  - POS
+  - counter app
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: server:store-app-host
+    type: runs_on
+    status: proposed

@@ -1,0 +1,11 @@
+id: concept:gift-card-liability
+type: concept
+title: Gift card liability
+status: confirmed
+definition: Money paid for gift cards that the bakery still owes in goods.
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya

@@ -1,0 +1,84 @@
+# CI for the Orbit framework repo itself: build, test, validate the example, publish the example map.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: node dist/src/cli.js viz examples/bakery --out site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && !github.event.repository.private
+        with:
+          path: site
+
+  release:
+    # Publishes what passed on main as a commit with the compiled code in dist/, on the `release` branch and
+    # as a version tag (v<package.json version>, once per version). Each release commit sits on top of the last
+    # one, so a clone of `release` updates with a plain `git pull`. Install from a clone, not a git URL: npm
+    # installs a git URL globally as a link into its own temp folder, which it later empties. See the README.
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # The plugin ships its own copy of the CLI, so it works without `orbit` installed.
+      - run: node scripts/plugin-cli.mjs && node plugin/cli/dist/src/cli.js validate examples/bakery
+      - name: Commit the build to the release branch and tag the version
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # A release is already compiled, so it has nothing to prepare; without the script npm doesn't ask
+          # whether to allow it.
+          npm pkg delete scripts.prepare
+          # npm marks the command executable when it installs it; committing it that way keeps a clone clean.
+          chmod +x dist/src/cli.js
+          git add -f dist/src plugin/cli package.json
+          # Parents: the previous release, so `git pull` fast-forwards, and the main commit it was built from.
+          previous=$(git rev-parse -q --verify origin/release || true)
+          commit=$(git commit-tree "$(git write-tree)" ${previous:+-p "$previous"} -p "$GITHUB_SHA" \
+            -m "Release $version, built from ${GITHUB_SHA::7}")
+          git push origin "$commit:refs/heads/release"
+          if git ls-remote --exit-code --tags origin "refs/tags/$version" >/dev/null; then
+            echo "$version is already tagged; bump the version in package.json to tag a new one."
+          else
+            git tag "$version" "$commit"
+            git push origin "$version"
+          fi
+
+  pages:
+    # The example is fictional, so its map is safe to publish. Runs once the repo is public.
+    if: github.event_name == 'push' && !github.event.repository.private
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

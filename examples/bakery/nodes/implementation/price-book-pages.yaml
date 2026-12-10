@@ -1,0 +1,39 @@
+id: implementation:price-book-pages
+type: implementation
+title: PriceBook/admin
+status: proposed
+summary: Classic ASP pages where finance edits tier thresholds and the price of each product in each tier (tiers.asp, prices.asp, preview.asp).
+also_called:
+  - price book pages
+repo: PriceBook
+paths:
+  - admin/**
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-pricebook
+    - code:PriceBook/admin/tiers.asp
+links:
+  - to: use_case:set-wholesale-prices
+    type: realizes
+    status: proposed
+    evidence: inferred
+    note: tiers.asp and prices.asp update tblTiers and tblPrices.
+  - to: app:price-book
+    type: part_of
+    status: proposed
+  - to: implementation:trade-desk-pricing
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/tradedesk/inc/inc_pricing.asp"--> in preview.asp, to show an account''s tier before saving. Sam says /tradedesk is the TradeDesk site''s own folder, so the price book runs whatever TradeDesk has deployed.'
+  - to: implementation:classic-dates
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/inc_dates.asp"--> in prices.asp. Sam says /includes is the shared Includes folder on the office server.'
+  - to: implementation:classic-db
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/conn.asp"--> in tiers.asp. Sam says /includes is the shared Includes folder on the office server.'

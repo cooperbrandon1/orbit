@@ -1,0 +1,7 @@
+id: integration:taxcalc
+type: integration
+title: TaxCalc
+status: proposed
+summary: Fictional sales tax calculation service.
+review:
+  author: sam

@@ -1,0 +1,7 @@
+id: integration:labelwise
+type: integration
+title: LabelWise
+status: proposed
+summary: Fictional cloud service that drives the stores' label printers.
+review:
+  author: sam

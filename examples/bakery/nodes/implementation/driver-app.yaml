@@ -1,0 +1,28 @@
+id: implementation:driver-app
+type: implementation
+title: Driver app
+status: proposed
+summary: Mobile app drivers use to follow routes and confirm drop-offs.
+repo: bakery-orders
+paths:
+  - src/Delivery/DriverApp/**
+calls:
+  - GET /health
+review:
+  author: sam
+links:
+  - to: use_case:confirm-delivery
+    type: realizes
+    status: proposed
+  - to: use_case:follow-delivery-route
+    type: realizes
+    status: proposed
+  - to: implementation:route-planner
+    type: depends_on
+    status: proposed
+  - to: integration:textbell
+    type: depends_on
+    status: proposed
+  - to: app:driver-app
+    type: part_of
+    status: proposed

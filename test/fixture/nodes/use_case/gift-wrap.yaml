@@ -1,0 +1,11 @@
+id: use_case:gift-wrap
+type: use_case
+title: Gift wrap an order
+status: proposed
+summary: A shopper asks for gift wrapping.
+review:
+  author: ana
+links:
+  - to: persona:shopper
+    type: serves
+    status: proposed

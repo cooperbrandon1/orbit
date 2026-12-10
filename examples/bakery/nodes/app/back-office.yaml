@@ -1,0 +1,15 @@
+id: app:back-office
+type: app
+title: Back office
+status: proposed
+summary: Where store managers and the production lead plan the bake, count stock, order ingredients, schedule staff and handle catering.
+also_called:
+  - manager tools
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed

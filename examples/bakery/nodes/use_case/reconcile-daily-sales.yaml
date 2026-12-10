@@ -1,0 +1,20 @@
+id: use_case:reconcile-daily-sales
+type: use_case
+title: Reconcile daily sales
+status: proposed
+summary: Finance matches each store's sales against payments received.
+goal: Find missing or duplicated payments within a day.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:finance-analyst
+    type: serves
+    status: proposed
+  - to: objective:close-the-books-on-time
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

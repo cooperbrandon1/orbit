@@ -1,0 +1,29 @@
+id: implementation:gift-card-service
+type: implementation
+title: Gift card service
+status: proposed
+summary: Sells, redeems and reports balances for gift cards.
+repo: bakery-orders
+paths:
+  - src/GiftCards/**
+review:
+  author: sam
+links:
+  - to: use_case:buy-gift-card
+    type: realizes
+    status: proposed
+  - to: use_case:check-gift-card-balance
+    type: realizes
+    status: proposed
+  - to: rule:gift-cards-are-liability
+    type: enforces
+    status: proposed
+  - to: integration:paygate
+    type: depends_on
+    status: proposed
+  - to: app:online-shop
+    type: part_of
+    status: proposed
+  - to: app:store-till
+    type: part_of
+    status: proposed

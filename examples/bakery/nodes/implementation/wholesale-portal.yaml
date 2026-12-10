@@ -1,0 +1,33 @@
+id: implementation:wholesale-portal
+type: implementation
+title: Wholesale portal
+status: proposed
+summary: Where wholesale buyers manage standing orders.
+repo: bakery-orders
+paths:
+  - src/Wholesale/Portal/**
+calls:
+  - call: POST /preorders
+    at: src/Wholesale/Portal/Orders/StandingOrderClient.cs#PlaceWeek
+    host: config:Orders:BaseUrl
+review:
+  author: sam
+links:
+  - to: use_case:place-standing-order
+    type: realizes
+    status: proposed
+  - to: rule:standing-changes-after-cutoff
+    type: enforces
+    status: proposed
+  - to: rule:tier-from-eight-week-volume
+    type: enforces
+    status: proposed
+  - to: implementation:bake-calendar
+    type: depends_on
+    status: proposed
+  - to: app:wholesale-portal
+    type: part_of
+    status: proposed
+  - to: database:orders-db
+    type: uses
+    status: proposed

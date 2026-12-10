@@ -1,0 +1,22 @@
+id: implementation:classic-mail
+type: implementation
+title: inc_mail.asp
+status: proposed
+summary: SendMailWithAttachment(), which sends an email with a file attached through MailPost.
+also_called:
+  - mail helper
+library: true
+repo: Includes
+paths:
+  - inc_mail.asp
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-includes
+    - code:Includes/inc_mail.asp#SendMailWithAttachment
+links:
+  - to: integration:mailpost
+    type: depends_on
+    status: proposed
+    evidence: observed
+    note: Server.CreateObject("MailPost.Sender") in SendMailWithAttachment

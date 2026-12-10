@@ -1,0 +1,26 @@
+id: implementation:invoice-generator
+type: implementation
+title: Invoice generator
+status: proposed
+summary: Builds and emails monthly wholesale invoices.
+repo: bakery-orders
+paths:
+  - src/Wholesale/Invoices/**
+review:
+  author: sam
+links:
+  - to: use_case:view-wholesale-invoice
+    type: realizes
+    status: proposed
+  - to: rule:tier-from-eight-week-volume
+    type: enforces
+    status: proposed
+  - to: integration:ledgerly
+    type: depends_on
+    status: proposed
+  - to: integration:mailpost
+    type: depends_on
+    status: proposed
+  - to: app:wholesale-portal
+    type: part_of
+    status: proposed

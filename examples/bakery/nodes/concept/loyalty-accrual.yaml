@@ -1,0 +1,11 @@
+id: concept:loyalty-accrual
+type: concept
+title: Loyalty accrual
+status: confirmed
+definition: How customers earn loyalty points.
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya

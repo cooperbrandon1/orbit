@@ -1,0 +1,26 @@
+id: use_case:book-catering-event
+type: use_case
+title: Book a catering event
+status: proposed
+summary: A quoted event is confirmed and scheduled into production.
+goal: Lock in the event and the bake that supports it.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: app:catering-portal
+    type: happens_in
+    status: proposed
+  - to: persona:catering-coordinator
+    type: serves
+    status: proposed
+  - to: use_case:quote-catering-event
+    type: refines
+    status: proposed
+  - to: objective:grow-wholesale-and-catering
+    type: advances
+    status: proposed
+  - to: app:back-office
+    type: happens_in
+    status: proposed

@@ -1,0 +1,22 @@
+id: rule:tier-from-eight-week-volume
+type: rule
+title: Price tier from eight-week volume
+status: proposed
+statement: Wholesale prices depend on the account's tier, set from its average weekly volume over the last eight weeks.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: use_case:place-standing-order
+    type: constrains
+    status: proposed
+  - to: use_case:view-wholesale-invoice
+    type: constrains
+    status: proposed
+  - to: concept:wholesale-price-tier
+    type: about
+    status: proposed
+  - to: use_case:set-wholesale-prices
+    type: constrains
+    status: proposed

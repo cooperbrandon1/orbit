@@ -1,0 +1,19 @@
+id: implementation:legacy-cutoff-check
+type: implementation
+title: Legacy cutoff check
+status: confirmed
+summary: An old helper that decides whether an order is past cutoff. Still called from reporting.
+repo: bakery-orders
+paths:
+  - src/Legacy/CutoffCheck.cs
+review:
+  author: sam
+  reviewed_by:
+    - jon
+  sources:
+    - code:bakery-orders
+links:
+  - to: rule:late-orders-move-to-next-bake
+    type: enforces
+    status: contradicted
+    note: Uses the server's clock, not the store's time zone. It was a shortcut for the first test environment, which ran in a single time zone. Do not reuse it for any new cutoff logic; use CutoffPolicy.AssignBakeDay.

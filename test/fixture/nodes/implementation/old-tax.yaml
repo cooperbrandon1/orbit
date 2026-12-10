@@ -1,0 +1,15 @@
+id: implementation:old-tax
+type: implementation
+title: Old tax helper
+status: proposed
+summary: Computes tax for reports.
+repo: shop
+paths:
+  - src/Legacy/Tax.cs
+review:
+  author: dev
+links:
+  - to: rule:tax-at-checkout
+    type: enforces
+    status: contradicted
+    note: Uses the billing address.

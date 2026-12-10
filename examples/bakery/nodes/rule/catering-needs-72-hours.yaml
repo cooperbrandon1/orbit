@@ -1,0 +1,20 @@
+id: rule:catering-needs-72-hours
+type: rule
+title: Catering needs 72 hours' notice
+status: proposed
+statement: Catering orders need 72 hours' notice unless the production lead approves a shorter lead time.
+rationale: Large orders displace a store's regular bake.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:quote-catering-event
+    type: constrains
+    status: proposed
+  - to: use_case:book-catering-event
+    type: constrains
+    status: proposed
+  - to: concept:catering-lead-time
+    type: about
+    status: proposed

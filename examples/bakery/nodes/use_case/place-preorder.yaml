@@ -1,0 +1,22 @@
+id: use_case:place-preorder
+type: use_case
+title: Place a preorder
+status: confirmed
+summary: A customer orders items for pickup at a chosen store on a chosen day.
+goal: Order baked goods for pickup on a specific day and get a confirmed ready time.
+review:
+  author: dana
+  reviewed_by:
+    - jon
+  sources:
+    - doc:wiki/product/personas
+links:
+  - to: persona:online-customer
+    type: serves
+    status: confirmed
+  - to: objective:grow-repeat-online-orders
+    type: advances
+    status: proposed
+  - to: app:online-shop
+    type: happens_in
+    status: proposed

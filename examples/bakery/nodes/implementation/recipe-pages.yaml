@@ -1,0 +1,29 @@
+id: implementation:recipe-pages
+type: implementation
+title: RecipeBook.Web
+status: proposed
+summary: VB.NET Web Forms project that lists recipes, scales one to a number of loaves and shows the allergens in it (Recipes.aspx, Scale.aspx).
+also_called:
+  - recipe pages
+repo: RecipeBook
+paths:
+  - RecipeBook.Web/**
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-recipebook
+    - code:RecipeBook/RecipeBook.Web/Scale.aspx.vb#btnScale_Click
+links:
+  - to: use_case:plan-daily-bake
+    type: realizes
+    status: proposed
+    evidence: inferred
+    note: Scale.aspx.vb calls RecipeScaler.ScaleTo with the next bake day's order count.
+  - to: app:recipe-book
+    type: part_of
+    status: proposed
+  - to: implementation:bakery-common
+    type: depends_on
+    status: proposed
+    evidence: observed
+    note: '<Reference Include="Bakery.Common"><HintPath>..\lib\Bakery.Common.dll</HintPath> in RecipeBook.Web.vbproj'

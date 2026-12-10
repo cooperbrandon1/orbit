@@ -1,0 +1,1079 @@
+<style>
+/* Orbit list view: the map's knowledge as pages to read. A left index, one readable column per node.
+   Drawn inside the map file; every rule is scoped to #listview so it never touches the map. */
+#listview {
+  /* Folio, day: cream paper, navy ink, rust links, mustard in the stripe. Same values as the map's light theme. */
+  --bg: #f4ecdd;
+  --surface: #fbf6ec;
+  --ink: #1e3340;
+  --ink-dim: #56605f;
+  --ink-faint: #5e6560;
+  --rule: #d8ccb7;
+  --rule-strong: #8a7f70;
+  --accent: #1e3340;
+  --accent-ink: #f4ecdd;
+  /* Folio sets links in rust; here red already means "known false", so links stay navy with a rust underline. */
+  --link: #1e3340;
+  --link-line: #aa3329;
+  --hover: rgba(30, 51, 64, 0.06);
+  --field: #fbf6ec;
+  --objective: #a77b1e;
+  --persona: #2c4f86;
+  --use-case: #1e3340;
+  --concept: #7a4474;
+  --app: #4e6672;
+  --code: #a0582a;
+  --third-party: #7d6b5d;
+  --server: #6b6f3a;
+  --database: #5a5486;
+  --false: #8c1d18;
+  --false-bg: rgba(140, 29, 24, 0.07);
+  --recheck: #8a6a12;
+  --stripe: linear-gradient(to bottom, #e2b04a 0 2px, #aa3329 2px 4px, #1e3340 4px 6px);
+  --label: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --nav-w: 372px; /* the map's corner is 340px wide, 16px in from the edge */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #listview {
+    --bg: #0e1524; --surface: #131c2e; --ink: #f1e9dc; --ink-dim: #bdbfc6; --ink-faint: #9aa0ae;
+    --rule: rgba(241, 233, 220, 0.14); --rule-strong: rgba(241, 233, 220, 0.3);
+    --accent: #8db0e6; --accent-ink: #0e1524; --link: #a9c3ec; --hover: rgba(241, 233, 220, 0.06); --field: rgba(241, 233, 220, 0.05);
+    --objective: #d8bd73; --persona: #8db0e6; --use-case: #f1e9dc; --concept: #cc9cc6; --app: #7cc2c0; --code: #d39a6a; --third-party: #a3b896; --server: #c4c78f; --database: #a9a3d6;
+    --false: #ec6b78; --false-bg: rgba(236, 107, 120, 0.08); --recheck: #d8bd73; --stripe: none; --link-line: currentColor;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] #listview {
+  --bg: #0e1524; --surface: #131c2e; --ink: #f1e9dc; --ink-dim: #bdbfc6; --ink-faint: #9aa0ae;
+  --rule: rgba(241, 233, 220, 0.14); --rule-strong: rgba(241, 233, 220, 0.3);
+  --accent: #8db0e6; --accent-ink: #0e1524; --link: #a9c3ec; --hover: rgba(241, 233, 220, 0.06); --field: rgba(241, 233, 220, 0.05);
+  --objective: #d8bd73; --persona: #8db0e6; --use-case: #f1e9dc; --concept: #cc9cc6; --app: #7cc2c0; --code: #d39a6a; --third-party: #a3b896; --server: #c4c78f; --database: #a9a3d6;
+  --false: #ec6b78; --false-bg: rgba(236, 107, 120, 0.08); --recheck: #d8bd73; --stripe: none; --link-line: currentColor;
+  color-scheme: dark;
+}
+
+#listview { position: fixed; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; }
+#listview[hidden] { display: none; }
+#listview * { box-sizing: border-box; }
+#listview { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--body); }
+#listview a { color: var(--link); text-decoration-color: var(--link-line, currentColor); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+#listview a:hover { text-decoration-thickness: 2px; }
+#listview :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+#listview code, #listview .mono { font-family: var(--mono); font-size: 0.86em; }
+
+#listview .shell { display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
+
+/* ---- index column */
+#listview .nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; height: 100vh; overflow-y: auto;
+  border-right: 1px solid var(--rule); background: var(--surface);
+  padding-block: calc(env(safe-area-inset-top, 0px) + 16px) 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+/* The top of the index matches the map's corner exactly: brand block, search, view switch. Changing view
+   only changes what is beside it. */
+#listview .l-brand { display: flex; flex-direction: column; text-decoration: none; }
+#listview .l-bname { background: var(--accent); color: var(--accent-ink); font: 600 19px/1.1 var(--label); text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 10px; border-bottom: 1px solid transparent; }
+#listview .l-brand::after { content: ""; height: 6px; background: var(--stripe); }
+#listview .l-bsub { display: flex; justify-content: space-between; align-items: center; background: var(--accent); color: #e2b04a; font: 600 11px/1.4 var(--label); text-transform: uppercase; letter-spacing: 0.22em; padding: 3px 10px; }
+#listview .l-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+#listview .l-seg [data-theme-proxy] { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 24px; padding: 0 9px; }
+#listview .l-seg svg { display: block; }
+#listview .l-seg svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#listview [data-theme-proxy="dark"] svg { fill: currentColor; stroke: none; }
+#listview .l-seg { display: flex; width: fit-content; border: 1px solid var(--rule-strong); }
+#listview .l-seg button { all: unset; white-space: nowrap; cursor: pointer; padding: 4px 12px; font: 600 11px/16px var(--label); text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-dim); }
+#listview .l-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+#listview .l-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #listview .l-bname, :root:not([data-theme="light"]) #listview .l-bsub { background: transparent; color: var(--ink); } :root:not([data-theme="light"]) #listview .l-bname { padding-inline: 0; } :root:not([data-theme="light"]) #listview .l-bsub { color: var(--ink-dim); padding-inline: 0; } }
+:root[data-theme="dark"] #listview .l-bname, :root[data-theme="dark"] #listview .l-bsub { background: transparent; color: var(--ink); padding-inline: 0; }
+:root[data-theme="dark"] #listview .l-bsub { color: var(--ink-dim); }
+#listview:not([hidden]) main { animation: l-in 140ms ease-out; }
+@keyframes l-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #listview:not([hidden]) main { animation: none; } }
+#listview .l-search { position: relative; }
+/* Same box, icon and edge as the map's search. */
+#listview .l-search input {
+  display: block; width: 100%; box-sizing: border-box; font: 400 15px var(--body); color: var(--ink); background: var(--field);
+  border: 1px solid var(--rule-strong); border-radius: 2px; padding: 9px 12px 9px 34px;
+}
+#listview .l-search svg { position: absolute; z-index: 1; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; stroke: var(--ink-faint); fill: none; stroke-width: 1.6; pointer-events: none; }
+#listview .l-logo { height: 10px; width: auto; display: block; fill: currentColor; }
+#listview .l-search input::placeholder { color: var(--ink-faint); }
+#listview .navlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+#listview .navlist a {
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px;
+  color: var(--ink); text-decoration: none; font-size: 15px;
+}
+#listview .navlist a:hover { background: var(--hover); }
+#listview .navlist a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+#listview .navlist a[aria-current="page"] .count { color: inherit; opacity: 0.8; }
+#listview .navlist .count { margin-left: auto; font: 400 12px/1 var(--mono); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+#listview .navhead { font: 600 11px/1 var(--label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); padding: 0 8px 6px; }
+#listview .navgroup { display: flex; flex-direction: column; }
+#listview .nav-foot { margin-top: auto; font-size: 12px; color: var(--ink-faint); padding: 0 8px; }
+
+/* ---- type marks: the map's shapes, small */
+#listview .mark { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; background: var(--c, var(--ink)); }
+#listview .mark.t-rule { border-radius: 1px; transform: rotate(45deg) scale(0.9); }
+#listview .mark.t-concept { background: transparent; border: 1.5px solid var(--c); }
+#listview .mark.t-implementation, #listview .mark.t-integration, #listview .mark.t-server, #listview .mark.t-database { border-radius: 1px; }
+#listview .t-objective { --c: var(--objective); }
+#listview .t-persona { --c: var(--persona); }
+#listview .t-use_case { --c: var(--use-case); }
+#listview .t-rule, #listview .t-concept { --c: var(--concept); }
+#listview .t-app { --c: var(--app); }
+#listview .t-implementation { --c: var(--code); }
+#listview .t-integration { --c: var(--third-party); }
+#listview .t-server { --c: var(--server); }
+#listview .t-database { --c: var(--database); }
+
+/* ---- page column */
+#listview main { min-width: 0; padding-block: 36px 96px; padding-left: max(40px, env(safe-area-inset-left, 0px)); padding-right: max(40px, env(safe-area-inset-right, 0px)); }
+#listview .page { max-width: 760px; display: flex; flex-direction: column; gap: 28px; }
+#listview .l-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 13px/1.2 var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
+#listview h1 { font: 600 34px/1.12 var(--label); letter-spacing: -0.005em; margin: 6px 0 0; text-wrap: balance; }
+#listview h2 {
+  font: 600 13px/1.2 var(--label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim);
+  margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--rule);
+  display: flex; align-items: baseline; gap: 8px;
+}
+#listview h2 .count { font: 400 12px/1 var(--mono); letter-spacing: 0; color: var(--ink-faint); }
+#listview section { display: flex; flex-direction: column; }
+#listview .head { display: flex; flex-direction: column; gap: 10px; }
+#listview .lead { font-size: 19px; line-height: 1.5; margin: 0; max-width: 64ch; }
+#listview .lead.l-statement { border-left: 3px solid var(--concept); padding-left: 14px; }
+#listview .sub { color: var(--ink-dim); margin: 0; max-width: 64ch; }
+
+/* trust words: the word carries the meaning; the style only helps scanning */
+#listview .trust {
+  display: inline-flex; align-items: center; white-space: nowrap; font: 600 12px/1 var(--label); letter-spacing: 0.04em;
+  padding: 4px 7px 3px; border-radius: 4px; border: 1px solid var(--ink); color: var(--ink);
+}
+/* Reviewed is the settled, common case: said quietly, so the words that ask something of the reader stand out. */
+#listview .trust-reviewed { border-color: transparent; color: var(--ink-dim); }
+#listview .trust-single-source { border-color: var(--ink); }
+#listview .trust-unreviewed { border-style: dashed; border-color: var(--ink-faint); color: var(--ink-dim); }
+#listview .trust-needs-recheck { border-color: var(--recheck); color: var(--recheck); }
+#listview .trust-known-false { border-color: var(--false); color: var(--false); border-style: double; border-width: 3px; }
+#listview .trustline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; color: var(--ink-dim); font-size: 15px; }
+#listview .trustline .trust { transform: translateY(-1px); }
+
+#listview .l-false {
+  border: 1px solid var(--false); background: var(--false-bg); border-radius: 6px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+#listview .false-label { font: 600 12px/1 var(--label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--false); }
+#listview .l-false p { margin: 0; }
+#listview .l-false .l-why { color: var(--ink-dim); font-size: 15px; }
+
+#listview dl.fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0; }
+#listview dl.fields dt { font: 500 13px/1.6 var(--label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-faint); }
+#listview dl.fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+#listview dl.fields ul { margin: 0; padding-left: 18px; }
+
+#listview ul.items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#listview .item { padding: 9px 0; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; }
+#listview .item:last-child { border-bottom: 0; }
+#listview .item-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
+#listview .item-title .mark { transform: translateY(-1px); }
+#listview .item-title .mark.t-rule { transform: translateY(-1px) rotate(45deg) scale(0.9); }
+#listview .item-title a { font-weight: 500; }
+#listview .kind { font: 500 12px/1 var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
+#listview .item .gist { grid-column: 1 / -1; margin: 0; color: var(--ink-dim); font-size: 15px; max-width: 70ch; }
+#listview .item .qual { grid-column: 1 / -1; font-size: 13px; color: var(--ink-faint); font-style: italic; }
+#listview .item .trust { justify-self: end; }
+
+#listview .src-meta { color: var(--ink-faint); font-size: 14px; }
+#listview .whys { display: flex; flex-direction: column; gap: 8px; }
+#listview .whyline { margin: 0; max-width: 70ch; }
+#listview .whyline .trust { margin-left: 4px; transform: translateY(-1px); }
+#listview .l-paths { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#listview .l-paths li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 15px; }
+#listview .l-paths .l-sep { color: var(--ink-faint); }
+#listview .l-paths a { display: inline-flex; align-items: baseline; gap: 6px; }
+#listview .empty { color: var(--ink-faint); font-style: italic; margin: 0; }
+
+#listview .qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+#listview .q { padding: 10px 0; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; }
+#listview .q:last-child { border-bottom: 0; }
+#listview .q-text { margin: 0; max-width: 70ch; }
+#listview .q-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-faint); }
+#listview .q-meta a { display: inline-flex; align-items: baseline; gap: 6px; }
+#listview .ask { color: var(--ink-dim); }
+
+#listview .prov { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+#listview .prov dl.fields dt { font-size: 12px; }
+#listview .prov dl.fields dd { font-size: 15px; }
+#listview .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+#listview .actions .q-label { font: 600 13px/1 var(--label); letter-spacing: 0.04em; color: var(--ink-dim); }
+#listview .btn {
+  display: inline-flex; align-items: center; gap: 6px; font: 500 14px/1 var(--body); text-decoration: none;
+  border: 1px solid var(--rule-strong); border-radius: 5px; padding: 8px 12px; color: var(--ink); background: var(--field);
+}
+#listview .btn:hover { background: var(--hover); }
+#listview .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#listview .l-hint { font-size: 13px; color: var(--ink-faint); flex-basis: 100%; margin: 0; }
+
+/* overview */
+#listview .outline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+#listview .outline > li { display: flex; flex-direction: column; gap: 6px; }
+#listview .outline .obj { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 600 19px/1.25 var(--label); }
+#listview .outline .obj a { display: inline-flex; align-items: baseline; gap: 8px; }
+#listview .outline .l-measure { margin: 0; font-size: 14px; color: var(--ink-faint); }
+#listview .outline ul { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 1px solid var(--rule-strong); display: flex; flex-direction: column; gap: 4px; }
+#listview .outline ul li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15px; }
+#listview .outline .for { color: var(--ink-faint); font-size: 14px; }
+#listview .cov { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; margin: 0; }
+#listview .cov dt { font-size: 15px; }
+#listview .cov dd { margin: 0; font: 400 13px/1 var(--mono); color: var(--ink-dim); font-variant-numeric: tabular-nums; text-align: right; }
+#listview .cov .bar { grid-column: 1 / -1; height: 3px; background: var(--rule); border-radius: 2px; margin-top: -6px; }
+#listview .cov .bar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+#listview .tally { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--ink-dim); }
+#listview .tally li { display: flex; align-items: baseline; gap: 6px; }
+#listview .tally b { font: 500 15px/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+#listview .jump { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+#listview .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-dim); }
+#listview .filter select { font: 400 14px/1.2 var(--body); color: var(--ink); background: var(--field); border: 1px solid var(--rule-strong); border-radius: 5px; padding: 5px 8px; }
+#listview .notice { font-size: 14px; color: var(--ink-dim); background: var(--surface); border: 1px dashed var(--rule-strong); border-radius: 6px; padding: 10px 12px; margin: 0; }
+
+/* calls: confirm, override, reject */
+#listview .demo-tag { font: 600 11px/1.3 var(--label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--recheck); }
+#listview .calls { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--surface); }
+#listview .calls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+#listview .calls .q-label { font: 600 14px/1 var(--label); letter-spacing: 0.03em; color: var(--ink); margin-right: 4px; }
+#listview button.btn { cursor: pointer; }
+#listview button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+#listview button.btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#listview .btn.danger { color: var(--false); border-color: var(--false); }
+#listview .calls-why { margin: 0; font-size: 13px; color: var(--ink-faint); }
+#listview .callform { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+#listview .callform p { margin: 0; font-size: 14px; color: var(--ink-dim); max-width: 70ch; }
+#listview .callform label { display: flex; flex-direction: column; gap: 4px; font: 600 13px/1.2 var(--label); letter-spacing: 0.03em; color: var(--ink-dim); }
+#listview .callform input, #listview .callform textarea { font: 400 15px/1.45 var(--body); color: var(--ink); background: var(--field); border: 1px solid var(--rule-strong); border-radius: 5px; padding: 8px 10px; width: 100%; max-width: 70ch; }
+#listview .callform textarea { resize: vertical; min-height: 64px; }
+#listview .form-actions { display: flex; gap: 8px; }
+#listview .linkcalls { display: inline-flex; gap: 6px; grid-column: 1 / -1; }
+#listview .linkbtn { font: 500 12px/1 var(--body); color: var(--ink-dim); background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 4px 7px; cursor: pointer; }
+#listview .linkbtn:hover { background: var(--hover); color: var(--ink); }
+#listview .linkbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+#listview .item .callform { grid-column: 1 / -1; }
+#listview .stamp { font-size: 13px; color: var(--ink-faint); }
+#listview .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; max-width: min(640px, calc(100vw - 32px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.18); }
+#listview .toast[hidden] { display: none; }
+#listview .toast a, #listview .toast button { color: var(--bg); font: 600 14px/1 var(--body); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+#listview .commit { margin: 6px 0 0; padding: 10px 12px; background: var(--field); border: 1px solid var(--rule); border-radius: 5px; font: 400 13px/1.5 var(--mono); white-space: pre-wrap; color: var(--ink-dim); }
+#listview .form-error { color: var(--false) !important; font-weight: 500; }
+#listview .calllog { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+
+/* the introduction on Home */
+#listview .intro { display: flex; flex-direction: column; gap: 32px; padding-bottom: 8px; }
+#listview .intro h2 { margin-bottom: 10px; }
+#listview .intro p { margin: 0 0 10px; max-width: 66ch; }
+#listview .chain { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+#listview .chain li { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr); align-items: baseline; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+#listview .chain li:last-child { border-bottom: 0; }
+#listview .chain .layer { font: 600 18px/1.2 var(--label); letter-spacing: 0.01em; color: var(--ink); }
+#listview .chain .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#listview .chain .kinds { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+#listview .chain a { font: 400 14px/1.4 var(--body); display: inline-flex; align-items: baseline; gap: 6px; }
+#listview .chain .qq { color: var(--ink); font-size: 16px; }
+#listview .chain .n { font: 400 13px/1 var(--mono); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+#listview .thesis { margin: 0 0 12px !important; padding: 4px 0 4px 16px; border-left: 3px solid var(--link-line, var(--rule-strong)); font: 500 20px/1.45 var(--body); color: var(--ink); max-width: 60ch; text-wrap: pretty; }
+#listview .example .ex-code { font: 500 15px var(--mono); color: var(--code); }
+#listview .example .ex-node { font-weight: 600; color: var(--ink); }
+#listview .example { margin: 0; padding: 12px 14px; border-left: 3px solid var(--rule-strong); background: var(--surface); font-size: 16px; max-width: 70ch; }
+#listview .trustkey { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: baseline; margin: 0; max-width: 70ch; }
+#listview .trustkey dt { margin: 0; }
+#listview .trustkey dd { margin: 0; font-size: 15px; color: var(--ink-dim); }
+#listview .trustkey .n { font: 400 13px/1 var(--mono); color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
+#listview .intro-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+@media (max-width: 600px) {
+  #listview .chain li { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* objectives on the overview: small cards that open to the work under them */
+#listview .objs { display: flex; flex-direction: column; gap: 8px; }
+#listview .objcard { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); transition: border-color 120ms; }
+#listview .objcard:hover, #listview .objcard[open] { border-color: var(--rule-strong); }
+#listview .objcard summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 12px 16px; border-radius: 10px; }
+#listview .objcard summary::-webkit-details-marker { display: none; }
+#listview .objcard summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#listview .chev { width: 8px; height: 8px; border-right: 2px solid var(--ink-dim); border-bottom: 2px solid var(--ink-dim); transform: rotate(-45deg); transition: transform 160ms ease; justify-self: center; }
+#listview .objcard[open] .chev { transform: rotate(45deg); }
+#listview .obj-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#listview .obj-title { display: inline-flex; align-items: baseline; gap: 8px; font: 600 18px/1.25 var(--label); color: var(--ink); }
+#listview .objcard .l-measure { margin: 0; font-size: 14px; color: var(--ink-faint); }
+#listview .obj-n { font: 400 13px/1 var(--mono); color: var(--ink-faint); white-space: nowrap; }
+#listview .obj-body { padding: 0 16px 14px 48px; display: flex; flex-direction: column; gap: 10px; animation: obj-open 160ms ease-out; }
+#listview .obj-body ul { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--rule-strong); display: flex; flex-direction: column; gap: 4px; }
+#listview .obj-body li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15px; }
+#listview .obj-body .for { color: var(--ink-faint); font-size: 14px; }
+#listview .obj-open { font-size: 14px; width: fit-content; }
+@keyframes obj-open { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #listview .chev, #listview .obj-body { transition: none; animation: none; } }
+@media (max-width: 600px) {
+  #listview .objcard summary { grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; }
+  #listview .objcard .chev { margin-top: 8px; }
+  #listview .objcard .trust { margin-top: 2px; }
+  #listview .obj-n { grid-column: 2; }
+  #listview .obj-body { padding-left: 16px; }
+}
+
+@media (max-width: 820px) {
+  #listview .shell { grid-template-columns: minmax(0, 1fr); }
+  #listview .nav {
+    position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); gap: 12px;
+    padding-block: 14px 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #listview .navgroup { overflow-x: auto; }
+  #listview .navlist { flex-direction: row; gap: 4px; }
+  #listview .navlist a { white-space: nowrap; border: 1px solid var(--rule); }
+  #listview .navhead, #listview .nav-foot { display: none; }
+  #listview main { padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #listview h1 { font-size: 28px; }
+  #listview .lead { font-size: 17px; }
+  #listview dl.fields { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  #listview dl.fields dd { margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { #listview * { scroll-behavior: auto !important; } }
+</style>
+
+
+<div id="listview" hidden>
+<div class="shell">
+  <nav class="nav" aria-label="Index">
+    <a class="l-brand" href="#list/home"><span class="l-bname" id="list-name"></span><span class="l-bsub"><span>Knowledge map</span><svg class="l-logo" viewBox="0 -710.0 2705.0 720.0" role="img" aria-label="Orbit"><path d="M681.7 -511.6A360.0 360.0 0 1 1 521.6 -671.7A122.4 122.4 0 0 0 446.4 -563.6A230.4 230.4 0 1 0 573.6 -436.4A122.4 122.4 0 0 0 681.7 -511.6ZM1123.0 -10.0 1022.0 -286.0Q1020.0 -290.0 1017.0 -290.0H954.0Q949.0 -290.0 949.0 -285.0V-12.0Q949.0 -7.0 945.5 -3.5Q942.0 0.0 937.0 0.0H820.0Q815.0 0.0 811.5 -3.5Q808.0 -7.0 808.0 -12.0V-688.0Q808.0 -693.0 811.5 -696.5Q815.0 -700.0 820.0 -700.0H1064.0Q1123.0 -700.0 1169.0 -673.5Q1215.0 -647.0 1240.0 -599.0Q1265.0 -551.0 1265.0 -489.0Q1265.0 -425.0 1237.0 -378.0Q1209.0 -331.0 1158.0 -308.0Q1153.0 -306.0 1155.0 -301.0L1269.0 -14.0Q1270.0 -12.0 1270.0 -9.0Q1270.0 0.0 1259.0 0.0H1137.0Q1126.0 0.0 1123.0 -10.0ZM949.0 -574.0V-403.0Q949.0 -398.0 954.0 -398.0H1041.0Q1078.0 -398.0 1101.0 -422.5Q1124.0 -447.0 1124.0 -488.0Q1124.0 -530.0 1101.0 -554.5Q1078.0 -579.0 1041.0 -579.0H954.0Q949.0 -579.0 949.0 -574.0ZM1617.0 0.0H1393.0Q1388.0 0.0 1384.5 -3.5Q1381.0 -7.0 1381.0 -12.0V-688.0Q1381.0 -693.0 1384.5 -696.5Q1388.0 -700.0 1393.0 -700.0H1602.0Q1709.0 -700.0 1768.0 -652.5Q1827.0 -605.0 1827.0 -508.0Q1827.0 -409.0 1750.0 -365.0Q1745.0 -362.0 1749.0 -359.0Q1837.0 -309.0 1837.0 -194.0Q1837.0 -99.0 1775.5 -49.5Q1714.0 0.0 1617.0 0.0ZM1522.0 -574.0V-417.0Q1522.0 -412.0 1527.0 -412.0H1603.0Q1643.0 -412.0 1666.0 -434.0Q1689.0 -456.0 1689.0 -495.0Q1689.0 -535.0 1666.5 -557.0Q1644.0 -579.0 1603.0 -579.0H1527.0Q1522.0 -579.0 1522.0 -574.0ZM1696.0 -212.0Q1696.0 -255.0 1673.5 -279.5Q1651.0 -304.0 1611.0 -304.0H1527.0Q1522.0 -304.0 1522.0 -299.0V-127.0Q1522.0 -122.0 1527.0 -122.0H1611.0Q1651.0 -122.0 1673.5 -145.5Q1696.0 -169.0 1696.0 -212.0ZM1956.0 -12.0V-688.0Q1956.0 -693.0 1959.5 -696.5Q1963.0 -700.0 1968.0 -700.0H2085.0Q2090.0 -700.0 2093.5 -696.5Q2097.0 -693.0 2097.0 -688.0V-12.0Q2097.0 -7.0 2093.5 -3.5Q2090.0 0.0 2085.0 0.0H1968.0Q1963.0 0.0 1959.5 -3.5Q1956.0 -7.0 1956.0 -12.0ZM2679.0 -688.0V-590.0Q2679.0 -585.0 2675.5 -581.5Q2672.0 -578.0 2667.0 -578.0H2515.0Q2510.0 -578.0 2510.0 -573.0V-12.0Q2510.0 -7.0 2506.5 -3.5Q2503.0 0.0 2498.0 0.0H2381.0Q2376.0 0.0 2372.5 -3.5Q2369.0 -7.0 2369.0 -12.0V-573.0Q2369.0 -578.0 2364.0 -578.0H2217.0Q2212.0 -578.0 2208.5 -581.5Q2205.0 -585.0 2205.0 -590.0V-688.0Q2205.0 -693.0 2208.5 -696.5Q2212.0 -700.0 2217.0 -700.0H2667.0Q2672.0 -700.0 2675.5 -696.5Q2679.0 -693.0 2679.0 -688.0ZM493.1 -558.7a75.6 75.6 0 1 0 151.2 0a75.6 75.6 0 1 0 -151.2 0Z"></path></svg></span></a>
+    <div class="l-search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg>
+      <input id="list-q" type="search" placeholder="Find an objective, persona, rule or code" autocomplete="off" aria-label="Search">
+    </div>
+    <div class="l-controls">
+      <div class="l-seg" role="group" aria-label="View">
+        <button type="button" aria-pressed="true" data-goto="home">Home</button>
+        <button type="button" data-goto="system" aria-pressed="false">System</button>
+        <button type="button" data-goto="trace" aria-pressed="false">Path</button>
+      </div>
+      <div class="l-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-proxy="light" aria-pressed="false" aria-label="Light" title="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></svg></button>
+        <button type="button" data-theme-proxy="dark" aria-pressed="false" aria-label="Dark" title="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.6 5.6 0 0 1 5.8 2.5 5.6 5.6 0 1 0 13.5 10.2Z"/></svg></button>
+      </div>
+    </div>
+    <div class="navgroup"><ul class="navlist" id="list-nav-main"></ul></div>
+    <div class="navgroup"><div class="navhead">Browse</div><ul class="navlist" id="list-nav-types"></ul></div>
+    <div class="nav-foot" id="list-nav-foot"></div>
+  </nav>
+  <main id="list-main" tabindex="-1"></main>
+</div>
+<div class="toast" id="list-toast" role="status" hidden></div>
+</div>
+<script id="orbit-list-data" type="application/json">__ORBIT_LIST_DATA__</script>
+
+<script>
+(() => {
+"use strict";
+const D = JSON.parse(document.getElementById("orbit-list-data").textContent);
+
+const byId = new Map(D.pages.map((p) => [p.id, p]));
+const typeDef = new Map(D.types.map((t) => [t.id, t]));
+const slug = (id) => id.replace(":", "--").replace(/_/g, "-");
+const bySlug = new Map(D.pages.map((p) => [slug(p.id), p.id]));
+const typeSlug = (t) => t.plural.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const typeBySlug = new Map(D.types.map((t) => [typeSlug(t), t]));
+const TYPE_ORDER = ["objective", "persona", "use_case", "app", "implementation", "integration", "server", "database", "rule", "concept"];
+const TRUST_ORDER = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const label = (type) => typeDef.get(type)?.label ?? type;
+const mark = (type) => `<span class="mark t-${esc(type)}" aria-hidden="true"></span>`;
+const trust = (t) => `<span class="trust trust-${esc(t)}">${esc(D.trustWords[t])}</span>`;
+const nodeLink = (r) => `<a href="#list/${slug(r.id)}">${esc(r.title)}</a>`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function item(r, extra = "") {
+  return `<li class="item">
+    <span class="item-title">${mark(r.type)}${nodeLink(r)}<span class="kind">${esc(label(r.type))}</span></span>
+    ${trust(r.trust)}
+    ${r.gist ? `<p class="gist">${esc(r.gist)}</p>` : ""}
+    ${extra}
+  </li>`;
+}
+
+function trustExplain(p) {
+  const r = p.review || {};
+  const who = (xs) => xs.map(esc).join(", ");
+  switch (p.trust) {
+    case "reviewed": return `Confirmed by ${who(r.reviewed_by || [])}${r.author ? `, from ${esc(r.author)}` : ""}.`;
+    case "single-source": return r.stamp
+      ? `${esc(r.stamp.by)}'s call on ${esc(r.stamp.on)}, on their word alone. ${esc(r.bypass || "")}`
+      : `Confirmed on ${esc(r.author || "one person")}'s word alone. ${esc(r.bypass || "")}`;
+    case "unreviewed": return `Recorded${r.author ? ` from ${esc(r.author)}` : ""}. Nobody else has checked it yet.`;
+    case "needs-recheck": return "Was confirmed, but something it depends on changed. It may no longer be true.";
+    case "known-false": return r.stamp ? `${esc(r.stamp.by)} said on ${esc(r.stamp.on)} that this is wrong. Don't repeat it.` : "Recorded as wrong. Don't repeat it.";
+  }
+  return "";
+}
+
+// ---------------------------------------------------------------- views
+
+function viewNode(p) {
+  const r = p.review || {};
+  const leadClass = p.leadKind === "statement" ? "lead l-statement" : "lead";
+  const out = [];
+  out.push(`<header class="head">
+    <div class="l-eyebrow">${mark(p.type)}<a href="#list/${typeSlug(typeDef.get(p.type))}">${esc(label(p.type))}</a></div>
+    <h1>${esc(p.title)}</h1>
+    <div class="trustline">${trust(p.trust)}<span>${trustExplain(p)}</span>${p.inSystem ? `<a href="#system-${slug(p.id)}">See in System</a>` : ""}<a href="#${slug(p.id)}">See its path</a></div>
+  </header>`);
+  out.push(callBar(p));
+
+  for (const f of p.falseLinks) {
+    out.push(`<div class="l-false" role="note"><span class="false-label">Known false</span>
+      <p>${esc(f.sentence)}.</p>${f.note ? `<p class="l-why">${esc(f.note)}</p>` : ""}</div>`);
+  }
+
+  out.push(`<p class="${leadClass}">${esc(p.lead)}</p>`);
+  if (p.summary) out.push(`<p class="sub">${esc(p.summary)}</p>`);
+
+  const rows = p.fields.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`);
+  if (p.caveats.length) rows.push(`<dt>Caveats</dt><dd><ul>${p.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></dd>`);
+  if (p.paths.length) rows.push(`<dt>Paths</dt><dd>${p.paths.map((x) => `<code>${esc(x)}</code>`).join("<br>")}</dd>`);
+  if (rows.length) out.push(`<dl class="fields">${rows.join("")}</dl>`);
+
+  for (const s of p.sections) {
+    out.push(`<section><h2>${esc(s.heading)}<span class="count">${s.items.length}</span></h2><ul class="items">${s.items
+      .map((it) => {
+        const q = [];
+        if (it.linkStatus === "proposed" && it.trust !== "unreviewed") q.push("This link is unreviewed.");
+        if (it.linkStatus === "stale") q.push("This link needs a re-check.");
+        if (it.evidence === "inferred") q.push("Inferred, not stated by anyone.");
+        if (it.note) q.push(esc(it.note));
+        if (it.linkStamp) q.push(`<span class="stamp">${it.linkStatus === "confirmed" ? "Confirmed" : "Marked"} by ${esc(it.linkStamp.by)} on ${esc(it.linkStamp.on)}.</span>`);
+        return item(it, (q.length ? `<span class="qual">${q.join(" ")}</span>` : "") + linkCalls(it));
+      })
+      .join("")}</ul></section>`);
+  }
+  for (const s of p.derived) {
+    out.push(`<section><h2>${esc(s.heading)}<span class="count">${s.items.length}</span></h2><ul class="items">${s.items.map((it) => item(it, it.note ? `<span class="qual">${esc(it.note)}</span>` : "")).join("")}</ul></section>`);
+  }
+
+  if (p.whys) {
+    const body = p.whys.length
+      ? p.whys.map((w) => `<p class="whyline">${w.parts.map((x) => (typeof x === "string" ? esc(x) : byId.has(x.id) ? `<a href="#list/${slug(x.id)}">${esc(byId.get(x.id).title)}</a>` : esc(x.id))).join("")} ${trust(w.trust)}</p>`).join("")
+        + `<p class="sub" style="font-size:14px">${p.morePaths ? `${plural(p.morePaths, "more path", "more paths")} up. ` : ""}Each sentence carries the weakest trust word on its path.</p>`
+      : `<p class="empty">Nothing above this. No path reaches a persona or objective${p.falseLinks.length ? " (known-false links are not followed)" : ""}.</p>`;
+    out.push(`<section><h2>Why it exists</h2><div class="whys">${body}</div></section>`);
+  }
+
+  if (p.questions.length) {
+    out.push(`<section><h2>Open questions<span class="count">${p.questions.length}</span></h2><ul class="qlist">${p.questions
+      .map((q) => `<li class="q"><p class="q-text">${esc(q.text)}</p><div class="q-meta"><span>${esc(q.kind)}</span>${q.routeTo ? `<span class="ask">ask ${esc(q.routeTo)}</span>` : ""}</div></li>`)
+      .join("")}</ul></section>`);
+  }
+
+  const prov = [];
+  if (r.author) prov.push(`<dt>From</dt><dd>${esc(r.author)}</dd>`);
+  prov.push(`<dt>Reviewed by</dt><dd>${r.reviewed_by?.length ? esc(r.reviewed_by.join(", ")) : '<span class="empty">Nobody yet</span>'}</dd>`);
+  if (r.bypass) prov.push(`<dt>${r.stamp ? `${esc(r.stamp.by)}'s reason` : "One source because"}</dt><dd>${esc(r.bypass)}</dd>`);
+  const srcItem = (s) => {
+    const name = s.href ? `<a href="${esc(s.href)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>` : esc(s.label);
+    const meta = [s.section, s.date ? (s.kind === "document" ? `last edited ${s.date}` : s.date) : s.kind === "document" ? "undated" : ""].filter(Boolean);
+    return `${name}${meta.length ? ` <span class="src-meta">· ${esc(meta.join(" · "))}</span>` : ""}`;
+  };
+  prov.push(`<dt>Came from</dt><dd>${p.sources.length ? p.sources.map(srcItem).join("<br>") : '<span class="empty">Nothing says where this came from</span>'}</dd>`);
+  if (r.verified_at) prov.push(`<dt>Checked</dt><dd>${esc(r.verified_at)}</dd>`);
+  prov.push(`<dt>File</dt><dd><code>${esc(p.file)}</code></dd>`);
+
+  out.push(`<section class="prov" aria-label="Where this came from"><dl class="fields">${prov.join("")}</dl>
+    <p class="l-hint">${CALLS ? "Right, wrong or out of date? Use Confirm, Fix or Wrong at the top of the page, or on a single link." : "Wrong or out of date? Say so in an interview, or change the file in a pull request. This page is rebuilt from the YAML, never edited."}</p>
+  </section>`);
+
+  return `<article class="page">${out.join("")}</article>`;
+}
+
+// ---------------------------------------------------------------- about, and the overview
+
+
+
+const TRUST_MEANS = {
+  reviewed: "Someone other than the person who said it has checked it.",
+  "single-source": "One person vouches for it. Their name and reason are on the page.",
+  unreviewed: "Written down, not checked yet. Treat it as a lead.",
+  "needs-recheck": "Checked once, but something it rests on has changed.",
+  "known-false": "Recorded as wrong, with the reason. Don't build on it.",
+};
+
+/** Trust words and how many claims carry each. A known-false link is a claim too, and usually the one that matters. */
+function trustCounts() {
+  const c = Object.fromEntries(TRUST_ORDER.map((t) => [t, D.pages.filter((p) => p.trust === t).length]));
+  c["known-false"] += D.knownFalse.length;
+  return c;
+}
+
+/** About: what the map is and why it matters, for someone who has never seen it. */
+function viewAbout() {
+  const counts = trustCounts();
+  // One row per part of the name, so the column spells it: the framework's word on the left, the kinds of thing
+  // people actually write under it on the right.
+  const PLAIN = {
+    objectives: "Why the business wants any of this",
+    roles: "Who it's for",
+    use_cases: "What those people need to get done",
+    implementation: "What does the work",
+    rules_and_concepts: "What must always hold, and what the words mean",
+  };
+  const rows = D.layers.map((l) => {
+    const kinds = D.types.filter((t) => t.layer === l.id && t.count);
+    return { l, kinds };
+  });
+  const waiting = D.questions.length;
+  return `<article class="page">
+    <header class="head">
+      <div class="l-eyebrow">About</div>
+      <h1>About Orbit</h1>
+    </header>
+    <div class="intro">
+    <section>
+      <p class="thesis">Every piece of software exists to help someone get something done, for a reason the business cares about.</p>
+      <p>Most teams write down only the how. Keep the why and the for-whom beside it, and anyone can see what a change touches before they make it, explain to the people paying for it why the work is needed, and stop rediscovering what the last person knew. Orbit maps all of it, from top to bottom:</p>
+      <ol class="chain" aria-label="The five parts of the map, from why to how">${rows
+        .map(({ l, kinds }) => `<li><span class="layer">${esc(l.label)}</span>
+          <span class="what"><span class="qq">${esc(PLAIN[l.id] ?? l.question)}</span><span class="kinds">${kinds.map((t) => `<a href="#list/${typeSlug(t)}">${mark(t.id)}${esc(t.plural)}</a>`).join("")}</span></span></li>`)
+        .join("")}</ol>
+      <p style="margin-top:16px">Every page follows its links up and reads them back as a sentence, so you can see why anything exists. For example:</p>
+      <p class="example"><span class="ex-code">ScheduleApi</span> delivers <span class="ex-node">Book an appointment</span>, which serves <span class="ex-node">Patients</span> and advances <span class="ex-node">Cut missed appointments</span>. ${trust("reviewed")}</p>
+    </section>
+    <section>
+      <h2>How it works</h2>
+      <p>Everything here comes from people and is checked by people. AI can help write it down, but a claim is only trusted once someone vouches for it, and each one says who has:</p>
+      <dl class="trustkey">${TRUST_ORDER.slice().reverse().map((t) => `<dt>${trust(t)}</dt><dd>${esc(TRUST_MEANS[t])}</dd>`).join("")}</dl>
+      <p style="margin-top:14px">${CALLS
+        ? `If you know part of this business, check what's here. Anything you know counts, whether or not it touches code. Every page has <b>Confirm</b>, <b>Fix</b> and <b>Wrong</b>, and your name goes on what you decide. (In this demo nothing is saved.)`
+        : `If you know part of this business, check what's here. Anything you know counts, whether or not it touches code: say what's right or wrong in an interview, or change the file in a pull request.`}</p>
+      ${waiting ? `<div class="intro-foot"><a class="btn primary" href="#list/review">See what's waiting to be checked (${waiting})</a></div>` : ""}
+    </section>
+    </div>
+  </article>`;
+}
+
+function viewHome() {
+  const cov = [
+    ["Code that traces to a persona", D.coverage.codeToPersona],
+    ["Code that traces to an objective", D.coverage.codeToObjective],
+    ["Rules enforced by some code", D.coverage.rulesEnforced],
+    ["Use cases tied to an objective", D.coverage.useCasesWithObjective],
+    ["Reviewed or single source", D.coverage.reviewed],
+  ];
+  // Trust counts and known-false claims live on About and To confirm; the overview stays a map of the work.
+  return `<article class="page">
+    <header class="head">
+      <div class="l-eyebrow">Overview</div>
+      <h1>${esc(D.name)}</h1>
+      <p class="lead">Why this software exists, written down: who it's for, what they need to get done, the rules that apply, and which code does the work. Every claim says how sure anyone is of it.</p>
+      <p class="sub" style="font-size:15px;margin:0">New here? <a href="#list/about">Read what Orbit is and why it matters.</a></p>
+    </header>
+    <section><h2>How complete the map is</h2>
+      <dl class="cov">${cov.map(([l, r]) => `<dt>${esc(l)}</dt><dd>${r.percent}% · ${r.hit} of ${r.total}</dd><div class="bar"><span style="width:${r.percent}%"></span></div>`).join("")}</dl>
+    </section>
+    <section><h2>Objectives and the work that advances them<span class="count">${D.objectives.length}</span></h2>
+      <div class="objs">${D.objectives
+        .map((o) => {
+          const p = byId.get(o.id);
+          const measure = p.fields.find((f) => f.label === "Measure");
+          const n = o.useCases.length;
+          return `<details class="objcard">
+            <summary>
+              <span class="chev" aria-hidden="true"></span>
+              <span class="obj-main"><span class="obj-title">${mark("objective")}${esc(o.title)}</span>${measure ? `<span class="l-measure">Measured by: ${esc(measure.value)}</span>` : ""}</span>
+              ${trust(o.trust)}
+              <span class="obj-n">${n ? plural(n, "use case", "use cases") : "nothing yet"}</span>
+            </summary>
+            <div class="obj-body">
+              ${n
+                ? `<ul>${o.useCases.map((u) => `<li>${mark("use_case")}${nodeLink(u)}${u.personas.length ? `<span class="for">for ${u.personas.map((x) => `<a href="#list/${slug(x.id)}">${esc(x.title.toLowerCase())}</a>`).join(", ")}</span>` : ""}</li>`).join("")}</ul>`
+                : `<p class="empty">Nothing advances this yet.</p>`}
+              <a class="obj-open" href="#list/${slug(o.id)}">Open ${esc(o.title)} →</a>
+            </div>
+          </details>`;
+        })
+        .join("")}</div>
+    </section>
+    <p class="notice">Generated ${esc(D.generatedAt.slice(0, 10))} from the YAML in git. Each page shows where its claim came from and how sure anyone is of it.</p>
+  </article>`;
+}
+
+const KIND_ORDER = ["Doesn't match", "Known false", "Open question", "Needs re-check", "Single source", "Unreviewed", "Dark code", "From a document", "Unenforced rule", "Nothing implements", "Nothing advances", "Nobody uses", "Nothing built", "No rules", "No objective"];
+const KIND_HELP = {
+  "Nobody uses": "Apps on the map with no use case: nobody has said who uses them, or for what.",
+  "Nothing built": "Apps with no code tied to them yet.",
+  "Doesn't match": "Someone found, during real work, that the map says something else. A person decides which is right.",
+  "From a document": "Recorded from a document, oldest first. Documents go out of date; check before relying on these.",
+  "Known false": "Recorded as wrong. Is that still the case?",
+  "Open question": "Questions someone has asked and nobody has answered.",
+  "Needs re-check": "Was confirmed; something changed since.",
+  "Single source": "Confirmed on one person's word. A second person would make these Reviewed.",
+  "Unreviewed": "Rules and objectives recorded but not yet checked. Confirm or correct.",
+  "Dark code": "Code with no path to anyone it serves.",
+  "Unenforced rule": "Rules no code is recorded as enforcing.",
+  "Nothing implements": "Use cases with no code behind them.",
+  "Nothing advances": "Objectives no use case is tied to.",
+  "No rules": "Use cases with no recorded rules. Are there really none?",
+  "No objective": "Use cases with no recorded reason the business wants them.",
+};
+
+function viewReview() {
+  const groups = new Map();
+  for (const q of D.questions) groups.set(q.kind, [...(groups.get(q.kind) || []), q]);
+  const kinds = [...groups.keys()].sort((a, b) => (KIND_ORDER.indexOf(a) + 99) % 99 - (KIND_ORDER.indexOf(b) + 99) % 99);
+  const anchor = (k) => "k-" + k.toLowerCase().replace(/[^a-z]+/g, "-");
+  return `<article class="page">
+    <header class="head">
+      <div class="l-eyebrow">To confirm</div>
+      <h1>What we're least sure of</h1>
+      <p class="lead">${plural(D.questions.length, "question", "questions")} the map raises, most important first. Each one links to the page it's about; correct or confirm it there.</p>
+      <ul class="jump">${kinds.map((k) => `<li><a href="#list/review" data-jump="${anchor(k)}">${esc(k)}</a> <span class="ask">${groups.get(k).length}</span></li>`).join("")}</ul>
+    </header>
+    ${kinds
+      .map((k) => `<section id="${anchor(k)}"><h2>${esc(k)}<span class="count">${groups.get(k).length}</span></h2>
+        <p class="sub" style="margin-bottom:4px;font-size:15px">${esc(KIND_HELP[k] || "")}</p>
+        <ul class="qlist">${groups
+          .get(k)
+          .map((q) => `<li class="q"><p class="q-text">${esc(q.text)}</p><div class="q-meta">${q.about ? `<a href="#list/${slug(q.about.id)}">${mark(q.about.type)}${esc(q.about.title)}</a>${trust(q.about.trust)}` : ""}${q.routeTo ? `<span class="ask">ask ${esc(q.routeTo)}</span>` : ""}</div></li>`)
+          .join("")}</ul></section>`)
+      .join("")}
+  </article>`;
+}
+
+let trustFilter = "";
+function viewType(t) {
+  const all = D.pages.filter((p) => p.type === t.id).sort((a, b) => a.title.localeCompare(b.title));
+  const shown = trustFilter ? all.filter((p) => p.trust === trustFilter) : all;
+  const layer = D.layers.find((l) => l.id === t.layer);
+  return `<article class="page">
+    <header class="head">
+      <div class="l-eyebrow">Browse</div>
+      <h1>${esc(t.plural)}</h1>
+      ${layer ? `<p class="sub">${esc(layer.question)}</p>` : ""}
+      <div class="filter"><label for="trust-filter">Show</label>
+        <select id="trust-filter"><option value="">All ${all.length}</option>${TRUST_ORDER.map((tw) => {
+          const n = all.filter((p) => p.trust === tw).length;
+          return n ? `<option value="${tw}"${tw === trustFilter ? " selected" : ""}>${esc(D.trustWords[tw])} (${n})</option>` : "";
+        }).join("")}</select></div>
+    </header>
+    <section><ul class="items">${shown.length ? shown.map((p) => item({ id: p.id, title: p.title, type: p.type, trust: p.trust, gist: p.lead })).join("") : '<li class="item"><span class="empty">None.</span></li>'}</ul></section>
+  </article>`;
+}
+
+function viewSearch(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (p) => [p.title, p.lead, p.summary, ...p.fields.map((f) => f.value), ...p.caveats, ...p.paths, p.review?.author, ...(p.review?.reviewed_by || [])].join(" ").toLowerCase();
+  const hits = D.pages
+    .map((p) => {
+      const h = hay(p), t = p.title.toLowerCase();
+      if (!words.every((w) => h.includes(w))) return null;
+      return { p, score: words.reduce((s, w) => s + (t.includes(w) ? 3 : 1), 0) };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score || a.p.title.localeCompare(b.p.title));
+  return `<article class="page">
+    <header class="head"><div class="l-eyebrow">Search</div><h1>“${esc(q)}”</h1><p class="sub">${plural(hits.length, "match", "matches")}</p></header>
+    <section><ul class="items">${hits.map(({ p }) => item({ id: p.id, title: p.title, type: p.type, trust: p.trust, gist: p.lead })).join("") || '<li class="item"><span class="empty">Nothing matches. Try fewer words.</span></li>'}</ul></section>
+  </article>`;
+}
+
+// ---------------------------------------------------------------- calls (confirm, override, reject)
+// With --demo-calls these change the pages in the browser only. The real page sends the same call to a service
+// that commits it in the signed-in person's name; the rules here mirror src/stamp.ts.
+
+const CALLS = D.calls;
+// The real page knows who is signed in. The demo acts as "you", who wrote nothing on the map.
+const me = CALLS ? "you" : null;
+let openForm = null; // { key, kind }
+const callLog = [];
+let undoSnap = null;
+// The reader's own day, as the service would stamp it in their time zone.
+const today = () => new Date().toLocaleDateString("en-CA");
+/** "realize" -> "realizes", "depend on" -> "depends on". Same as thirdPerson in src/why.ts. */
+const third = (verb) => {
+  const [first, ...rest] = verb.split(" ");
+  const s = /(s|sh|ch|x|z)$/.test(first) ? `${first}es` : /[^aeiou]y$/.test(first) ? `${first.slice(0, -1)}ies` : `${first}s`;
+  return [s, ...rest].join(" ");
+};
+const LEAD_LABEL = { statement: "Statement", definition: "Definition", goal: "Goal", summary: "Summary" };
+const linkKey = (l) => `${l.from}|${l.type}|${l.to}`;
+
+/**
+ * What Confirm does for this person. A peer check when they can make one; otherwise the claim goes on their word
+ * alone (an override that changes nothing), which needs a reason. null: nothing to confirm.
+ */
+function confirmMode(p) {
+  const r = p.review || {};
+  if (r.stamp?.by === me && p.trust === "single-source") return { off: "This is already on your word. Someone else confirms it next." };
+  if (p.trust === "reviewed" && (r.reviewed_by || []).includes(me)) return { off: "You already confirmed this." };
+  if (p.trust === "known-false") return { vouch: "It is recorded as wrong. Confirming puts it back on your word alone, with your name on it." };
+  if (r.author === me) return { vouch: "You wrote this, so confirming puts it on your word alone. Someone else can confirm it later." };
+  if (!p.sources.length) return { vouch: "Nothing says where this came from, so confirming puts it on your word alone." };
+  return { peer: true };
+}
+
+function callBar(p) {
+  if (!CALLS) return "";
+  const open = (kind) => openForm?.key === p.id && openForm.kind === kind;
+  const cm = confirmMode(p);
+  const btn = (kind, text, off, cls = "") =>
+    `<button type="button" class="btn ${cls}" data-call="${kind}" data-id="${esc(p.id)}"${off ? ` disabled title="${esc(off)}"` : ""} aria-expanded="${open(kind)}">${text}</button>`;
+  let form = "";
+  if (open("confirm") && cm.vouch) {
+    form = `<form class="callform" data-form="vouch" data-id="${esc(p.id)}">
+      <p>${esc(cm.vouch)} It shows as <b>Single source</b> with your name and reason.</p>
+      <label>Why your word is enough<textarea name="reason" rows="2" required placeholder="I run catering and set the deposit."></textarea></label>
+      <div class="form-actions"><button type="submit" class="btn primary">Confirm</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+    </form>`;
+  } else if (open("fix")) {
+    const leadLabel = LEAD_LABEL[p.leadKey] || "Summary";
+    form = `<form class="callform" data-form="fix" data-id="${esc(p.id)}">
+      <p>Your version replaces this one. It shows as <b>Single source</b> with your name and reason until someone else confirms it, and everyone who vouched for the old version is told.</p>
+      <label>Title<input name="title" value="${esc(p.title)}" required></label>
+      <label>${esc(leadLabel)}<textarea name="lead" rows="3" required>${esc(p.lead)}</textarea></label>
+      <label>What changed, and why you're sure<textarea name="reason" rows="2" required placeholder="The deposit went to 50% in October; I set it."></textarea></label>
+      <p class="form-error" hidden></p>
+      <div class="form-actions"><button type="submit" class="btn primary">Save fix</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+    </form>`;
+  } else if (open("wrong")) {
+    form = `<form class="callform" data-form="wrong" data-id="${esc(p.id)}">
+      <p>It stays on the map as <b>Known false</b> with your reason, so nobody builds on it or repeats it. Nothing is justified through it any more.</p>
+      <label>Why it's wrong<textarea name="reason" rows="2" required placeholder="Catering is booked by phone only; there is no online booking."></textarea></label>
+      <div class="form-actions"><button type="submit" class="btn danger">Mark wrong</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+    </form>`;
+  }
+  const note = !form && (cm.off || cm.vouch) ? `<p class="calls-why">${esc(cm.off || cm.vouch)}</p>` : "";
+  return `<section class="calls" aria-label="Is this right?">
+    <div class="calls-row"><span class="q-label">Is this right?</span>
+      ${btn("confirm", "Confirm", cm.off, "primary")}${btn("fix", "Fix", "")}${btn("wrong", "Wrong", p.trust === "known-false" ? "Already recorded as wrong." : "", "danger")}</div>
+    ${note}${form}
+  </section>`;
+}
+
+function linkCalls(it) {
+  if (!CALLS || !it.link) return "";
+  const owner = byId.get(it.link.from);
+  const key = linkKey(it.link);
+  let cWhy = "";
+  if (it.linkStatus === "confirmed") cWhy = "This link is already confirmed.";
+  else if (owner?.review?.author === me) cWhy = `You wrote ${owner.title}, so someone else confirms its links.`;
+  else if (!["reviewed", "single-source", "needs-recheck"].includes(owner?.trust)) cWhy = `Confirm ${owner?.title ?? "the node it belongs to"} first.`;
+  const data = `data-from="${esc(it.link.from)}" data-type="${esc(it.link.type)}" data-to="${esc(it.link.to)}"`;
+  const form = openForm?.key === key && openForm.kind === "reject-link"
+    ? `<form class="callform" data-form="reject-link" ${data}>
+        <label>Why this link is wrong<textarea name="reason" rows="2" required></textarea></label>
+        <div class="form-actions"><button type="submit" class="btn danger">Mark wrong</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+      </form>`
+    : "";
+  // Only offer what this person can do here; why a confirm is unavailable belongs to the node's own page.
+  return `<span class="linkcalls">${cWhy ? "" : `<button type="button" class="linkbtn" data-lcall="confirm" ${data}>Confirm link</button>`}<button type="button" class="linkbtn" data-lcall="reject" ${data}>Wrong link</button></span>${form}`;
+}
+
+/** Every copy of a node's title and trust on other pages follows the node. */
+function propagate(p) {
+  const fix = (it) => { if (it.id === p.id) { it.trust = p.trust; it.title = p.title; it.gist = p.lead; } };
+  for (const q of D.pages) {
+    for (const s of q.sections) s.items.forEach(fix);
+    for (const s of q.derived) s.items.forEach(fix);
+  }
+  for (const o of D.objectives) { fix(o); o.useCases.forEach(fix); }
+  for (const q of D.questions) if (q.about) fix(q.about);
+}
+
+const tellOf = (r, extra = []) => [...new Set([r.author, ...(r.reviewed_by || []), r.stamp?.by, ...extra].filter((x) => x && x !== me))];
+
+function record(kind, p, title, message, tell) {
+  callLog.unshift({ kind, id: p.id, title, by: me, on: today(), message, tell });
+  const count = document.getElementById("calls-count");
+  if (count) count.textContent = callLog.length;
+  toast(`Committed as ${esc(me)}: ${esc(title)}.${tell.length ? ` Telling ${esc(tell.join(", "))}.` : ""}`);
+}
+
+function snapshot() { undoSnap = { pages: JSON.stringify(D.pages), objectives: JSON.stringify(D.objectives), questions: JSON.stringify(D.questions), log: callLog.length }; }
+function undo() {
+  if (!undoSnap) return;
+  D.pages = JSON.parse(undoSnap.pages);
+  D.objectives = JSON.parse(undoSnap.objectives);
+  D.questions = JSON.parse(undoSnap.questions);
+  byId.clear();
+  for (const p of D.pages) byId.set(p.id, p);
+  callLog.splice(0, callLog.length - undoSnap.log);
+  const count = document.getElementById("calls-count");
+  if (count) count.textContent = callLog.length;
+  const rc = document.querySelector('#listview [data-route="review"] .count');
+  if (rc) rc.textContent = D.questions.length;
+  undoSnap = null;
+  hideToast();
+  route();
+}
+
+let toastTimer;
+function toast(html) {
+  const t = document.getElementById("list-toast");
+  t.innerHTML = `<span>${html}</span><a href="#list/calls">See the commit</a><button type="button" data-undo>Undo</button>`;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 9000);
+}
+function hideToast() { document.getElementById("list-toast").hidden = true; }
+
+/** The "To confirm" queue drops what a call settled. */
+const SETTLED = new Set(["Unreviewed", "From a document", "Single source", "Needs re-check"]);
+function settle(p) {
+  D.questions = D.questions.filter((q) => !(q.about?.id === p.id && SETTLED.has(q.kind)));
+  const c = document.querySelector('#listview [data-route="review"] .count');
+  if (c) c.textContent = D.questions.length;
+}
+
+function setNotes(p, text) {
+  p.fields = p.fields.filter((f) => f.label !== "Notes");
+  if (text) p.fields.push({ label: "Notes", value: text });
+}
+
+function doConfirm(p) {
+  snapshot();
+  settle(p);
+  const r = p.review || {};
+  p.review = { ...r, reviewed_by: [...new Set([...(r.reviewed_by || []), me])] };
+  delete p.review.bypass;
+  delete p.review.stamp;
+  p.trust = "reviewed";
+  propagate(p);
+  record("Confirmed", p, `Confirm “${p.title}”`, `Confirm ${p.id}\n\nReviewed-by: ${me}`, []);
+}
+
+function doOverride(p, title, lead, reason, vouch = false) {
+  snapshot();
+  settle(p);
+  const tell = tellOf(p.review || {});
+  const wasFalse = p.trust === "known-false";
+  p.title = title;
+  p.lead = lead;
+  p.review = { ...(p.review || {}), author: me, reviewed_by: [], bypass: reason, stamp: { by: me, on: today() } };
+  if (wasFalse) setNotes(p, "");
+  p.trust = "single-source";
+  propagate(p);
+  if (vouch) record("Confirmed on their word", p, `Confirm “${p.title}” on my word`, `Vouch for ${p.id}\n\n${reason}\n\nOverridden-by: ${me}`, tell);
+  else record("Fixed", p, `Fix “${p.title}”`, `Override ${p.id}\n\n${reason}\n\nOverridden-by: ${me}`, tell);
+}
+
+function doReject(p, reason) {
+  snapshot();
+  settle(p);
+  const tell = tellOf(p.review || {});
+  p.review = { ...(p.review || {}), reviewed_by: [], stamp: { by: me, on: today() } };
+  delete p.review.bypass;
+  setNotes(p, reason);
+  p.trust = "known-false";
+  propagate(p);
+  record("Marked wrong", p, `Mark “${p.title}” wrong`, `Reject ${p.id}\n\n${reason}\n\nRejected-by: ${me}`, tell);
+}
+
+function forEachLinkItem(l, fn) {
+  for (const id of [l.from, l.to]) {
+    const q = byId.get(id);
+    if (!q) continue;
+    for (const s of q.sections) for (const it of s.items) if (it.link && linkKey(it.link) === linkKey(l)) fn(it, s, q);
+  }
+}
+
+function doConfirmLink(l) {
+  snapshot();
+  forEachLinkItem(l, (it) => { it.linkStatus = "confirmed"; it.linkStamp = { by: me, on: today() }; });
+  const from = byId.get(l.from), to = byId.get(l.to);
+  record("Confirmed link", from, `Confirm “${from.title} ${third(D.linkVerbs[l.type] ?? l.type)} ${to.title}”`, `Confirm link ${l.from} ${l.type} ${l.to}\n\nReviewed-by: ${me}`, []);
+}
+
+function doRejectLink(l, reason) {
+  snapshot();
+  const from = byId.get(l.from), to = byId.get(l.to);
+  const verb = D.linkVerbs[l.type] ?? l.type.replace(/_/g, " ");
+  for (const id of [l.from, l.to]) {
+    const q = byId.get(id);
+    for (const s of q.sections) s.items = s.items.filter((it) => !(it.link && linkKey(it.link) === linkKey(l)));
+    q.sections = q.sections.filter((s) => s.items.length);
+    q.falseLinks.unshift({ sentence: `${from.title} does not ${verb} ${to.title}`, note: `${reason} (${me}, ${today()})`, other: id === l.from ? l.to : l.from });
+  }
+  const tell = [from.review?.author].filter((x) => x && x !== me);
+  record("Marked link wrong", from, `Mark “${from.title} ${third(verb)} ${to.title}” wrong`, `Reject link ${l.from} ${l.type} ${l.to}\n\n${reason}\n\nRejected-by: ${me}`, tell);
+}
+
+function viewCalls() {
+  const body = callLog.length
+    ? `<ul class="calllog">${callLog
+        .map((c) => `<li><div class="q-meta"><span>${esc(c.kind)}</span><span class="ask">${esc(c.by)} · ${esc(c.on)}</span></div>
+          <p class="q-text"><a href="#list/${slug(c.id)}">${esc(c.title)}</a></p>
+          <pre class="commit">${esc(c.message)}</pre>
+          ${c.tell.length ? `<p class="sub" style="font-size:14px">Told: ${esc(c.tell.join(", "))}</p>` : ""}</li>`)
+        .join("")}</ul>`
+    : `<p class="empty">Nothing yet. Open any claim and use the buttons at the top: Confirm, Fix or Wrong.</p>`;
+  return `<article class="page"><header class="head"><div class="l-eyebrow">This session</div><h1>Your calls</h1>
+    <p class="sub">Each call is one commit in the signed-in person's name. In this demo nothing is saved: reloading the page starts over.</p></header>
+    <section>${body}</section></article>`;
+}
+
+
+// ---------------------------------------------------------------- nav and routing
+
+const main = document.getElementById("list-main");
+document.getElementById("list-name").textContent = D.name;
+document.getElementById("list-nav-foot").textContent = `${D.pages.length} pages · generated ${D.generatedAt.slice(0, 10)}`;
+document.getElementById("list-nav-main").innerHTML = `
+  <li><a href="#list/home" data-route="home">Overview</a></li>
+  <li><a href="#list/about" data-route="about">About</a></li>
+  <li><a href="#list/review" data-route="review">To confirm<span class="count">${D.questions.length}</span></a></li>${CALLS ? `
+  <li><a href="#list/calls" data-route="calls">Your calls<span class="count" id="calls-count">0</span></a></li>` : ""}`;
+document.getElementById("list-nav-types").innerHTML = TYPE_ORDER.map((id) => typeDef.get(id))
+  .concat(D.types.filter((t) => !TYPE_ORDER.includes(t.id)))
+  .filter(Boolean)
+  .map((t) => `<li><a href="#list/${typeSlug(t)}" data-route="${typeSlug(t)}">${mark(t.id)}${esc(t.plural)}<span class="count">${t.count}</span></a></li>`)
+  .join("");
+
+function current(route) {
+  for (const a of view.querySelectorAll(".navlist a")) {
+    if (a.dataset.route === route) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}
+
+const view = document.getElementById("listview");
+const mapTitle = document.title;
+let open = false;
+function show(on) {
+  if (on === open) return;
+  open = on;
+  view.hidden = !on;
+  document.documentElement.dataset.view = on ? "list" : "map";
+  if (!on) document.title = mapTitle;
+}
+
+/** List pages live under #list/…; any other hash belongs to the map. */
+function route() {
+  const raw = decodeURIComponent(location.hash.slice(1));
+  if (raw !== "" && raw !== "list" && !raw.startsWith("list/")) return show(false);
+  show(true);
+  const h = raw.slice(5) || "home";
+  const q = document.getElementById("list-q");
+  if (q.value) q.value = "";
+  let html, nav = h;
+  pageNode = null;
+  if (h === "home") html = viewHome();
+  else if (h === "review") html = viewReview();
+  else if (h === "about") html = viewAbout();
+  else if (h === "calls" && CALLS) html = viewCalls();
+  else if (typeBySlug.has(h)) html = viewType(typeBySlug.get(h));
+  else if (bySlug.has(h)) {
+    const p = byId.get(bySlug.get(h));
+    html = viewNode(p);
+    nav = typeSlug(typeDef.get(p.type));
+    pageNode = h;
+  } else html = viewHome(), (nav = "home");
+  document.title = bySlug.has(h) ? `${byId.get(bySlug.get(h)).title} · ${D.name}` : `${D.name} · Orbit`;
+  main.innerHTML = html;
+  syncThemeButtons();
+  current(nav);
+  if (!keepScroll) view.scrollTo(0, 0);
+  keepScroll = false;
+}
+let keepScroll = false;
+/** The node whose page is open, as its map hash, so Path and System open on it. */
+let pageNode = null;
+function goTo(v) {
+  if (v === "home") return;
+  if (v === "trace") location.hash = pageNode || "path";
+  else location.hash = "system" + (pageNode ? "-" + pageNode : "");
+}
+// Theme lives in the map's script; these buttons press the map's own and show its state.
+function syncThemeButtons() {
+  for (const b of view.querySelectorAll("[data-theme-proxy]")) {
+    const real = document.getElementById("theme-" + b.dataset.themeProxy);
+    b.setAttribute("aria-pressed", real?.getAttribute("aria-pressed") ?? "false");
+  }
+}
+view.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-goto]");
+  if (g) { goTo(g.dataset.goto); return; }
+  const t = e.target.closest("[data-theme-proxy]");
+  if (t) { document.getElementById("theme-" + t.dataset.themeProxy)?.click(); syncThemeButtons(); }
+});
+/** Redraw the current page after a call without jumping to the top. */
+function redraw() { keepScroll = true; route(); }
+
+main.addEventListener("change", (e) => {
+  if (e.target.id === "trust-filter") {
+    trustFilter = e.target.value;
+    route();
+    document.getElementById("trust-filter")?.focus();
+  }
+});
+main.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-call]");
+  if (c && !c.disabled) {
+    const p = byId.get(c.dataset.id);
+    if (c.dataset.call === "confirm" && confirmMode(p).peer) { openForm = null; doConfirm(p); }
+    else openForm = openForm?.key === p.id && openForm.kind === c.dataset.call ? null : { key: p.id, kind: c.dataset.call };
+    redraw();
+    main.querySelector(".callform textarea:not([name=lead]), .callform input")?.focus();
+    return;
+  }
+  const lc = e.target.closest("[data-lcall]");
+  if (lc && !lc.disabled) {
+    const l = { from: lc.dataset.from, type: lc.dataset.type, to: lc.dataset.to };
+    if (lc.dataset.lcall === "confirm") { openForm = null; doConfirmLink(l); }
+    else openForm = openForm?.key === linkKey(l) ? null : { key: linkKey(l), kind: "reject-link" };
+    redraw();
+    main.querySelector(".callform textarea")?.focus();
+    return;
+  }
+  if (e.target.closest("[data-cancel]")) { openForm = null; redraw(); return; }
+
+  const j = e.target.closest("[data-jump]");
+  if (j) {
+    e.preventDefault();
+    document.getElementById(j.dataset.jump)?.scrollIntoView({ block: "start" });
+  }
+});
+main.addEventListener("submit", (e) => {
+  const f = e.target.closest("form[data-form]");
+  if (!f) return;
+  e.preventDefault();
+  const v = (n) => (f.elements[n]?.value ?? "").trim();
+  const p = byId.get(f.dataset.id);
+  if (f.dataset.form === "fix") {
+    if (v("title") === p.title && v("lead") === p.lead) {
+      const er = f.querySelector(".form-error");
+      er.hidden = false;
+      er.textContent = "Nothing changed. To say it's right as it is, use Confirm.";
+      return;
+    }
+    doOverride(p, v("title"), v("lead"), v("reason"));
+  }
+  if (f.dataset.form === "vouch") doOverride(p, p.title, p.lead, v("reason"), true);
+  if (f.dataset.form === "wrong") doReject(p, v("reason"));
+  if (f.dataset.form === "reject-link") doRejectLink({ from: f.dataset.from, type: f.dataset.type, to: f.dataset.to }, v("reason"));
+  openForm = null;
+  redraw();
+});
+view.addEventListener("click", (e) => { if (e.target.closest("[data-undo]")) undo(); });
+let searchTimer;
+document.getElementById("list-q").addEventListener("input", (e) => {
+  clearTimeout(searchTimer);
+  const v = e.target.value.trim();
+  searchTimer = setTimeout(() => {
+    if (!v) return route();
+    main.innerHTML = viewSearch(v);
+    current("");
+  }, 120);
+});
+window.addEventListener("hashchange", () => { trustFilter = ""; route(); });
+// Home opens first. System and Path are other ways through the same knowledge, a click away.
+route();
+})();
+</script>

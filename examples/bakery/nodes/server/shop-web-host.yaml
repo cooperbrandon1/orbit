@@ -1,0 +1,19 @@
+id: server:shop-web-host
+type: server
+title: Shop web host
+status: proposed
+summary: The rented cloud web host the online shop and the ordering services run on.
+also_called:
+  - web host
+environment: production
+hosts:
+  - web.bakery.example
+os: Ubuntu 22.04
+platform:
+  - nginx 1.24
+  - .NET 8
+hosting: Rented cloud VM from the hosting company
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam

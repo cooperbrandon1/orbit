@@ -1,0 +1,9 @@
+id: persona:walk-in-customer
+type: persona
+title: Walk-in customer
+status: proposed
+summary: Buys at the counter without ordering ahead, sometimes with a loyalty card or gift card.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

@@ -1,0 +1,20 @@
+id: use_case:confirm-delivery
+type: use_case
+title: Confirm a delivery
+status: proposed
+summary: A driver records that an order was handed over.
+goal: Prove delivery and tell the customer it arrived.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:delivery-driver
+    type: serves
+    status: proposed
+  - to: objective:grow-wholesale-and-catering
+    type: advances
+    status: proposed
+  - to: app:driver-app
+    type: happens_in
+    status: proposed

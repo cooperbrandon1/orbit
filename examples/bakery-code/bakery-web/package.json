@@ -1,0 +1,19 @@
+{
+  "name": "bakery-web",
+  "version": "1.8.0",
+  "private": true,
+  "description": "Customer pages for the bakery website: order tracking and stock badges.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "start": "node dist/server.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

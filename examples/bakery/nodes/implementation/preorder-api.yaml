@@ -1,0 +1,54 @@
+id: implementation:preorder-api
+type: implementation
+title: Preorder API
+status: confirmed
+summary: Accepts preorders, applies the cutoff and bake-day rules, and takes payment.
+repo: bakery-orders
+paths:
+  - src/Orders/**
+endpoints:
+  - POST /preorders
+  - GET /preorders/{orderId}
+  - GET /preorders/{orderId}/status
+  - POST /preorders/{orderId}/cancel
+# Where other code reaches it, as Sam said in his interview. Calls in other repos are matched against these.
+hosts:
+  - orders.bakery.example
+  - config:Orders:BaseUrl
+review:
+  author: sam
+  reviewed_by:
+    - jon
+  sources:
+    - code:bakery-orders
+links:
+  - to: use_case:place-preorder
+    type: realizes
+    status: confirmed
+  - to: rule:late-orders-move-to-next-bake
+    type: enforces
+    status: confirmed
+  - to: rule:pickup-on-a-bake-day
+    type: enforces
+    status: confirmed
+  - to: implementation:bake-calendar
+    type: depends_on
+    status: confirmed
+  - to: integration:paygate
+    type: depends_on
+    status: confirmed
+    evidence: observed
+  - to: integration:textbell
+    type: depends_on
+    status: proposed
+    note: Never seen directly. Order confirmations arrive by SMS, and responses carry a TextBell message id.
+    evidence: inferred
+  - to: app:online-shop
+    type: part_of
+    status: proposed
+  - to: server:shop-web-host
+    type: runs_on
+    status: proposed
+  - to: database:orders-db
+    type: uses
+    status: proposed

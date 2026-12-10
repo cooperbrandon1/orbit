@@ -1,0 +1,23 @@
+id: rule:sold-out-when-reserved
+type: rule
+title: Sold out when preorders reach the plan
+status: proposed
+statement: An item is sold out for a bake day once reserved preorders equal the planned quantity, even if the shelf still has stock.
+rationale: Shelf stock on a bake day is already promised to preorders.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:mark-item-sold-out
+    type: constrains
+    status: proposed
+  - to: use_case:place-preorder
+    type: constrains
+    status: proposed
+  - to: concept:sold-out
+    type: about
+    status: proposed
+  - to: concept:bake-day
+    type: about
+    status: proposed

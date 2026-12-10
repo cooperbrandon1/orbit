@@ -1,0 +1,16 @@
+id: database:orders-db
+type: database
+title: Orders database
+status: proposed
+summary: Every order, preorder and standing order, whether it came from the shop, a till or a trade customer.
+also_called:
+  - the orders DB
+engine: PostgreSQL
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam
+links:
+  - to: server:shop-web-host
+    type: runs_on
+    status: proposed

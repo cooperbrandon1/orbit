@@ -1,0 +1,14 @@
+id: rule:wrap-fee
+type: rule
+title: Gift wrap costs extra
+status: proposed
+statement: Gift wrapping adds a flat fee per order.
+review:
+  author: ana
+links:
+  - to: use_case:gift-wrap
+    type: constrains
+    status: proposed
+  - to: concept:delivery-address
+    type: about
+    status: proposed

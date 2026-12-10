@@ -1,0 +1,30 @@
+id: rule:late-orders-move-to-next-bake
+type: rule
+title: Late orders move to the next bake day
+status: confirmed
+statement: An order placed after its store's cutoff, measured in the store's local time zone, is assigned to the following bake day.
+rationale: The production lead plans the bake at cutoff. Orders that arrive later cannot be added to that bake.
+caveats:
+  - The legacy CutoffCheck uses the server clock and does not follow this rule. Recorded as known false.
+owner: orders-team
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+  bypass: Rosa set the cutoff policy and is the only person who plans bakes from it.
+links:
+  - to: use_case:place-preorder
+    type: constrains
+    status: confirmed
+  - to: use_case:plan-daily-bake
+    type: constrains
+    status: confirmed
+  - to: concept:order-cutoff
+    type: about
+    status: confirmed
+  - to: concept:bake-day
+    type: about
+    status: confirmed
+  - to: concept:store-timezone
+    type: about
+    status: confirmed

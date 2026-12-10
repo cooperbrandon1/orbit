@@ -1,0 +1,13 @@
+id: app:kitchen-display
+type: app
+title: Kitchen display
+status: proposed
+summary: The screen in each store's kitchen showing what to bake next and what was thrown away.
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam
+links:
+  - to: server:store-app-host
+    type: runs_on
+    status: proposed

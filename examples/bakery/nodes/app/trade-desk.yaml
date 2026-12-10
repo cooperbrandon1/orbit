@@ -1,0 +1,16 @@
+id: app:trade-desk
+type: app
+title: Trade desk
+status: proposed
+summary: The classic ASP site wholesale buyers used before the Wholesale portal. About a dozen cafés still set up standing orders and print invoices there, so it stays on until the portal does everything it does.
+also_called:
+  - old wholesale site
+  - classic site
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed

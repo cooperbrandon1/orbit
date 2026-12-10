@@ -1,0 +1,7 @@
+id: integration:flourco
+type: integration
+title: FlourCo ordering
+status: proposed
+summary: Fictional supplier's ordering API for flour, butter and dairy.
+review:
+  author: sam

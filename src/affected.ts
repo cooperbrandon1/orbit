@@ -1,0 +1,158 @@
+import { execFileSync } from "node:child_process";
+import { Graph, field, fieldList } from "./graph.js";
+import { matchesAny } from "./glob.js";
+import type { KNode } from "./model.js";
+import { falseSentence, trustWord } from "./commands.js";
+import { callsBetween } from "./calls.js";
+
+export interface Affected {
+  files: string[];
+  /** Changed code on the map, with the changed files that matched it. */
+  code: { node: KNode; files: string[] }[];
+  /** Files no code node claims. */
+  unmapped: string[];
+  /** Use cases the changed code realizes directly. */
+  delivered: KNode[];
+  /**
+   * Code that depends on the changed code, directly or through other code: the blast radius. Each with what it
+   * depends on, the requests it makes there when they are recorded, and whether the link has been reviewed.
+   */
+  dependents: { node: KNode; on: KNode; calls: string[]; reviewed: boolean; inferred: boolean }[];
+  /** Use cases reached only through other code that depends on the changed code. */
+  reached: KNode[];
+  personas: KNode[];
+  objectives: KNode[];
+  /** Rules the changed code enforces, plus rules on the use cases it delivers. */
+  governedBy: KNode[];
+  contradictions: { from: string; to: string; type: string; note?: string }[];
+}
+
+/** Files changed between a base ref and HEAD in a code repository. */
+export function changedFiles(codeDir: string, base: string): string[] {
+  const out = execFileSync("git", ["-C", codeDir, "diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" });
+  return out.split("\n").map((s) => s.trim()).filter(Boolean);
+}
+
+export function affected(g: Graph, files: string[], repoName?: string): Affected {
+  const code: Affected["code"] = [];
+  const claimed = new Set<string>();
+  for (const n of g.ofType("implementation")) {
+    const repo = field(n, "repo");
+    if (repoName && repo && repo !== repoName) continue;
+    const globs = fieldList(n, "paths");
+    if (!globs.length) continue;
+    const hit = files.filter((f) => matchesAny(f, globs));
+    if (hit.length) {
+      code.push({ node: n, files: hit });
+      hit.forEach((f) => claimed.add(f));
+    }
+  }
+  const ids = new Set(code.map((c) => c.node.id));
+  const up = new Set<string>();
+  for (const id of ids) for (const x of g.reach(id, "up")) up.add(x);
+  const nodes = (pred: (n: KNode) => boolean) => [...up].map((id) => g.byId.get(id)!).filter(pred).sort((a, b) => a.title.localeCompare(b.title));
+
+  const dependents: Affected["dependents"] = [];
+  const seen = new Set(ids);
+  let frontier = [...ids];
+  while (frontier.length) {
+    const next: string[] = [];
+    for (const id of frontier) {
+      for (const e of g.edgesOf(id)) {
+        if (e.type !== "depends_on" || e.to !== id || !g.live(e) || seen.has(e.from)) continue;
+        seen.add(e.from);
+        next.push(e.from);
+        const node = g.byId.get(e.from)!, on = g.byId.get(id)!;
+        dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text), reviewed: e.status === "confirmed", inferred: e.evidence === "inferred" });
+      }
+    }
+    frontier = next;
+  }
+
+  const deliveredIds = new Set(
+    g.edges.filter((e) => e.type === "realizes" && ids.has(e.from) && g.live(e)).map((e) => e.to),
+  );
+  const delivered = [...deliveredIds].map((id) => g.byId.get(id)!).sort((a, b) => a.title.localeCompare(b.title));
+  const reached = nodes((n) => n.type === "use_case" && !deliveredIds.has(n.id));
+  const governed = new Map<string, KNode>();
+  for (const e of g.edges) {
+    if (!g.live(e)) continue;
+    if (e.type === "enforces" && ids.has(e.from)) governed.set(e.to, g.byId.get(e.to)!);
+    if (e.type === "constrains" && deliveredIds.has(e.to)) governed.set(e.from, g.byId.get(e.from)!);
+  }
+  return {
+    files,
+    code,
+    unmapped: files.filter((f) => !claimed.has(f)),
+    delivered,
+    dependents,
+    reached,
+    personas: nodes((n) => n.type === "persona"),
+    objectives: nodes((n) => n.type === "objective"),
+    governedBy: [...governed.values()].sort((a, b) => a.title.localeCompare(b.title)),
+    contradictions: g.edges.filter((e) => e.status === "contradicted" && (ids.has(e.from) || ids.has(e.to))),
+  };
+}
+
+/** "Order tracking page (shop-web) on Preorder API: GET /preorders/{id}/status. Unreviewed link, inferred." */
+function dependentLine(d: Affected["dependents"][number]): string {
+  const repo = field(d.node, "repo"), onRepo = field(d.on, "repo");
+  const where = repo && repo !== onRepo ? ` (${repo})` : "";
+  const calls = d.calls.length ? `: ${d.calls.join(", ")}` : "";
+  const trust = d.reviewed ? "Reviewed link" : `Unreviewed link${d.inferred ? ", inferred" : ""}`;
+  return `${d.node.title}${where} on ${d.on.title}${calls}. ${trust}.`;
+}
+
+export function affectedText(g: Graph, a: Affected): string {
+  if (!a.code.length) return `None of the ${a.files.length} changed files is on the map.`;
+  const out: string[] = [];
+  const t = (n: KNode) => `${n.title} (${trustWord(g, n.id)})`;
+  if (a.contradictions.length) {
+    out.push("KNOWN FALSE, check before merging:");
+    for (const e of a.contradictions) out.push(`  ${falseSentence(g, e)}. ${e.note ?? ""}`);
+    out.push("");
+  }
+  out.push("Changed code:");
+  for (const c of a.code) out.push(`  ${t(c.node)}: ${c.files.join(", ")}`);
+  if (a.delivered.length) out.push("", "Delivers:", ...a.delivered.map((n) => `  ${t(n)}`));
+  if (a.dependents.length) out.push("", "Code that depends on it:", ...a.dependents.map((d) => `  ${dependentLine(d)}`));
+  if (a.reached.length) out.push("", "Also reaches, through code that depends on it:", ...a.reached.map((n) => `  ${t(n)}`));
+  if (a.personas.length) out.push("", `People: ${a.personas.map((n) => n.title).join(", ")}`);
+  if (a.objectives.length) out.push(`Objectives: ${a.objectives.map((n) => n.title).join(", ")}`);
+  if (a.governedBy.length) {
+    out.push("", "Rules to re-check:");
+    for (const r of a.governedBy) out.push(`  ${t(r)}: ${field(r, "statement") ?? ""}`);
+  }
+  if (a.unmapped.length) out.push("", `${a.unmapped.length} changed file(s) are not on the map.`);
+  return out.join("\n");
+}
+
+/** A pull request comment. Directly delivered use cases come first; rules that govern them come next. */
+export function affectedMarkdown(g: Graph, a: Affected): string {
+  const out = ["### Orbit: what this change touches", ""];
+  if (!a.code.length) {
+    out.push(`None of the ${a.files.length} changed files is on the knowledge map. If this code serves someone, add it with the knowledge-interview skill.`);
+    return out.join("\n") + "\n";
+  }
+  const t = (n: KNode) => `${n.title} · _${trustWord(g, n.id)}_`;
+  if (a.contradictions.length) {
+    out.push("> [!WARNING]", "> **Known false claims touch this code.** Check these before merging:");
+    for (const e of a.contradictions) out.push(`> - ${falseSentence(g, e)}. ${e.note ?? ""}`);
+    out.push("");
+  }
+  out.push(`**Changed code:** ${a.code.map((c) => c.node.title).join(", ")}`, "");
+  if (a.personas.length) out.push(`A change here reaches ${a.delivered.length + a.reached.length} use case(s) for **${a.personas.map((p) => p.title).join(", ")}**.`, "");
+  if (a.delivered.length) out.push("#### Directly delivered", "", ...a.delivered.map((n) => `- ${t(n)}`), "");
+  if (a.governedBy.length) {
+    out.push("#### Governed by", "", "| Rule | Trust | Statement |", "|---|---|---|");
+    for (const r of a.governedBy) out.push(`| ${r.title} | ${trustWord(g, r.id)} | ${(field(r, "statement") ?? "").replace(/\|/g, "\\|")} |`);
+    out.push("");
+  }
+  if (a.dependents.length) out.push("#### Code that depends on it", "", ...a.dependents.map((d) => `- ${dependentLine(d)}`), "");
+  if (a.reached.length) {
+    out.push("<details><summary>Also reaches, through code that depends on it</summary>", "", ...a.reached.map((n) => `- ${t(n)}`), "", "</details>", "");
+  }
+  if (a.objectives.length) out.push(`**Objectives:** ${a.objectives.map((o) => o.title).join(", ")}`, "");
+  if (a.unmapped.length) out.push(`_${a.unmapped.length} changed file(s) are not on the map._`, "");
+  return out.join("\n").trimEnd() + "\n";
+}

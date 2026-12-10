@@ -1,0 +1,15 @@
+id: implementation:nightly-cleanup
+type: implementation
+title: Nightly cleanup job
+status: proposed
+summary: Deletes some order records every night. Nobody currently on the team knows which or why.
+repo: bakery-orders
+paths:
+  - src/Jobs/NightlyCleanup.cs
+review:
+  author: sam
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed
+    note: Sam found it in the office server's scheduled tasks.

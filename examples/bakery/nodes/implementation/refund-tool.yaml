@@ -1,0 +1,23 @@
+id: implementation:refund-tool
+type: implementation
+title: Refund tool
+status: proposed
+summary: Support's tool for full and partial refunds.
+repo: bakery-orders
+paths:
+  - src/Support/Refunds/**
+review:
+  author: sam
+links:
+  - to: use_case:refund-order
+    type: realizes
+    status: proposed
+  - to: rule:refund-before-bake
+    type: enforces
+    status: proposed
+  - to: integration:paygate
+    type: depends_on
+    status: proposed
+  - to: app:store-till
+    type: part_of
+    status: proposed

@@ -1,0 +1,44 @@
+id: implementation:trade-desk-invoices
+type: implementation
+title: TradeDesk/invoices
+status: proposed
+summary: Classic ASP pages that list a buyer's monthly invoices, show one with the tier price on each line, and email it as a PDF (list.asp, view.asp, send.asp).
+also_called:
+  - invoice pages
+repo: TradeDesk
+paths:
+  - invoices/**
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-tradedesk
+    - code:TradeDesk/invoices/view.asp
+links:
+  - to: use_case:view-wholesale-invoice
+    type: realizes
+    status: proposed
+    evidence: inferred
+    note: view.asp joins tblDeliveries to tblPrices for one month and prints a line per delivery.
+  - to: app:trade-desk
+    type: part_of
+    status: proposed
+  - to: implementation:classic-dates
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/inc_dates.asp"--> in list.asp. Sam says /includes is the shared Includes folder on the office server.'
+  - to: implementation:classic-db
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/conn.asp"--> in list.asp. Sam says /includes is the shared Includes folder on the office server.'
+  - to: implementation:trade-desk-pricing
+    type: depends_on
+    status: proposed
+    evidence: observed
+    note: '<!--#include file="../inc/inc_pricing.asp"--> in view.asp'
+  - to: implementation:classic-mail
+    type: depends_on
+    status: proposed
+    evidence: stated
+    note: '<!--#include virtual="/includes/inc_mail.asp"--> in send.asp. Sam says /includes is the shared Includes folder on the office server.'

@@ -1,0 +1,11 @@
+id: concept:store-timezone
+type: concept
+title: Store time zone
+status: confirmed
+definition: The local time zone of a store.
+review:
+  author: rosa
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-14-rosa

@@ -1,0 +1,11 @@
+id: concept:allergen-labeling
+type: concept
+title: Allergen labeling
+status: confirmed
+definition: The allergen information printed on shelf and box labels.
+review:
+  author: rosa
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-14-rosa

@@ -1,0 +1,13 @@
+id: concept:par-level
+type: concept
+title: Par level
+status: proposed
+definition: The amount of an ingredient a store keeps on hand.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: concept:bake-day
+    type: relates_to
+    status: proposed

@@ -1,0 +1,24 @@
+id: rule:points-after-discounts
+type: rule
+title: One point per dollar after discounts
+status: confirmed
+statement: Customers earn one point per whole dollar paid after discounts; gift card purchases earn no points.
+rationale: "Points on a gift card would be earned twice: once when the card is bought and again when it is spent."
+caveats:
+  - The legacy points calculator counts points before discounts. Recorded as known false.
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: use_case:earn-loyalty-points
+    type: constrains
+    status: confirmed
+  - to: use_case:pay-at-counter
+    type: constrains
+    status: confirmed
+  - to: concept:loyalty-accrual
+    type: about
+    status: confirmed

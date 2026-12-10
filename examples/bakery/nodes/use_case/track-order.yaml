@@ -1,0 +1,20 @@
+id: use_case:track-order
+type: use_case
+title: Track an order
+status: proposed
+summary: A customer checks whether an order is baked, ready, or out for delivery.
+goal: Know when to show up, or when the order will arrive.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:online-customer
+    type: serves
+    status: proposed
+  - to: objective:grow-repeat-online-orders
+    type: advances
+    status: proposed
+  - to: app:online-shop
+    type: happens_in
+    status: proposed

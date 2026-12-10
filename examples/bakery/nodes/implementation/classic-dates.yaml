@@ -1,0 +1,26 @@
+id: implementation:classic-dates
+type: implementation
+title: inc_dates.asp
+status: proposed
+summary: VBScript date functions every classic site includes, among them GetBusinessDay(), GetNextBakeDay() and FormatShortDate().
+also_called:
+  - date helpers
+library: true
+repo: Includes
+paths:
+  - inc_dates.asp
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-includes
+    - code:Includes/inc_dates.asp#GetBusinessDay
+links:
+  - to: concept:business-day
+    type: implements
+    status: proposed
+    evidence: inferred
+    note: GetBusinessDay(dt) returns the sales day a time counts toward.
+  - to: rule:sales-day-closes-at-3am
+    type: enforces
+    status: contradicted
+    note: GetBusinessDay() uses DateValue(Now()), so it rolls over at midnight on the server's clock, not 3 a.m. store time. Priya checked a weekend's late orders against it; every page that includes it counts them on the wrong day.

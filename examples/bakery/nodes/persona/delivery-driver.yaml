@@ -1,0 +1,9 @@
+id: persona:delivery-driver
+type: persona
+title: Delivery driver
+status: proposed
+summary: Takes wholesale and catering orders from stores to customers' sites.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana

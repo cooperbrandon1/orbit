@@ -1,0 +1,23 @@
+id: use_case:cancel-order
+type: use_case
+title: Cancel an order
+status: proposed
+summary: A customer or support agent cancels an order before it is baked.
+goal: Stop an order and get the money back without a phone call.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:online-customer
+    type: serves
+    status: proposed
+  - to: persona:support-agent
+    type: serves
+    status: proposed
+  - to: objective:resolve-issues-first-contact
+    type: advances
+    status: proposed
+  - to: app:online-shop
+    type: happens_in
+    status: proposed

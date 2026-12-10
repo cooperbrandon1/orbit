@@ -1,0 +1,20 @@
+id: rule:pickup-on-a-bake-day
+type: rule
+title: Pickup only on a bake day
+status: proposed
+statement: An order's pickup day must be a bake day for that store; stores closed on a weekday have no bake day that day.
+rationale: Stores set their own closed days, so "tomorrow" is not always a bake day.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:plan-daily-bake
+    type: constrains
+    status: proposed
+  - to: use_case:place-preorder
+    type: constrains
+    status: proposed
+  - to: concept:bake-day
+    type: about
+    status: proposed

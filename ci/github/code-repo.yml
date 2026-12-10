@@ -1,0 +1,45 @@
+# Copy to .github/workflows/orbit.yml in a code repo.
+# Comments on each pull request with what the change touches: use cases, code in other repos that depends on it,
+# people, objectives, the rules to re-check, and any known-false claims about the changed code.
+name: orbit
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  affected:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v5
+        with:
+          repository: YOUR-ORG/knowledge # the private knowledge repo
+          path: .knowledge
+          token: ${{ secrets.KNOWLEDGE_READ_TOKEN }} # read-only access to the knowledge repo
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Orbit
+        # From a clone, not a git URL: npm installs a git URL globally as a link into a temp folder it later empties.
+        run: |
+          git clone -q --depth 1 -b v0.17.0 https://github.com/cooperbrandon1/orbit.git "$RUNNER_TEMP/orbit"
+          npm --prefix "$RUNNER_TEMP/orbit" ci --omit=dev --ignore-scripts
+          npm install -g "$RUNNER_TEMP/orbit"
+      - name: What this change touches
+        run: >
+          orbit affected .knowledge
+          --from-git "origin/${{ github.base_ref }}" --code-dir .
+          --repo "${{ github.event.repository.name }}"
+          --markdown --out orbit-comment.md
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file orbit-comment.md --edit-last \
+            || gh pr comment "${{ github.event.pull_request.number }}" --body-file orbit-comment.md

@@ -1,0 +1,23 @@
+id: implementation:store-settings
+type: implementation
+title: Store settings
+status: proposed
+summary: Stores each store's hours, closed days and cutoff time.
+repo: bakery-orders
+paths:
+  - src/Stores/**
+review:
+  author: sam
+links:
+  - to: use_case:set-store-cutoff
+    type: realizes
+    status: proposed
+  - to: concept:store-timezone
+    type: implements
+    status: proposed
+  - to: concept:order-cutoff
+    type: implements
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

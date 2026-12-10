@@ -1,0 +1,9 @@
+id: concept:wholesale-price-tier
+type: concept
+title: Wholesale price tier
+status: proposed
+definition: The price level a wholesale account buys at.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya

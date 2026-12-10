@@ -1,0 +1,7 @@
+id: integration:mapgrid
+type: integration
+title: MapGrid
+status: proposed
+summary: Fictional routing service that orders delivery stops.
+review:
+  author: sam

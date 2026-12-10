@@ -1,0 +1,9 @@
+id: app:driver-app
+type: app
+title: Driver app
+status: proposed
+summary: The phone app drivers use to follow their route and confirm each delivery.
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam

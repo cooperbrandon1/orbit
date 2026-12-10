@@ -1,0 +1,7 @@
+id: integration:taxly
+type: integration
+title: Taxly
+status: proposed
+summary: A fictional tax rate service.
+review:
+  author: dev

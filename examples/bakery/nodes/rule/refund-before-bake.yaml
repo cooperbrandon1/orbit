@@ -1,0 +1,22 @@
+id: rule:refund-before-bake
+type: rule
+title: Full refunds until the bake starts
+status: confirmed
+statement: An order can be refunded in full until its bake starts; after that only a store manager can approve a refund.
+rationale: Once the bake starts the ingredients are spent.
+review:
+  author: priya
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: use_case:refund-order
+    type: constrains
+    status: confirmed
+  - to: use_case:cancel-order
+    type: constrains
+    status: confirmed
+  - to: concept:refund-window
+    type: about
+    status: confirmed

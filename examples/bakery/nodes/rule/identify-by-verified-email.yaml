@@ -1,0 +1,19 @@
+id: rule:identify-by-verified-email
+type: rule
+title: Identify customers by verified email
+status: proposed
+statement: A customer is identified by verified email; phone numbers can be shared within a household and are never used alone to find someone.
+review:
+  author: priya
+  sources:
+    - interview:2026-10-16-priya
+links:
+  - to: use_case:look-up-customer
+    type: constrains
+    status: proposed
+  - to: use_case:earn-loyalty-points
+    type: constrains
+    status: proposed
+  - to: concept:customer-identity
+    type: about
+    status: proposed

@@ -1,0 +1,7 @@
+id: integration:textbell
+type: integration
+title: TextBell
+status: proposed
+summary: Fictional SMS provider that sends order confirmations.
+review:
+  author: sam

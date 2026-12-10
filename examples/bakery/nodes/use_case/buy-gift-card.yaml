@@ -1,0 +1,17 @@
+id: use_case:buy-gift-card
+type: use_case
+title: Buy a gift card
+status: proposed
+summary: A customer buys a gift card online for someone else.
+goal: Send a gift card that works in any store.
+review:
+  author: dana
+  sources:
+    - interview:2026-10-15-dana
+links:
+  - to: persona:online-customer
+    type: serves
+    status: proposed
+  - to: app:online-shop
+    type: happens_in
+    status: proposed

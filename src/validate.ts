@@ -1,0 +1,163 @@
+import type { Problem, Repo } from "./load.js";
+import { Graph } from "./graph.js";
+import { DATABASE_FIELDS, EVIDENCE, SERVER_FIELDS, STATUSES } from "./model.js";
+import { distinctOf, mergedInto, replacesOf } from "./merge.js";
+import { NEEDS_SOURCE } from "./sources.js";
+import { callFieldProblems } from "./calls.js";
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Everything wrong with a repo. Errors fail CI; warnings point at knowledge worth adding. */
+export function validate(repo: Repo): Problem[] {
+  const problems: Problem[] = [...repo.problems];
+  const err = (file: string | undefined, id: string | undefined, message: string) => problems.push({ level: "error", file, id, message });
+  const warn = (file: string | undefined, id: string | undefined, message: string) => problems.push({ level: "warning", file, id, message });
+
+  const types = new Map(repo.config.types.map((t) => [t.id, t]));
+  const linkTypes = new Map(repo.config.links.map((l) => [l.id, l]));
+  const seen = new Map<string, string>();
+  const byId = new Map(repo.nodes.map((n) => [n.id, n]));
+  const merged = mergedInto(repo);
+  const missing = (to: string) => (merged.has(to) ? `"${to}", which was merged into ${merged.get(to)}. Point it there instead` : `"${to}", which does not exist`);
+
+  for (const n of repo.nodes) {
+    const { file, id } = n;
+    if (seen.has(id)) err(file, id, `Duplicate id; also in ${seen.get(id)}.`);
+    else seen.set(id, file);
+
+    const def = types.get(n.type);
+    if (!def) {
+      err(file, id, `Unknown type "${n.type}". Known types: ${[...types.keys()].join(", ")}.`);
+      continue;
+    }
+    const [prefix, slug] = id.split(":");
+    if (prefix !== n.type || !slug || !SLUG.test(slug)) {
+      err(file, id, `Ids look like "${n.type}:lower-case-words"; got "${id}".`);
+    } else {
+      const base = file.split("/").pop()!.replace(/\.ya?ml$/i, "");
+      if (base !== slug) err(file, id, `File name should be ${slug}.yaml to match the id.`);
+    }
+    if (!n.title.trim()) err(file, id, "Missing `title`.");
+    for (const f of def.required) {
+      const v = n.fields[f];
+      if (v == null || (typeof v === "string" && !v.trim())) err(file, id, `A ${def.label.toLowerCase()} needs \`${f}\`.`);
+    }
+    if (!STATUSES.includes(n.status)) err(file, id, `Status must be one of ${STATUSES.join(", ")}; got "${n.status}".`);
+    if (n.fields.paths != null && !Array.isArray(n.fields.paths)) err(file, id, "`paths` must be a list of globs.");
+    for (const m of callFieldProblems(n)) err(file, id, m);
+    for (const f of SERVER_FIELDS) {
+      const v = n.fields[f];
+      if (v == null) continue;
+      if (n.type !== "server") err(file, id, `Only servers have \`${f}\`.`);
+      else if (f === "platform" ? !(typeof v === "string" || (Array.isArray(v) && v.every((x) => typeof x === "string"))) : typeof v !== "string")
+        err(file, id, f === "platform" ? "`platform` is a line of text or a list, like [IIS 10, .NET Framework 4.8]." : `\`${f}\` is one line of text.`);
+    }
+    if (n.fields.library != null) {
+      if (n.type !== "implementation") err(file, id, "Only code has `library`.");
+      else if (typeof n.fields.library !== "boolean") err(file, id, "`library` is true or false: true for code that runs only inside what builds it in, like an include file or a class library.");
+    }
+    for (const f of DATABASE_FIELDS) {
+      const v = n.fields[f];
+      if (v == null) continue;
+      if (n.type !== "database") err(file, id, `Only databases have \`${f}\`.`);
+      else if (typeof v !== "string") err(file, id, `\`${f}\` is one line of text.`);
+    }
+
+    // Confirmation: someone other than the author, and a source — or a stated reason one person's word is enough.
+    const r = n.review;
+    // An override is a named, dated call on one person's word: the stamp says where it came from.
+    const overridden = n.status === "confirmed" && !!r.bypass?.trim() && !!r.stamp;
+    if (n.status === "confirmed") {
+      if (!r.author) err(file, id, "Confirmed knowledge needs `review.author`.");
+      if (repo.config.review.require_source && !r.sources?.length && !overridden) err(file, id, "Confirmed knowledge needs at least one `review.sources` entry.");
+      const others = (r.reviewed_by ?? []).filter((p) => p && p !== r.author);
+      if (repo.config.review.require_reviewer && !others.length && !r.bypass?.trim()) {
+        err(file, id, "Confirmed knowledge needs a reviewer other than the author, or `review.bypass` with the reason one person's word is enough.");
+      }
+    }
+    if (r.stamp) {
+      if (!r.stamp.by) err(file, id, "`review.stamp` needs `by`: who made the call.");
+      if (!DAY.test(r.stamp.on)) err(file, id, "`review.stamp` needs `on`: the day of the call, like 2026-11-25.");
+      if (n.status === "confirmed" && !r.bypass?.trim()) err(file, id, "A stamp on confirmed knowledge is an override, so it needs `review.bypass` with the reason.");
+      if (n.status === "confirmed" && r.stamp.by && r.author !== r.stamp.by) err(file, id, `Overridden by ${r.stamp.by}, so ${r.stamp.by} is its author now.`);
+      if (n.status === "proposed") err(file, id, "A stamp records an override or a rejection; this is neither. Take `review.stamp` off.");
+    }
+    if (r.author && r.reviewed_by?.includes(r.author)) err(file, id, `The author (${r.author}) cannot also be a reviewer.`);
+    if (n.status === "contradicted" && !n.fields.note && !n.fields.notes) err(file, id, "Known-false knowledge needs `notes` saying why it is wrong.");
+
+    // What a person's answer about duplicates left behind.
+    if (n.fields.replaces != null && !Array.isArray(n.fields.replaces)) err(file, id, "`replaces` must be a list of the ids merged into this node.");
+    for (const r of replacesOf(n)) {
+      if (!r.id) err(file, id, "Each `replaces` entry needs the `id` that was merged in.");
+      else if (byId.has(r.id)) err(file, id, `Replaces ${r.id}, but that node still exists. Delete its file, or take it off \`replaces\` if they are not the same.`);
+      else if (r.id.split(":")[0] !== n.type) err(file, id, `Replaces ${r.id}, which is not a ${n.type}. Only things of the same type can be the same thing.`);
+      else if (merged.get(r.id) !== id) err(file, id, `${r.id} is listed as replaced by more than one node (${id} and ${merged.get(r.id)}).`);
+    }
+    if (n.fields.distinct_from != null && !Array.isArray(n.fields.distinct_from)) err(file, id, "`distinct_from` must be a list.");
+    for (const d of distinctOf(n)) {
+      if (!d.id) err(file, id, "Each `distinct_from` entry needs the `id` it differs from.");
+      else if (d.id === id) err(file, id, "A node cannot be distinct from itself.");
+      else if (!byId.has(d.id)) err(file, id, `distinct_from names ${missing(d.id)}.`);
+      if (d.id && !d.reason?.trim()) err(file, id, `distinct_from ${d.id} needs a \`reason\`: how the person who answered said they differ.`);
+    }
+
+    for (const [i, l] of n.links.entries()) {
+      const where = `links[${i}]`;
+      const lt = linkTypes.get(l.type);
+      if (!lt) {
+        err(file, id, `${where}: unknown link type "${l.type}". Known: ${[...linkTypes.keys()].join(", ")}.`);
+        continue;
+      }
+      const target = byId.get(l.to);
+      if (!target) {
+        err(file, id, `${where}: links to ${missing(l.to)}.`);
+        continue;
+      }
+      if (l.to === id) err(file, id, `${where}: a node cannot link to itself.`);
+      if (lt.from.length && !lt.from.includes(n.type)) err(file, id, `${where}: a ${n.type} cannot "${l.type}"; only ${lt.from.join(", ")} can.`);
+      if (lt.to.length && !lt.to.includes(target.type)) err(file, id, `${where}: "${l.type}" must point at ${lt.to.join(" or ")}, not ${target.type}.`);
+      if (!STATUSES.includes(l.status)) err(file, id, `${where}: status must be one of ${STATUSES.join(", ")}.`);
+      if (l.stamp && (!l.stamp.by || !DAY.test(l.stamp.on))) err(file, id, `${where}: a stamp needs \`by\` and \`on\` (the day, like 2026-11-25).`);
+      if (l.stamp && l.status !== "confirmed" && l.status !== "contradicted") err(file, id, `${where}: a stamp records who confirmed or rejected a link; this one is neither.`);
+      if (l.status === "contradicted" && !l.note?.trim()) err(file, id, `${where}: a known-false link needs a \`note\` saying why.`);
+      if (l.evidence && !EVIDENCE.includes(l.evidence)) err(file, id, `${where}: evidence must be one of ${EVIDENCE.join(", ")}.`);
+      if (l.status === "confirmed" && n.status !== "confirmed" && n.status !== "stale") {
+        err(file, id, `${where}: a link can only be confirmed on a node whose own review is recorded; confirm the node first.`);
+      }
+    }
+  }
+
+  // Knowledge worth adding: shapes that are legal but leave a question open.
+  const g = new Graph(repo);
+  for (const n of g.nodes) {
+    const outs = n.links.filter((l) => l.status !== "contradicted");
+    const ins = g.edgesOf(n.id).filter((e) => e.to === n.id && e.status !== "contradicted");
+    if (n.type === "rule" && !outs.some((l) => l.type === "constrains")) warn(n.file, n.id, "This rule constrains no use case yet.");
+    if (n.type === "rule" && !outs.some((l) => l.type === "about")) warn(n.file, n.id, "This rule is not about any concept yet.");
+    if (n.type === "concept" && !ins.some((e) => e.type === "about" || e.type === "implements") && !g.edgesOf(n.id).some((e) => e.type === "relates_to")) {
+      warn(n.file, n.id, "No rule or code refers to this concept.");
+    }
+    if (n.type === "implementation" && !n.fields.paths) warn(n.file, n.id, "Code without `paths` cannot be matched by `orbit affected`.");
+    if (n.fields.library === true && outs.some((l) => l.type === "runs_on"))
+      warn(n.file, n.id, "A library runs inside the code that builds it in, so it has no server of its own. Link the server to that code instead.");
+    if (n.type === "use_case" && !outs.some((l) => l.type === "serves" || l.type === "refines")) warn(n.file, n.id, "This use case serves no persona.");
+    if (n.type === "app" && !ins.some((e) => e.type === "happens_in")) warn(n.file, n.id, "Nobody is recorded using this app. Link a use case to it with `happens_in`.");
+    if (n.type === "server" && !ins.some((e) => e.type === "runs_on")) warn(n.file, n.id, "Nothing is recorded running on this server. Link an app or code to it with `runs_on`.");
+    if (n.type === "database" && !ins.some((e) => e.type === "uses")) warn(n.file, n.id, "Nothing is recorded using this database. Link an app or code to it with `uses`.");
+    if (NEEDS_SOURCE.has(n.type) && n.status === "proposed" && !n.review.sources?.length) {
+      warn(n.file, n.id, "Nothing says where this came from. Add a `review.sources` entry: the interview, or the document with its web address or path.");
+    }
+  }
+  for (const gap of repo.gaps) {
+    for (const a of gap.about) if (!byId.has(a)) err(gap.file, gap.id, `Gap is about ${missing(a)}.`);
+    if (gap.kind === "report") {
+      if (!gap.found?.trim()) err(gap.file, gap.id, "A report needs `found`: what was actually seen, in plain words.");
+      if (!gap.about.length) err(gap.file, gap.id, "A report needs `about`: the node that doesn't match.");
+      if (!gap.sources.length) err(gap.file, gap.id, "A report needs `sources`: where it was seen (`session:…`, `code:…`, `doc:…`).");
+    }
+  }
+  return problems;
+}
+
+export const hasErrors = (ps: Problem[]) => ps.some((p) => p.level === "error");

@@ -1,0 +1,26 @@
+id: implementation:staff-scheduler
+type: implementation
+title: Staff scheduler
+status: proposed
+summary: Builds weekly shift schedules from store hours and bake plans.
+repo: bakery-orders
+paths:
+  - src/Staff/**
+calls:
+  - call: GET /bake-days/{day}/capacity
+    at: src/Staff/Planning/ShiftSizer.cs#Load
+review:
+  author: sam
+links:
+  - to: use_case:schedule-staff
+    type: realizes
+    status: proposed
+  - to: integration:shiftly
+    type: depends_on
+    status: proposed
+  - to: implementation:store-settings
+    type: depends_on
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed

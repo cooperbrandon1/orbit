@@ -1,0 +1,22 @@
+id: implementation:classic-db
+type: implementation
+title: conn.asp
+status: proposed
+summary: Opens the ADODB connection every classic page uses as objConn, and closes it in CloseConn().
+also_called:
+  - database connection
+library: true
+repo: Includes
+paths:
+  - conn.asp
+review:
+  author: sam
+  sources:
+    - survey:2026-12-09-includes
+    - interview:2026-10-17-sam
+links:
+  - to: database:trade-desk-db
+    type: uses
+    status: proposed
+    evidence: stated
+    note: Sam says every classic site reads the same Access file through it.

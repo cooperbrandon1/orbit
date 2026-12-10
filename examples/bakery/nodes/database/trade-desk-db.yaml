@@ -1,0 +1,14 @@
+id: database:trade-desk-db
+type: database
+title: Trade desk database
+status: proposed
+summary: The file the classic sites keep wholesale accounts, standing orders and price tiers in.
+engine: Microsoft Access
+review:
+  author: sam
+  sources:
+    - interview:2026-10-17-sam
+links:
+  - to: server:office-server
+    type: runs_on
+    status: proposed

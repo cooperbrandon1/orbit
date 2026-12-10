@@ -1,0 +1,13 @@
+id: concept:standing-order
+type: concept
+title: Standing order
+status: proposed
+definition: A wholesale order that repeats every week.
+review:
+  author: rosa
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: concept:order-cutoff
+    type: relates_to
+    status: proposed

@@ -1,0 +1,8 @@
+id: gap:trade-desk-shared-folder
+question: TradeDesk's confirm.asp includes /legal/inc_terms.asp by its address on the web server, and no repo has an inc_terms.asp. Which folder is /legal on the office server, and what else includes from it?
+status: open
+about:
+  - implementation:trade-desk-orders
+raised_by: sam
+sources:
+  - code:TradeDesk/orders/confirm.asp

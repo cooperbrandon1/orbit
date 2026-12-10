@@ -1,0 +1,40 @@
+id: implementation:month-end-export
+type: implementation
+title: Month-end export
+status: proposed
+summary: Exports monthly totals, including loyalty liability, to accounting.
+repo: bakery-orders
+paths:
+  - src/Finance/MonthEnd/**
+review:
+  author: sam
+links:
+  - to: use_case:close-month
+    type: realizes
+    status: proposed
+  - to: rule:gift-cards-are-liability
+    type: enforces
+    status: proposed
+  - to: integration:ledgerly
+    type: depends_on
+    status: proposed
+  - to: implementation:legacy-points-calc
+    type: depends_on
+    status: proposed
+  - to: app:back-office
+    type: part_of
+    status: proposed
+  - to: server:office-server
+    type: runs_on
+    status: proposed
+  - to: database:orders-db
+    type: uses
+    status: proposed
+  - to: database:back-office-db
+    type: uses
+    status: proposed
+  - to: implementation:bakery-common
+    type: depends_on
+    status: proposed
+    evidence: observed
+    note: '<Reference Include="Bakery.Common"><HintPath>lib\Bakery.Common.dll</HintPath> in MonthEnd.csproj, a copied DLL, not the project.'

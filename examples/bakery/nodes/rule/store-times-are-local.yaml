@@ -1,0 +1,18 @@
+id: rule:store-times-are-local
+type: rule
+title: Store times are in store local time
+status: confirmed
+statement: Every time shown to or set by a store, including cutoff and pickup times, is in that store's local time zone, never the server's.
+review:
+  author: rosa
+  reviewed_by:
+    - jon
+  sources:
+    - interview:2026-10-14-rosa
+links:
+  - to: use_case:set-store-cutoff
+    type: constrains
+    status: confirmed
+  - to: concept:store-timezone
+    type: about
+    status: confirmed
