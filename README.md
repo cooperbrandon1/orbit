@@ -2,6 +2,8 @@
 
 Orbit is a map of what a business's software does and why. It links what the business needs (objectives, the people it serves, what they do, the rules they follow) to the apps, code, databases and servers that deliver it. The map is plain YAML in git, so people read it in the browser and agents read it as files.
 
+See it on a fictional bakery chain: [the example map](https://cooperbrandon1.github.io/orbit/).
+
 ## What it does
 
 - **Links what a team knows into one map.** Every piece of code traces up to the use case it delivers, who that serves and the objective it advances, with the rules that apply beside it. Ask why something exists and the map answers in a sentence: "TradeDesk/orders delivers Place a standing order, which advances Grow wholesale and catering." Code that traces to nothing shows up as dark. Every claim carries who stands behind it (Reviewed, Single source, Unreviewed, Needs re-check), and what turned out to be false stays on the map, marked Known false, so nobody builds on it again.
