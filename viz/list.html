@@ -273,28 +273,14 @@
 #listview .intro { display: flex; flex-direction: column; gap: 32px; padding-bottom: 8px; }
 #listview .intro h2 { margin-bottom: 10px; }
 #listview .intro p { margin: 0 0 10px; max-width: 66ch; }
-#listview .chain { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
-#listview .chain li { display: grid; grid-template-columns: minmax(0, 10em) minmax(0, 1fr); align-items: baseline; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
-#listview .chain li:last-child { border-bottom: 0; }
-#listview .chain .layer { font: 600 18px/1.2 var(--label); letter-spacing: 0.01em; color: var(--ink); }
-#listview .chain .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-#listview .chain .kinds { display: flex; flex-wrap: wrap; gap: 2px 14px; }
-#listview .chain a { font: 400 14px/1.4 var(--body); display: inline-flex; align-items: baseline; gap: 6px; }
-#listview .chain .qq { color: var(--ink); font-size: 16px; }
-#listview .chain .n { font: 400 13px/1 var(--mono); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
 #listview .thesis { margin: 0 0 12px !important; padding: 4px 0 4px 16px; border-left: 3px solid var(--link-line, var(--rule-strong)); font: 500 20px/1.45 var(--body); color: var(--ink); max-width: 60ch; text-wrap: pretty; }
-#listview .example .ex-code { font: 500 15px var(--mono); color: var(--code); }
-#listview .example .ex-node { font-weight: 600; color: var(--ink); }
 #listview .example { margin: 0; padding: 12px 14px; border-left: 3px solid var(--rule-strong); background: var(--surface); font-size: 16px; max-width: 70ch; }
 #listview .trustkey { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: baseline; margin: 0; max-width: 70ch; }
 #listview .trustkey dt { margin: 0; }
 #listview .trustkey dd { margin: 0; font-size: 15px; color: var(--ink-dim); }
 #listview .trustkey .n { font: 400 13px/1 var(--mono); color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
 #listview .intro-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-@media (max-width: 600px) {
-  #listview .chain li { grid-template-columns: minmax(0, 1fr); }
-}
-
 /* objectives on the overview: small cards that open to the work under them */
 #listview .objs { display: flex; flex-direction: column; gap: 8px; }
 #listview .objcard { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); transition: border-color 120ms; }
@@ -462,7 +448,7 @@ function viewNode(p) {
 
   if (p.whys) {
     const body = p.whys.length
-      ? p.whys.map((w) => `<p class="whyline">${w.parts.map((x) => (typeof x === "string" ? esc(x) : byId.has(x.id) ? `<a href="#list/${slug(x.id)}">${esc(byId.get(x.id).title)}</a>` : esc(x.id))).join("")} ${trust(w.trust)}</p>`).join("")
+      ? p.whys.map((w) => `<p class="whyline">${whyParts(w)} ${trust(w.trust)}</p>`).join("")
         + `<p class="sub" style="font-size:14px">${p.morePaths ? `${plural(p.morePaths, "more path", "more paths")} up. ` : ""}Each sentence carries the weakest trust word on its path.</p>`
       : `<p class="empty">Nothing above this. No path reaches a persona or objective${p.falseLinks.length ? " (known-false links are not followed)" : ""}.</p>`;
     out.push(`<section><h2>Why it exists</h2><div class="whys">${body}</div></section>`);
@@ -513,22 +499,23 @@ function trustCounts() {
   return c;
 }
 
+/** A why sentence's words, with each node it names linked to its page. */
+function whyParts(w) {
+  return w.parts.map((x) => (typeof x === "string" ? esc(x) : byId.has(x.id) ? `<a href="#list/${slug(x.id)}">${esc(byId.get(x.id).title)}</a>` : esc(x.id))).join("");
+}
+
+/** The why sentence About shows as its example: from code, up to an objective, the most trusted and then the shortest. */
+function exampleWhy() {
+  const objective = (w) => { const last = w.parts.filter((x) => typeof x !== "string").pop(); return byId.get(last?.id)?.type === "objective"; };
+  const score = (w) => [objective(w) ? 0 : 1, -TRUST_ORDER.indexOf(w.trust), w.parts.length];
+  const all = D.pages.filter((p) => p.type === "implementation" && p.whys?.length).flatMap((p) => p.whys);
+  return all.sort((a, b) => { const x = score(a), y = score(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })[0];
+}
+
 /** About: what the map is and why it matters, for someone who has never seen it. */
 function viewAbout() {
   const counts = trustCounts();
-  // One row per part of the name, so the column spells it: the framework's word on the left, the kinds of thing
-  // people actually write under it on the right.
-  const PLAIN = {
-    objectives: "Why the business wants any of this",
-    roles: "Who it's for",
-    use_cases: "What those people need to get done",
-    implementation: "What does the work",
-    rules_and_concepts: "What must always hold, and what the words mean",
-  };
-  const rows = D.layers.map((l) => {
-    const kinds = D.types.filter((t) => t.layer === l.id && t.count);
-    return { l, kinds };
-  });
+  const example = exampleWhy();
   const waiting = D.questions.length;
   return `<article class="page">
     <header class="head">
@@ -538,13 +525,9 @@ function viewAbout() {
     <div class="intro">
     <section>
       <p class="thesis">Every piece of software exists to help someone get something done, for a reason the business cares about.</p>
-      <p>Most teams write down only the how. Keep the why and the for-whom beside it, and anyone can see what a change touches before they make it, explain to the people paying for it why the work is needed, and stop rediscovering what the last person knew. Orbit maps all of it, from top to bottom:</p>
-      <ol class="chain" aria-label="The five parts of the map, from why to how">${rows
-        .map(({ l, kinds }) => `<li><span class="layer">${esc(l.label)}</span>
-          <span class="what"><span class="qq">${esc(PLAIN[l.id] ?? l.question)}</span><span class="kinds">${kinds.map((t) => `<a href="#list/${typeSlug(t)}">${mark(t.id)}${esc(t.plural)}</a>`).join("")}</span></span></li>`)
-        .join("")}</ol>
-      <p style="margin-top:16px">Every page follows its links up and reads them back as a sentence, so you can see why anything exists. For example:</p>
-      <p class="example"><span class="ex-code">ScheduleApi</span> delivers <span class="ex-node">Book an appointment</span>, which serves <span class="ex-node">Patients</span> and advances <span class="ex-node">Cut missed appointments</span>. ${trust("reviewed")}</p>
+      <p>Most teams write down only the how. Keep the why and the for-whom beside it, and anyone can see what a change touches before they make it, explain to the people paying for it why the work is needed, and stop rediscovering what the last person knew.</p>
+      ${example ? `<p>Every page follows its links up and reads them back as a sentence, so you can see why anything exists. For example:</p>
+      <p class="example">${whyParts(example)} ${trust(example.trust)}</p>` : ""}
     </section>
     <section>
       <h2>How it works</h2>
