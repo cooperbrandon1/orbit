@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument, type Document, YAMLMap, YAMLSeq } from "yaml";
 import { load, type Repo } from "./load.js";
 import { gist } from "./scope.js";
-import { TRUST_WORDS, trustOf, type KNode } from "./model.js";
+import { TRUST_WORDS, isInferred, trustOf, type KNode } from "./model.js";
 
 // Two records a person's answer leaves behind, both kept on the nodes themselves:
 //
@@ -105,6 +105,9 @@ export function merge(root: string, fromId: string, intoId: string, opts: { by?:
   const reviewed = (n: KNode) => n.status === "confirmed";
   if (reviewed(from) && !reviewed(into)) {
     throw new MergeError(`${fromId} is ${TRUST_WORDS[trustOf(from)]} and ${intoId} is ${TRUST_WORDS[trustOf(into)]}. Keep the reviewed one: merge ${intoId} into ${fromId}.`);
+  }
+  if (!isInferred(from) && isInferred(into)) {
+    throw new MergeError(`${intoId} was inferred and ${fromId} is what a person stated. Keep the stated one: merge ${intoId} into ${fromId}.`);
   }
   if (saidDistinct(from, into)) {
     const d = [...distinctOf(from), ...distinctOf(into)].find((x) => x.id === fromId || x.id === intoId);

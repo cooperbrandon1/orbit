@@ -7377,9 +7377,11 @@ var TRUST_WORDS = {
   reviewed: "Reviewed",
   "single-source": "Single source",
   unreviewed: "Unreviewed",
+  inferred: "Inferred",
   "needs-recheck": "Needs re-check",
   "known-false": "Known false"
 };
+var TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
 var LAYERS = [
   { id: "objectives", label: "Objectives", question: "Why does the business want this?" },
   { id: "roles", label: "Roles", question: "Who needs it?" },
@@ -7428,6 +7430,7 @@ var CORE_LINK_TYPES = [
 var STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 var EVIDENCE = ["stated", "observed", "inferred"];
 var GAP_KINDS = ["question", "report"];
+var isInferred = (n) => n.review.evidence === "inferred";
 function trustOf(n) {
   switch (n.status) {
     case "contradicted":
@@ -7437,7 +7440,7 @@ function trustOf(n) {
     case "confirmed":
       return n.review.bypass ? "single-source" : "reviewed";
     default:
-      return "unreviewed";
+      return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
   }
 }
 var SERVER_FIELDS = ["os", "platform", "hosting"];
@@ -7569,7 +7572,8 @@ function toNode(file, doc, problems) {
     sources: asStrings(r.sources),
     bypass: asString(r.bypass),
     verified_at: asString(r.verified_at),
-    stamp: asStamp(r.stamp)
+    stamp: asStamp(r.stamp),
+    evidence: asString(r.evidence)
   };
   const links = [];
   const rawLinks = doc.links;
@@ -7969,6 +7973,9 @@ function merge(root, fromId, intoId, opts = {}) {
   if (reviewed(from) && !reviewed(into)) {
     throw new MergeError(`${fromId} is ${TRUST_WORDS[trustOf(from)]} and ${intoId} is ${TRUST_WORDS[trustOf(into)]}. Keep the reviewed one: merge ${intoId} into ${fromId}.`);
   }
+  if (!isInferred(from) && isInferred(into)) {
+    throw new MergeError(`${intoId} was inferred and ${fromId} is what a person stated. Keep the stated one: merge ${intoId} into ${fromId}.`);
+  }
   if (saidDistinct(from, into)) {
     const d = [...distinctOf(from), ...distinctOf(into)].find((x) => x.id === fromId || x.id === intoId);
     throw new MergeError(`${d?.by ?? "Someone"} already said these are different${d?.reason ? `: ${d.reason}` : "."} Take that record off both nodes first if it was wrong.`);
@@ -8137,7 +8144,7 @@ function writeText(r) {
 var DATED = /@(\d{4}-\d{2}-\d{2})$/;
 var isSpoken = (s) => s.startsWith("interview:") || s.startsWith("session:");
 function docOrigin(n) {
-  if (n.status !== "proposed")
+  if (n.status !== "proposed" || n.review.evidence === "inferred")
     return null;
   const sources = n.review.sources ?? [];
   const refs = sources.filter((s) => s.startsWith("doc:"));
@@ -8145,6 +8152,20 @@ function docOrigin(n) {
     return null;
   const dates = refs.map((r) => r.match(DATED)?.[1]).filter((d) => !!d).sort();
   return { refs, date: dates.at(-1) };
+}
+function inferredNote(n) {
+  if (n.review.evidence !== "inferred")
+    return null;
+  const sources = [...new Set(n.review.sources ?? [])];
+  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
+  const code = sources.some((s) => s.startsWith("code:") || s.startsWith("survey:"));
+  const parts = [docs === 1 ? "a document" : docs > 1 ? `${docs} documents` : "", code ? "code" : ""].filter(Boolean);
+  return parts.length ? `read from ${parts.join(" and ")}` : "read from sources nobody has named";
+}
+function corroboration(n) {
+  const sources = n.review.sources ?? [];
+  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
+  return docs + (sources.some((s) => s.startsWith("code:") || s.startsWith("survey:")) ? 1 : 0);
 }
 var docNote = (o) => o.date ? `from a document last edited ${o.date}` : "from an undated document";
 var WEB = /^https?:\/\//i;
@@ -8581,6 +8602,20 @@ function validate(repo) {
     }
     if (r.author && r.reviewed_by?.includes(r.author))
       err(file, id, `The author (${r.author}) cannot also be a reviewer.`);
+    if (r.evidence != null) {
+      if (r.evidence !== "inferred")
+        err(file, id, `On a node, \`review.evidence\` is only \`inferred\`: leave it out when a person stated the claim. Got "${r.evidence}".`);
+      else {
+        if (n.status === "confirmed" || n.status === "stale")
+          err(file, id, "Inferred knowledge can't be confirmed as it is. Someone who knows says it in their own words first (an interview, or an override); then take `review.evidence: inferred` off.");
+        if (!r.sources?.length)
+          err(file, id, "Inferred knowledge needs `review.sources`: the code or documents it was read from, so a person can check the reading.");
+        else if (n.type === "objective" && !r.sources.some((s) => s.startsWith("doc:")))
+          err(file, id, "An objective can't be read out of code: code says what the system does, not what the business wants. Cite the document it was inferred from, or ask someone.");
+        if (r.sources?.some(isSpoken))
+          warn(file, id, "A person said this (an interview or session source), so it isn't inferred any more. Take `review.evidence: inferred` off.");
+      }
+    }
     if (n.status === "contradicted" && !n.fields.note && !n.fields.notes)
       err(file, id, "Known-false knowledge needs `notes` saying why it is wrong.");
     if (n.fields.replaces != null && !Array.isArray(n.fields.replaces))
@@ -8688,7 +8723,9 @@ var hasErrors = (ps) => ps.some((p) => p.level === "error");
 var ratio = (hit, total) => ({ total, hit, percent: total ? Math.round(hit / total * 100) : 100 });
 function coverage(g) {
   const code = g.ofType("implementation");
-  const traced = code.filter((n) => g.reachesType(n.id, "persona"));
+  const said = (e) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)));
+  const traced = code.filter((n) => g.reachesType(n.id, "persona", said));
+  const guessed = code.filter((n) => !traced.includes(n) && g.reachesType(n.id, "persona"));
   const vouched = code.filter((n) => g.reachesType(n.id, "persona", (e) => e.status === "confirmed"));
   const toObjective = code.filter((n) => g.reachesType(n.id, "objective"));
   const rules = g.ofType("rule");
@@ -8711,7 +8748,8 @@ function coverage(g) {
     rulesEnforced: ratio(enforced.length, rules.length),
     useCasesWithObjective: ratio(withObjective.length, useCases.length),
     reviewed: ratio(reviewedNodes.length, g.nodes.length),
-    darkCode: code.filter((n) => !traced.includes(n)).map((n) => n.id),
+    darkCode: code.filter((n) => !traced.includes(n) && !guessed.includes(n)).map((n) => n.id),
+    inferredOnly: guessed.map((n) => n.id),
     orphanedUseCases: useCases.filter((u) => !realized(u.id)).map((u) => u.id),
     orphanedObjectives: objectives.filter((o) => !g.neighbors(o.id, "down").length).map((o) => o.id),
     unenforcedRules: rules.filter((r) => !enforced.includes(r)).map((r) => r.id),
@@ -8720,8 +8758,7 @@ function coverage(g) {
 }
 
 // dist/src/why.js
-var ORDER = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
-var weakest = (ts) => ts.reduce((a, b) => ORDER.indexOf(b) < ORDER.indexOf(a) ? b : a, "reviewed");
+var weakest = (ts) => ts.reduce((a, b) => TRUST_ORDER.indexOf(b) < TRUST_ORDER.indexOf(a) ? b : a, "reviewed");
 var linkTrust = (s) => s === "confirmed" ? "reviewed" : s === "stale" ? "needs-recheck" : s === "contradicted" ? "known-false" : "unreviewed";
 function thirdPerson(verb) {
   const [first, ...rest] = verb.split(" ");
@@ -8824,6 +8861,7 @@ function coverageText(g) {
       out.push(`  ${falseSentence(g, x)}`, `    ${x.note}`);
   }
   list2("Dark code: no path to a persona", c.darkCode);
+  list2("Code explained only by inferred knowledge", c.inferredOnly);
   list2("Use cases nothing implements", c.orphanedUseCases);
   list2("Objectives nothing advances", c.orphanedObjectives);
   list2("Rules no code enforces", c.unenforcedRules);
@@ -8875,11 +8913,17 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
   const out = [];
   const from = (n) => {
     const o = docOrigin(n);
-    return o ? ` (${docNote(o)})` : "";
+    const i = inferredNote(n);
+    return o ? ` (${docNote(o)})` : i ? ` (${i})` : "";
   };
   const t = (n) => `**${trustWord(g, n.id)}**${from(n)}`;
+  const origin = (n) => {
+    const o = docOrigin(n);
+    const i = inferredNote(n);
+    return o ? `, ${docNote(o)}` : i ? `, ${i}` : "";
+  };
   out.push(`# Orbit context: ${ids.map((id) => g.byId.get(id)).filter((n) => !!n).map((n) => n.title).join(", ")}`, "");
-  out.push("Trust words: Reviewed (confirmed by someone other than its author), Single source (one person vouches), Unreviewed (recorded, not checked), Needs re-check (may no longer be true), Known false. Treat Unreviewed knowledge as a lead, not a fact; ask before relying on it. Unreviewed knowledge taken from a document shows the day the document was last edited: the older, the less likely it still holds.", "");
+  out.push("Trust words: Reviewed (confirmed by someone other than its author), Single source (one person vouches), Unreviewed (recorded, not checked), Needs re-check (may no longer be true), Inferred (an agent read it out of code or documents; no person has said it), Known false. Treat Unreviewed knowledge as a lead, not a fact; ask before relying on it. Treat Inferred knowledge as a guess: check its sources, and never repeat it to someone as how the business works. Unreviewed knowledge taken from a document shows the day the document was last edited: the older, the less likely it still holds.", "");
   for (const a of apps) {
     const m = membersOf(g, a.id);
     const also = fieldList(a, "also_called");
@@ -8941,20 +8985,21 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
   if (concepts.length) {
     out.push("## Concepts", "");
     for (const c of concepts)
-      out.push(`- **${c.title}**: ${field(c, "definition") ?? field(c, "summary") ?? ""} (${trustWord(g, c.id)}${docOrigin(c) ? `, ${docNote(docOrigin(c))}` : ""})`);
+      out.push(`- **${c.title}**: ${field(c, "definition") ?? field(c, "summary") ?? ""} (${trustWord(g, c.id)}${origin(c)})`);
     out.push("");
   }
   if (useCases.length || personas.length || objectives.length) {
     out.push("## Who and why", "");
     for (const u of useCases)
-      out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}). ${field(u, "goal") ?? ""}`);
+      out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}${origin(u)}). ${field(u, "goal") ?? ""}`);
+    const guess = (n) => isInferred(n) && n.status === "proposed" ? ` (Inferred${origin(n)})` : "";
     if (personas.length)
-      out.push(`- Personas: ${personas.map((p) => p.title).join(", ")}`);
+      out.push(`- Personas: ${personas.map((p) => `${p.title}${guess(p)}`).join(", ")}`);
     const inApps = [...new Map([...s.start, ...useCases].flatMap((n) => appsOf(g, n.id)).map((a) => [a.id, a])).values()];
     if (inApps.length && !apps.length)
       out.push(`- Apps: ${inApps.map((a) => a.title).join(", ")}`);
     for (const o of objectives)
-      out.push(`- Objective: ${o.title}. ${field(o, "measure") ? `Measured by: ${field(o, "measure")}` : ""}`);
+      out.push(`- Objective: ${o.title}${guess(o)}. ${field(o, "measure") ? `Measured by: ${field(o, "measure")}` : ""}`);
     out.push("");
   }
   if (tied) {
@@ -9029,6 +9074,7 @@ function questions(g, within) {
     qs.push({ kind: "Known false", about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
   }
   const fromDocs = [];
+  const inferred = [];
   for (const n of g.nodes) {
     if (!inScope(n.id))
       continue;
@@ -9039,16 +9085,20 @@ function questions(g, within) {
     if (trust === "single-source")
       qs.push({ kind: "Single source", about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
     const doc = docOrigin(n);
-    if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
+    if (trust === "inferred") {
+      const why = inferredNote(n);
+      inferred.push({ n: corroboration(n), q: { kind: "Inferred", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
+    } else if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
       fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
     } else if (trust === "unreviewed" && (n.type === "rule" || n.type === "objective" || n.type === "app")) {
       qs.push({ kind: "Unreviewed", about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
     }
   }
   qs.push(...fromDocs.sort((a, b) => a.date.localeCompare(b.date)).map((x) => x.q));
+  qs.push(...inferred.sort((a, b) => b.n - a.n).map((x) => x.q));
   const ask = (kind, ids, text) => {
     for (const id of ids)
-      if (inScope(id))
+      if (inScope(id) && !isInferred(g.byId.get(id)))
         qs.push({ kind, about: id, text: text(g.byId.get(id)) });
   };
   ask("Dark code", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
@@ -9056,7 +9106,7 @@ function questions(g, within) {
   ask("Nothing advances", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
   ask("Unenforced rule", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
   for (const u of g.ofType("use_case")) {
-    if (!inScope(u.id))
+    if (!inScope(u.id) || isInferred(u))
       continue;
     if (!g.edgesOf(u.id).some((e) => e.type === "constrains" && e.to === u.id && g.live(e))) {
       qs.push({ kind: "No rules", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
@@ -9220,7 +9270,7 @@ function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
   let qs = questions(g, within);
   if (forPerson)
     qs = qs.filter((q) => !q.routeTo || q.routeTo.toLowerCase() === forPerson.toLowerCase());
-  const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
+  const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Inferred", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
   const titles = {
     "Known false": "Check what is recorded as false",
     "Doesn't match": "Settle what someone found doesn't match the map",
@@ -9228,6 +9278,7 @@ function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
     "Open question": "Questions already asked and not answered",
     Unreviewed: "Confirm or correct",
     "From a document": "Double-check what came from documents, oldest first",
+    Inferred: "Settle what was read out of code and documents, best supported first",
     "Single source": "Find a second source",
     "Unenforced rule": "Find where rules are enforced",
     "No rules": "Draw out the rules",
@@ -9416,8 +9467,7 @@ function sharedText(g) {
 
 // dist/src/system.js
 var ROW = { persona: "people", use_case: "use_cases", app: "apps", server: "hosting", database: "hosting", integration: "hosting" };
-var ORDER2 = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
-var rank = (t) => ORDER2.indexOf(t);
+var rank = (t) => TRUST_ORDER.indexOf(t);
 var weakest2 = (...ts) => ts.reduce((a, b) => rank(b) < rank(a) ? b : a, "reviewed");
 var live4 = (e) => e.status !== "contradicted";
 var rowOf = (g, shared, id) => shared.has(id) ? "shared" : ROW[g.byId.get(id)?.type ?? ""];
@@ -10065,6 +10115,12 @@ function diffRepos(base, head, actor, approvedBy) {
         warn(b, `Added as single source: ${b.review.bypass}`);
       continue;
     }
+    if (a.review.evidence === "inferred" && b.review.evidence !== "inferred" && b.status !== "contradicted") {
+      const spokenNow = (b.review.sources ?? []).some((s) => isSpoken(s) && !(a.review.sources ?? []).includes(s));
+      if (!spokenNow && !newStamp) {
+        err(b, "Taking `review.evidence: inferred` off says a person stands behind it now. Add their words as a source (`interview:\u2026` or `session:\u2026`), or have them override it.");
+      }
+    }
     const statusChanged = a.status !== b.status;
     if (!substantive.length && !statusChanged && isDeepStrictEqual(a.review, b.review))
       continue;
@@ -10294,6 +10350,9 @@ function applyCall(text, node, call, on, config, link) {
     case "confirm": {
       if (node.status === "contradicted")
         throw new StampError(`${node.title} is recorded as known false. If it is right after all, override it with your reason.`);
+      if (r.evidence === "inferred") {
+        throw new StampError(`Nobody has said ${node.title} yet: it was read out of ${(r.sources ?? []).join(", ") || "code or documents"}. Say it in your own words with an override, or in an interview, so a person stands behind it before anyone confirms it.`);
+      }
       if (r.author === by)
         throw new StampError(`You wrote ${node.title}, so someone else confirms it. To vouch for it on your own word, override it with your reason.`);
       if (node.status === "confirmed" && !r.bypass && r.reviewed_by?.includes(by))
@@ -10334,6 +10393,7 @@ Reviewed-by: ${by}
       doc.set("status", "confirmed");
       doc.setIn(["review", "author"], by);
       doc.deleteIn(["review", "reviewed_by"]);
+      doc.deleteIn(["review", "evidence"]);
       doc.setIn(["review", "bypass"], call.reason.trim());
       doc.setIn(["review", "stamp"], doc.createNode(stamp, { flow: true }));
       const what = changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`;
@@ -11020,7 +11080,8 @@ function survey(g, allFiles, repoName, under) {
     if (!hit.length)
       continue;
     hit.forEach((f) => claimed.add(f));
-    const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed") ? "reviewed" : g.reachesType(n.id, "persona") ? "unreviewed" : "none";
+    const said = (e) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)));
+    const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed") ? "reviewed" : g.reachesType(n.id, "persona", said) ? "unreviewed" : g.reachesType(n.id, "persona") ? "inferred" : "none";
     mapped.push({ node: n, files: hit.length, traces });
   }
   const byFolder = /* @__PURE__ */ new Map();
@@ -11125,7 +11186,7 @@ function surveyText(g, s) {
   }
   if (s.mapped.length) {
     out.push(`On the map (${s.mapped.length}):`);
-    const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", none: "dark: traces to no one" };
+    const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", inferred: "traces to a person only through inferred knowledge", none: "dark: traces to no one" };
     for (const x of s.mapped)
       out.push(`  ${t(x.node)}: ${x.files} file${x.files === 1 ? "" : "s"}, ${why[x.traces]}`);
     out.push("");

@@ -1,6 +1,6 @@
 {
   "name": "orbit-knowledge",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Orbit: a knowledge map for software teams, kept as YAML in git. Connects what the business needs to the code and infrastructure that deliver it.",
   "license": "Apache-2.0",
   "type": "module",

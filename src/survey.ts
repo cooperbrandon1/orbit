@@ -4,7 +4,7 @@ import { join, relative, sep } from "node:path";
 import { Graph, field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
 import { coverage } from "./coverage.js";
-import { TRUST_WORDS, type KNode } from "./model.js";
+import { TRUST_WORDS, isInferred, type KNode } from "./model.js";
 
 /**
  * A code repo held up against the map. The map comes first: a repo is one part of the business, so the survey
@@ -21,7 +21,7 @@ export interface Survey {
   /** Code on the map whose paths match no file in the repo. */
   gone: { node: KNode; paths: string[] }[];
   /** Code on the map that is in the repo, and whether it traces to a person. */
-  mapped: { node: KNode; files: number; traces: "reviewed" | "unreviewed" | "none" }[];
+  mapped: { node: KNode; files: number; traces: "reviewed" | "unreviewed" | "inferred" | "none" }[];
   /** Code on the map with no `paths`, so it cannot be matched to files. */
   noPaths: KNode[];
   /** Files no code node claims, grouped by folder, largest first. */
@@ -90,7 +90,14 @@ export function survey(g: Graph, allFiles: string[], repoName?: string, under?: 
     const hit = anywhere.filter(inSlice);
     if (!hit.length) continue;
     hit.forEach((f) => claimed.add(f));
-    const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed") ? "reviewed" : g.reachesType(n.id, "persona") ? "unreviewed" : "none";
+    const said = (e: { from: string; to: string }) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)!));
+    const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed")
+      ? "reviewed"
+      : g.reachesType(n.id, "persona", said)
+        ? "unreviewed"
+        : g.reachesType(n.id, "persona")
+          ? "inferred"
+          : "none";
     mapped.push({ node: n, files: hit.length, traces });
   }
   const byFolder = new Map<string, string[]>();
@@ -204,7 +211,7 @@ export function surveyText(g: Graph, s: Survey): string {
   }
   if (s.mapped.length) {
     out.push(`On the map (${s.mapped.length}):`);
-    const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", none: "dark: traces to no one" };
+    const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", inferred: "traces to a person only through inferred knowledge", none: "dark: traces to no one" };
     for (const x of s.mapped) out.push(`  ${t(x.node)}: ${x.files} file${x.files === 1 ? "" : "s"}, ${why[x.traces]}`);
     out.push("");
   }

@@ -11,7 +11,7 @@
 <style>
 /* Orbit map. A full-bleed graph canvas with a flat detail column. Two views, and nodes never move inside either:
    Trace (default) lays the layers out as lanes from why to how; Full map groups everything around the persona it
-   serves. Selecting a node lights its path in place. Links are drawn by trust, the same five words as the nodes.
+   serves. Selecting a node lights its path in place. Links are drawn by trust, the words the nodes carry; a link read out of code or documents is dotted.
    Two flat themes: Light, in the Folio palette (navy ink, rust, mustard on cream), and Dark (deep navy).
    Home (the List view) opens first; Trace and Map are other ways to click through the same knowledge. */
 :root {
@@ -189,6 +189,7 @@ body {
 .basis[data-b="reviewed"] { color: var(--ink); }
 .basis[data-b="single-source"] { color: var(--persona); }
 .basis[data-b="unreviewed"] { color: var(--ink-faint); }
+.basis[data-b="inferred"] { color: var(--ink-faint); border-style: dotted; }
 .basis[data-b="needs-recheck"] { color: var(--code); }
 .basis[data-b="known-false"] { color: var(--false); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -321,6 +322,7 @@ body {
 .legend .ln.down { border-top: 2px solid var(--false); }
 .legend .ring { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink-dim); }
 .legend .ring.dash { border-style: dashed; border-color: var(--code); }
+.legend .ring.dotted { border-style: dotted; border-color: var(--ink-faint); }
 .legend .ring.double { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--ink-dim); background: var(--ink-dim); }
 .legend .solid { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-dim); }
 .legend .pair { display: inline-flex; align-items: center; gap: 4px; width: 30px; }
@@ -439,7 +441,7 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
     <span><i class="pair"><i class="ring"></i><i class="ln unreviewed"></i></i>Unreviewed</span>
     <span><i class="pair"><i class="ring dash"></i><i class="ln recheck"></i></i>Needs re-check</span>
     <span><i class="pair"><i class="ln false"></i></i>Known false</span>
-    <span><i class="pair"><i class="ln dotted"></i></i>Inferred</span>
+    <span><i class="pair"><i class="ring dotted"></i><i class="ln dotted"></i></i>Inferred</span>
     <span class="system-only"><i class="pair"><i class="ln down"></i></i>Goes down with it</span>
     <span class="system-only"><i class="mk half" style="color:var(--app)"></i>Partly affected</span>
   </div>
@@ -504,6 +506,7 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
     reviewed: "Reviewed",
     "single-source": "Single source",
     unreviewed: "Unreviewed",
+    inferred: "Inferred",
     "needs-recheck": "Needs re-check",
     "known-false": "Known false",
   };
@@ -1146,7 +1149,7 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
     const base = T(n.type).r * (1 + Math.min(0.6, Math.sqrt(n.deg) * 0.07));
     return base * Math.max(0.55, Math.pow(cam.k, 0.55));
   }
-  /** Line style for a link, by its trust: the same five words the nodes carry. */
+  /** Line style for a link, by its trust (a link has no Inferred word of its own; an inferred link is dotted). */
   function edgeStyle(e, hl) {
     switch (e.trust) {
       case "known-false": return { color: PAL.false, dash: [6, 4], width: 1.6 };
@@ -1276,6 +1279,8 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
         ctx.fillStyle = PAL.bg; ctx.fill();
         bloom(); ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, r * 0.34);
         if (n.trust === "needs-recheck") ctx.setLineDash([2, 2]);
+        // Inferred: read out of code or documents, nobody has said it. Dotted, like an inferred link.
+        if (n.trust === "inferred") ctx.setLineDash([1, 2.5]);
         ctx.stroke(); ctx.setLineDash([]);
       }
       ctx.shadowBlur = 0; ctx.shadowColor = "transparent";

@@ -6,16 +6,23 @@ export type Status = "proposed" | "confirmed" | "contradicted" | "stale";
 export type Evidence = "stated" | "observed" | "inferred";
 export type Up = "forward" | "reverse" | "none";
 
-/** How far a claim can be believed. Shown everywhere as the five trust words. */
-export type Trust = "reviewed" | "single-source" | "unreviewed" | "needs-recheck" | "known-false";
+/**
+ * How far a claim can be believed. Shown everywhere as the six trust words. Inferred is the weakest that is still
+ * followed: an agent read it out of code or documents, and no person has said it yet.
+ */
+export type Trust = "reviewed" | "single-source" | "unreviewed" | "inferred" | "needs-recheck" | "known-false";
 
 export const TRUST_WORDS: Record<Trust, string> = {
   reviewed: "Reviewed",
   "single-source": "Single source",
   unreviewed: "Unreviewed",
+  inferred: "Inferred",
   "needs-recheck": "Needs re-check",
   "known-false": "Known false",
 };
+
+/** Weakest first. A sentence or a path is only as trusted as its weakest hop. */
+export const TRUST_ORDER: Trust[] = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
 
 export const LAYERS: { id: Layer; label: string; question: string }[] = [
   { id: "objectives", label: "Objectives", question: "Why does the business want this?" },
@@ -117,6 +124,11 @@ export interface Review {
   verified_at?: string;
   /** Who made the last one-person call on this node (override or reject), and when. */
   stamp?: Stamp;
+  /**
+   * `inferred`: an agent read this out of code or documents that don't state it, and no person has said it yet.
+   * Absent means a person stated it, in an interview, while working, or in a document they stand behind.
+   */
+  evidence?: "inferred";
 }
 
 export interface KNode {
@@ -172,6 +184,9 @@ export interface Edge extends Link {
   up: Up;
 }
 
+/** True for knowledge an agent read out of code or documents that no person has said yet, whatever its status. */
+export const isInferred = (n: { review: Review }) => n.review.evidence === "inferred";
+
 export function trustOf(n: { status: Status; review: Review }): Trust {
   switch (n.status) {
     case "contradicted":
@@ -181,7 +196,7 @@ export function trustOf(n: { status: Status; review: Review }): Trust {
     case "confirmed":
       return n.review.bypass ? "single-source" : "reviewed";
     default:
-      return "unreviewed";
+      return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
   }
 }
 

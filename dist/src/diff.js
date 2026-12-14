@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { load, loadFrom } from "./load.js";
 import { SUBSTANTIVE_FIELDS } from "./model.js";
 import { mergedInto } from "./merge.js";
+import { isSpoken } from "./sources.js";
 const git = (dir, args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
 /** Files of the knowledge root as they were at a git revision. */
 export function gitSource(root, ref) {
@@ -138,6 +139,13 @@ export function diffRepos(base, head, actor, approvedBy) {
             if (b.status === "confirmed" && b.review.bypass)
                 warn(b, `Added as single source: ${b.review.bypass}`);
             continue;
+        }
+        // Inferred knowledge becomes a person's word only when a person said it: their words as a source, or their call.
+        if (a.review.evidence === "inferred" && b.review.evidence !== "inferred" && b.status !== "contradicted") {
+            const spokenNow = (b.review.sources ?? []).some((s) => isSpoken(s) && !(a.review.sources ?? []).includes(s));
+            if (!spokenNow && !newStamp) {
+                err(b, "Taking `review.evidence: inferred` off says a person stands behind it now. Add their words as a source (`interview:…` or `session:…`), or have them override it.");
+            }
         }
         const statusChanged = a.status !== b.status;
         if (!substantive.length && !statusChanged && isDeepStrictEqual(a.review, b.review))

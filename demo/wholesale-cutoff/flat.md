@@ -258,6 +258,11 @@ Serves Online customer.
 Advances Resolve issues on first contact.
 Happens in Store till.
 
+### Review last week's preorders by store
+
+Every Monday morning, someone gets a spreadsheet of the past seven days' preorders, store by store, with the late ones marked.
+Serves Store manager.
+
 ### Schedule staff
 
 A store manager builds next week's shift schedule.
@@ -820,6 +825,7 @@ Emails a spreadsheet somewhere every Monday at 6 a.m. Nobody on the team knows w
 Repo: bakery-orders
 Lives in: src/Jobs/ReportMailer.cs
 Depends on MailPost.
+Realizes Review last week's preorders by store.
 
 ### Route planner
 

@@ -3,7 +3,7 @@
 ```
 orbit init [dir] [--name <name>]              Start a knowledge repo. Never overwrites.
 orbit validate [dir]                          Check every node, link and review. Exits 1 on errors.
-orbit coverage [dir]                          Code traced to people and objectives; dark code; known false.
+orbit coverage [dir]                          Code traced to people and objectives; dark code; code explained only by inferred knowledge; known false.
 orbit trace [dir] <id> [--down]               Paths up to personas and objectives, or what it is built on.
 orbit blast [dir] <id>                        What stops if a server, database, third party, app or use case goes down, or shared code breaks, and what it relies on.
 orbit context [dir] <id|path>...              Markdown for an agent: rules that apply, who it serves, what is false.
@@ -21,7 +21,7 @@ orbit calls [dir]                             Requests code makes matched to rou
 orbit similar [dir] [--base <ref>]            What may be written twice, and rules to read together. --markdown: a PR comment.
 orbit merge [dir] <old-id> <kept-id>          After someone says two nodes are the same: keep one, move everything to it.
 orbit distinct [dir] <id> <id> --reason "…"   After someone says they differ: record it on both, so nobody asks again.
-orbit confirm [dir] <id> --by <user>          A person checked someone else's claim and it is right. --link <type>><to> for a link.
+orbit confirm [dir] <id> --by <user>          A person checked someone else's claim and it is right. --link <type>><to> for a link. Refused for Inferred knowledge: override it in your words.
 orbit override [dir] <id> --by <user>         A person says it is wrong and gives the right version (--set <field>=<text>),
            --reason "…"                       or vouches for it on their own word. Single source, stamped with their name.
 orbit reject [dir] <id> --by <user>           A person says it is wrong and nothing replaces it. Known false, stamped.

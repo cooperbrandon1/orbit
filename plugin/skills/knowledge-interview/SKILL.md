@@ -114,6 +114,17 @@ Reports on the topic (`kind: report` in `gaps/`, listed first in the agenda) are
 
 Anyone else who knows something about a report adds it to the report's `notes` with their name, and the report stays open.
 
+### Inferred knowledge
+
+Nodes marked **Inferred** (`review.evidence: inferred`) were read out of code or documents by a survey or an import, and nobody has said them yet. On a map that started from code they can be most of the topic. They are guesses to react to, not knowledge to read back: never present one as what the map knows. Ask an open question first ("What is the Monday spreadsheet for, and who reads it?"), then read the guess out with its sources and let them compare. A speaker shown a plausible guess tends to say yes to it; their own answer first is what keeps the code from defining the business.
+
+- **Right, in their words:** rewrite the node in what they said, make them `review.author`, add this interview to `review.sources` (keep the code and documents it was read from), and take `review.evidence: inferred` off. It is now proposed knowledge with a person behind it, Unreviewed, and someone else confirms it. Do the same for its inferred links they agree with.
+- **Partly right:** the same, with their correction. Drop links they don't recognize.
+- **Wrong:** it's theirs to record only if they know the area. Give them `orbit reject <knowledge-dir> <id> --by <them> --reason "<their words>"`, so nobody infers it again. If they aren't sure, leave it inferred and add their doubt to a gap routed to whoever would know.
+- **They don't know:** leave it. Don't take the mark off because nobody objected.
+
+A guess about an objective is the business's call, not a developer's: route it to whoever owns the outcome.
+
 ## Files
 
 The transcript, `transcripts/<date>-<topic>.md`:

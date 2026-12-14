@@ -37,6 +37,9 @@ export function applyCall(text, node, call, on, config, link) {
         case "confirm": {
             if (node.status === "contradicted")
                 throw new StampError(`${node.title} is recorded as known false. If it is right after all, override it with your reason.`);
+            if (r.evidence === "inferred") {
+                throw new StampError(`Nobody has said ${node.title} yet: it was read out of ${(r.sources ?? []).join(", ") || "code or documents"}. Say it in your own words with an override, or in an interview, so a person stands behind it before anyone confirms it.`);
+            }
             if (r.author === by)
                 throw new StampError(`You wrote ${node.title}, so someone else confirms it. To vouch for it on your own word, override it with your reason.`);
             if (node.status === "confirmed" && !r.bypass && r.reviewed_by?.includes(by))
@@ -76,6 +79,8 @@ export function applyCall(text, node, call, on, config, link) {
             doc.set("status", "confirmed");
             doc.setIn(["review", "author"], by);
             doc.deleteIn(["review", "reviewed_by"]);
+            // An override is a person's own word, so what was inferred now has someone standing behind it.
+            doc.deleteIn(["review", "evidence"]);
             doc.setIn(["review", "bypass"], call.reason.trim());
             doc.setIn(["review", "stamp"], doc.createNode(stamp, { flow: true }));
             const what = changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`;

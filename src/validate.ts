@@ -2,7 +2,7 @@ import type { Problem, Repo } from "./load.js";
 import { Graph } from "./graph.js";
 import { DATABASE_FIELDS, EVIDENCE, SERVER_FIELDS, STATUSES } from "./model.js";
 import { distinctOf, mergedInto, replacesOf } from "./merge.js";
-import { NEEDS_SOURCE } from "./sources.js";
+import { NEEDS_SOURCE, isSpoken } from "./sources.js";
 import { callFieldProblems } from "./calls.js";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -84,6 +84,19 @@ export function validate(repo: Repo): Problem[] {
       if (n.status === "proposed") err(file, id, "A stamp records an override or a rejection; this is neither. Take `review.stamp` off.");
     }
     if (r.author && r.reviewed_by?.includes(r.author)) err(file, id, `The author (${r.author}) cannot also be a reviewer.`);
+
+    // Inferred: read out of code or documents by an agent. It stays a guess until a person says it in their own words.
+    if (r.evidence != null) {
+      if (r.evidence !== "inferred") err(file, id, `On a node, \`review.evidence\` is only \`inferred\`: leave it out when a person stated the claim. Got "${r.evidence}".`);
+      else {
+        if (n.status === "confirmed" || n.status === "stale")
+          err(file, id, "Inferred knowledge can't be confirmed as it is. Someone who knows says it in their own words first (an interview, or an override); then take `review.evidence: inferred` off.");
+        if (!r.sources?.length) err(file, id, "Inferred knowledge needs `review.sources`: the code or documents it was read from, so a person can check the reading.");
+        else if (n.type === "objective" && !r.sources.some((s) => s.startsWith("doc:")))
+          err(file, id, "An objective can't be read out of code: code says what the system does, not what the business wants. Cite the document it was inferred from, or ask someone.");
+        if (r.sources?.some(isSpoken)) warn(file, id, "A person said this (an interview or session source), so it isn't inferred any more. Take `review.evidence: inferred` off.");
+      }
+    }
     if (n.status === "contradicted" && !n.fields.note && !n.fields.notes) err(file, id, "Known-false knowledge needs `notes` saying why it is wrong.");
 
     // What a person's answer about duplicates left behind.

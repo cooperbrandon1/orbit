@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import { load } from "./load.js";
 import { gist } from "./scope.js";
-import { TRUST_WORDS, trustOf } from "./model.js";
+import { TRUST_WORDS, isInferred, trustOf } from "./model.js";
 const str = (v) => (typeof v === "string" ? v : v == null ? undefined : String(v));
 const entries = (v) => Array.isArray(v) ? v.map((x) => (typeof x === "string" ? { id: x } : (x ?? {}))) : [];
 export const replacesOf = (n) => entries(n.fields.replaces).map((e) => ({ id: str(e.id) ?? "", title: str(e.title), text: str(e.text), by: str(e.by), on: str(e.on) }));
@@ -65,6 +65,9 @@ export function merge(root, fromId, intoId, opts = {}) {
     const reviewed = (n) => n.status === "confirmed";
     if (reviewed(from) && !reviewed(into)) {
         throw new MergeError(`${fromId} is ${TRUST_WORDS[trustOf(from)]} and ${intoId} is ${TRUST_WORDS[trustOf(into)]}. Keep the reviewed one: merge ${intoId} into ${fromId}.`);
+    }
+    if (!isInferred(from) && isInferred(into)) {
+        throw new MergeError(`${intoId} was inferred and ${fromId} is what a person stated. Keep the stated one: merge ${intoId} into ${fromId}.`);
     }
     if (saidDistinct(from, into)) {
         const d = [...distinctOf(from), ...distinctOf(into)].find((x) => x.id === fromId || x.id === intoId);

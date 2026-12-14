@@ -28,10 +28,11 @@ Answer from the map, show how far each claim can be believed, and say plainly wh
 ## Answer
 
 - Answer the question first, in a sentence or two.
-- Put a trust word after each claim: **Reviewed**, **Single source**, **Unreviewed**, **Needs re-check** or **Known false**. Name the node id once so the reader can open it.
+- Put a trust word after each claim: **Reviewed**, **Single source**, **Unreviewed**, **Inferred**, **Needs re-check** or **Known false**. Name the node id once so the reader can open it.
 - If anything known-false bears on the question, say it before anything else: "Legacy cutoff check does not enforce the cutoff rule: it uses the server's clock."
 - If `orbit context` lists a report under "Reported as not matching", say so next: the claim may be out of date and nobody has decided yet.
 - When the best answer rests on Unreviewed knowledge, say so: "Recorded but not yet checked by a second person."
+- When it rests on Inferred knowledge, say so more plainly: "Nobody has said this. It was read out of the code (`ReportMailer.cs`), so it's a guess." Never pass an inferred persona, use case or rule on as how the business works, and suggest who could settle it.
 - Use plain words: "code" not "implementation", "third party" not "integration". For "what runs on X" or "where does X run", `orbit servers` lists every server with its apps, code and databases. For "which apps use this database", `orbit databases` lists each database with the apps that share it. For "what breaks if X goes down" or "what does X rely on", `orbit blast <knowledge-dir> <id>` (a server, database, third party, app or use case).
 - Questions about an app or system by name ("what is eFile for?", "what does the trade API do?"): `orbit search` finds it by any of its names, and `orbit context <knowledge-dir> app:<slug>` gives what people use it for, what it's built from and the rules in play. Answer with the use cases first, then the code.
 

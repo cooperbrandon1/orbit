@@ -156,6 +156,7 @@
 #listview .trust-reviewed { border-color: transparent; color: var(--ink-dim); }
 #listview .trust-single-source { border-color: var(--ink); }
 #listview .trust-unreviewed { border-style: dashed; border-color: var(--ink-faint); color: var(--ink-dim); }
+#listview .trust-inferred { border-style: dotted; border-color: var(--ink-faint); color: var(--ink-dim); }
 #listview .trust-needs-recheck { border-color: var(--recheck); color: var(--recheck); }
 #listview .trust-known-false { border-color: var(--false); color: var(--false); border-style: double; border-width: 3px; }
 #listview .trustline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; color: var(--ink-dim); font-size: 15px; }
@@ -370,7 +371,7 @@ const bySlug = new Map(D.pages.map((p) => [slug(p.id), p.id]));
 const typeSlug = (t) => t.plural.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const typeBySlug = new Map(D.types.map((t) => [typeSlug(t), t]));
 const TYPE_ORDER = ["objective", "persona", "use_case", "app", "implementation", "integration", "server", "database", "rule", "concept"];
-const TRUST_ORDER = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
+const TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const label = (type) => typeDef.get(type)?.label ?? type;
@@ -488,6 +489,7 @@ const TRUST_MEANS = {
   reviewed: "Someone other than the person who said it has checked it.",
   "single-source": "One person vouches for it. Their name and reason are on the page.",
   unreviewed: "Written down, not checked yet. Treat it as a lead.",
+  inferred: "Read out of code or documents by an agent. Nobody has said it yet. Treat it as a guess.",
   "needs-recheck": "Checked once, but something it rests on has changed.",
   "known-false": "Recorded as wrong, with the reason. Don't build on it.",
 };
@@ -588,7 +590,7 @@ function viewHome() {
   </article>`;
 }
 
-const KIND_ORDER = ["Doesn't match", "Known false", "Open question", "Needs re-check", "Single source", "Unreviewed", "Dark code", "From a document", "Unenforced rule", "Nothing implements", "Nothing advances", "Nobody uses", "Nothing built", "No rules", "No objective"];
+const KIND_ORDER = ["Doesn't match", "Known false", "Open question", "Needs re-check", "Single source", "Unreviewed", "Inferred", "Dark code", "From a document", "Unenforced rule", "Nothing implements", "Nothing advances", "Nobody uses", "Nothing built", "No rules", "No objective"];
 const KIND_HELP = {
   "Nobody uses": "Apps on the map with no use case: nobody has said who uses them, or for what.",
   "Nothing built": "Apps with no code tied to them yet.",
@@ -599,6 +601,7 @@ const KIND_HELP = {
   "Needs re-check": "Was confirmed; something changed since.",
   "Single source": "Confirmed on one person's word. A second person would make these Reviewed.",
   "Unreviewed": "Rules and objectives recorded but not yet checked. Confirm or correct.",
+  "Inferred": "Read out of code or documents, best supported first. Nobody has said these yet: is each one right, and why?",
   "Dark code": "Code with no path to anyone it serves.",
   "Unenforced rule": "Rules no code is recorded as enforcing.",
   "Nothing implements": "Use cases with no code behind them.",
@@ -697,6 +700,7 @@ function confirmMode(p) {
   if (r.stamp?.by === me && p.trust === "single-source") return { off: "This is already on your word. Someone else confirms it next." };
   if (p.trust === "reviewed" && (r.reviewed_by || []).includes(me)) return { off: "You already confirmed this." };
   if (p.trust === "known-false") return { vouch: "It is recorded as wrong. Confirming puts it back on your word alone, with your name on it." };
+  if (p.trust === "inferred") return { vouch: "Nobody has said this yet: it was read out of code or documents. Confirming puts it on your word alone, with your name on it. If it's not quite right, use Fix and say it your way." };
   if (r.author === me) return { vouch: "You wrote this, so confirming puts it on your word alone. Someone else can confirm it later." };
   if (!p.sources.length) return { vouch: "Nothing says where this came from, so confirming puts it on your word alone." };
   return { peer: true };
@@ -808,7 +812,7 @@ function toast(html) {
 function hideToast() { document.getElementById("list-toast").hidden = true; }
 
 /** The "To confirm" queue drops what a call settled. */
-const SETTLED = new Set(["Unreviewed", "From a document", "Single source", "Needs re-check"]);
+const SETTLED = new Set(["Unreviewed", "Inferred", "From a document", "Single source", "Needs re-check"]);
 function settle(p) {
   D.questions = D.questions.filter((q) => !(q.about?.id === p.id && SETTLED.has(q.kind)));
   const c = document.querySelector('#listview [data-route="review"] .count');

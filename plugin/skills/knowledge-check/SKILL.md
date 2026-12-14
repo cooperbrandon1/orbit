@@ -25,7 +25,7 @@ Catch the conflict between a requirement and how the business works while it is 
    - **Conflicts:** the requirement asks for something a rule forbids, or ignores a condition a rule depends on.
    - **Known false:** the change would build on code recorded as not doing what it seems to do.
    - **Reach:** use cases, personas and objectives the change touches that the requirement doesn't mention, and code in other repos that depends on what changes ("Code that depends on it" in `orbit affected`, with the requests it makes). A change to a route that code elsewhere calls can break it without touching its repo.
-   - **Shaky ground:** rules the requirement leans on that are Unreviewed, Single source or Needs re-check.
+   - **Shaky ground:** rules the requirement leans on that are Unreviewed, Single source, Inferred or Needs re-check. An Inferred rule says what the code does, not that the business wants it: a conflict with one is a question about the code, not a reason to refuse the requirement.
    - **Missing knowledge:** the requirement touches something the map doesn't cover.
 
 ## Report
@@ -38,7 +38,7 @@ Lead with what could go wrong, then what to confirm. Keep it short:
 4. **Who it reaches:** personas and objectives, and the code elsewhere that depends on it, with each link's trust word. An unreviewed or inferred link is a dependency to confirm with whoever owns that code before changing a route it calls.
 5. **Questions to settle before building**, each with who to ask (`owner` or `review.author`).
 
-Always show trust words. Treat Unreviewed knowledge as a lead, not a fact. If the map says nothing about part of the requirement, say so plainly rather than filling the gap from general knowledge.
+Always show trust words. Treat Unreviewed knowledge as a lead, not a fact, and Inferred knowledge as a guess. If the map says nothing about part of the requirement, say so plainly rather than filling the gap from general knowledge.
 
 ## While you work: when the map is wrong, or someone corrects you
 

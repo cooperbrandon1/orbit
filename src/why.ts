@@ -1,12 +1,10 @@
 import { Graph } from "./graph.js";
-import type { Status, Trust } from "./model.js";
+import { TRUST_ORDER, type Status, type Trust } from "./model.js";
 
 // Why a node exists, in words: each path up to an objective or persona read back as one sentence, carrying
 // the weakest trust word along the way. Shown in the map's side panel.
 
-/** Weakest first. A sentence is only as trusted as its weakest hop. */
-const ORDER: Trust[] = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
-const weakest = (ts: Trust[]) => ts.reduce((a, b) => (ORDER.indexOf(b) < ORDER.indexOf(a) ? b : a), "reviewed" as Trust);
+const weakest = (ts: Trust[]) => ts.reduce((a, b) => (TRUST_ORDER.indexOf(b) < TRUST_ORDER.indexOf(a) ? b : a), "reviewed" as Trust);
 
 export const linkTrust = (s: Status): Trust => (s === "confirmed" ? "reviewed" : s === "stale" ? "needs-recheck" : s === "contradicted" ? "known-false" : "unreviewed");
 

@@ -1,10 +1,10 @@
 import { matchCalls } from "./calls.js";
 import { Graph, field, fieldList } from "./graph.js";
 import type { Repo } from "./load.js";
-import { TRUST_WORDS, type Gap, type KNode } from "./model.js";
+import { TRUST_WORDS, isInferred, type Gap, type KNode } from "./model.js";
 import { coverage } from "./coverage.js";
 import { gist, scopeOf } from "./scope.js";
-import { docNote, docOrigin } from "./sources.js";
+import { corroboration, docNote, docOrigin, inferredNote } from "./sources.js";
 import { appsOf, membersOf } from "./apps.js";
 import { runningOn, serversOf } from "./servers.js";
 import { usersOf } from "./databases.js";
@@ -51,6 +51,7 @@ export function coverageText(g: Graph): string {
     for (const x of c.contradictions) out.push(`  ${falseSentence(g, x)}`, `    ${x.note}`);
   }
   list("Dark code: no path to a persona", c.darkCode);
+  list("Code explained only by inferred knowledge", c.inferredOnly);
   list("Use cases nothing implements", c.orphanedUseCases);
   list("Objectives nothing advances", c.orphanedObjectives);
   list("Rules no code enforces", c.unenforcedRules);
@@ -101,11 +102,18 @@ export function contextMarkdown(g: Graph, ids: string[], openGaps = g.repo.gaps.
   const out: string[] = [];
   const from = (n: KNode) => {
     const o = docOrigin(n);
-    return o ? ` (${docNote(o)})` : "";
+    const i = inferredNote(n);
+    return o ? ` (${docNote(o)})` : i ? ` (${i})` : "";
   };
   const t = (n: KNode) => `**${trustWord(g, n.id)}**${from(n)}`;
+  // ", from a document last edited 2023-02-14" or ", read from code": where a claim nobody has checked came from.
+  const origin = (n: KNode) => {
+    const o = docOrigin(n);
+    const i = inferredNote(n);
+    return o ? `, ${docNote(o)}` : i ? `, ${i}` : "";
+  };
   out.push(`# Orbit context: ${ids.map((id) => g.byId.get(id)).filter((n): n is KNode => !!n).map((n) => n.title).join(", ")}`, "");
-  out.push("Trust words: Reviewed (confirmed by someone other than its author), Single source (one person vouches), Unreviewed (recorded, not checked), Needs re-check (may no longer be true), Known false. Treat Unreviewed knowledge as a lead, not a fact; ask before relying on it. Unreviewed knowledge taken from a document shows the day the document was last edited: the older, the less likely it still holds.", "");
+  out.push("Trust words: Reviewed (confirmed by someone other than its author), Single source (one person vouches), Unreviewed (recorded, not checked), Needs re-check (may no longer be true), Inferred (an agent read it out of code or documents; no person has said it), Known false. Treat Unreviewed knowledge as a lead, not a fact; ask before relying on it. Treat Inferred knowledge as a guess: check its sources, and never repeat it to someone as how the business works. Unreviewed knowledge taken from a document shows the day the document was last edited: the older, the less likely it still holds.", "");
   for (const a of apps) {
     const m = membersOf(g, a.id);
     const also = fieldList(a, "also_called");
@@ -156,16 +164,18 @@ export function contextMarkdown(g: Graph, ids: string[], openGaps = g.repo.gaps.
   }
   if (concepts.length) {
     out.push("## Concepts", "");
-    for (const c of concepts) out.push(`- **${c.title}**: ${field(c, "definition") ?? field(c, "summary") ?? ""} (${trustWord(g, c.id)}${docOrigin(c) ? `, ${docNote(docOrigin(c)!)}` : ""})`);
+    for (const c of concepts) out.push(`- **${c.title}**: ${field(c, "definition") ?? field(c, "summary") ?? ""} (${trustWord(g, c.id)}${origin(c)})`);
     out.push("");
   }
   if (useCases.length || personas.length || objectives.length) {
     out.push("## Who and why", "");
-    for (const u of useCases) out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}). ${field(u, "goal") ?? ""}`);
-    if (personas.length) out.push(`- Personas: ${personas.map((p) => p.title).join(", ")}`);
+    for (const u of useCases) out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}${origin(u)}). ${field(u, "goal") ?? ""}`);
+    // Personas and objectives carry no word unless they are guesses: a guess must never read as who the business serves.
+    const guess = (n: KNode) => (isInferred(n) && n.status === "proposed" ? ` (Inferred${origin(n)})` : "");
+    if (personas.length) out.push(`- Personas: ${personas.map((p) => `${p.title}${guess(p)}`).join(", ")}`);
     const inApps = [...new Map([...s.start, ...useCases].flatMap((n) => appsOf(g, n.id)).map((a) => [a.id, a])).values()];
     if (inApps.length && !apps.length) out.push(`- Apps: ${inApps.map((a) => a.title).join(", ")}`);
-    for (const o of objectives) out.push(`- Objective: ${o.title}. ${field(o, "measure") ? `Measured by: ${field(o, "measure")}` : ""}`);
+    for (const o of objectives) out.push(`- Objective: ${o.title}${guess(o)}. ${field(o, "measure") ? `Measured by: ${field(o, "measure")}` : ""}`);
     out.push("");
   }
   if (tied) {
@@ -252,6 +262,7 @@ export function questions(g: Graph, within?: Set<string>): Question[] {
     qs.push({ kind: "Known false", about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
   }
   const fromDocs: { date: string; q: Question }[] = [];
+  const inferred: { n: number; q: Question }[] = [];
   for (const n of g.nodes) {
     if (!inScope(n.id)) continue;
     const trust = g.trust(n.id);
@@ -259,7 +270,11 @@ export function questions(g: Graph, within?: Set<string>): Question[] {
     if (trust === "needs-recheck") qs.push({ kind: "Needs re-check", about: n.id, text: `Is this still true? ${n.title}: ${gist(n)}`, routeTo: owner });
     if (trust === "single-source") qs.push({ kind: "Single source", about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
     const doc = docOrigin(n);
-    if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
+    if (trust === "inferred") {
+      // Routed to the owner only: the author ran the reading, and can't be the one to say it's right.
+      const why = inferredNote(n)!;
+      inferred.push({ n: corroboration(n), q: { kind: "Inferred", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
+    } else if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
       fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
     } else if (trust === "unreviewed" && (n.type === "rule" || n.type === "objective" || n.type === "app")) {
       qs.push({ kind: "Unreviewed", about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
@@ -267,15 +282,18 @@ export function questions(g: Graph, within?: Set<string>): Question[] {
   }
   // Oldest documents first, undated ones before all: they are the likeliest to be out of date.
   qs.push(...fromDocs.sort((a, b) => a.date.localeCompare(b.date)).map((x) => x.q));
+  // Inferred knowledge with the most separate sources first: the cheapest to settle, and the likeliest to be right.
+  qs.push(...inferred.sort((a, b) => b.n - a.n).map((x) => x.q));
+  // Inferred knowledge asks one question, whether it is right. Asking what a guess is missing comes after that.
   const ask = (kind: string, ids: string[], text: (n: KNode) => string) => {
-    for (const id of ids) if (inScope(id)) qs.push({ kind, about: id, text: text(g.byId.get(id)!) });
+    for (const id of ids) if (inScope(id) && !isInferred(g.byId.get(id)!)) qs.push({ kind, about: id, text: text(g.byId.get(id)!) });
   };
   ask("Dark code", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
   ask("Nothing implements", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
   ask("Nothing advances", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
   ask("Unenforced rule", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
   for (const u of g.ofType("use_case")) {
-    if (!inScope(u.id)) continue;
+    if (!inScope(u.id) || isInferred(u)) continue;
     if (!g.edgesOf(u.id).some((e) => e.type === "constrains" && e.to === u.id && g.live(e))) {
       qs.push({ kind: "No rules", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
     }
@@ -417,7 +435,7 @@ export function agendaMarkdown(g: Graph, topic: string | undefined, forPerson?: 
   }
   let qs = questions(g, within);
   if (forPerson) qs = qs.filter((q) => !q.routeTo || q.routeTo.toLowerCase() === forPerson.toLowerCase());
-  const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
+  const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Inferred", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
   const titles: Record<string, string> = {
     "Known false": "Check what is recorded as false",
     "Doesn't match": "Settle what someone found doesn't match the map",
@@ -425,6 +443,7 @@ export function agendaMarkdown(g: Graph, topic: string | undefined, forPerson?: 
     "Open question": "Questions already asked and not answered",
     Unreviewed: "Confirm or correct",
     "From a document": "Double-check what came from documents, oldest first",
+    Inferred: "Settle what was read out of code and documents, best supported first",
     "Single source": "Find a second source",
     "Unenforced rule": "Find where rules are enforced",
     "No rules": "Draw out the rules",

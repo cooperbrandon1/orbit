@@ -1,0 +1,17 @@
+id: use_case:review-weekly-preorders
+type: use_case
+title: Review last week's preorders by store
+status: proposed
+summary: Every Monday morning, someone gets a spreadsheet of the past seven days' preorders, store by store, with the late ones marked.
+review:
+  author: sam
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Jobs/ReportMailer.cs#SendAsync
+    - code:bakery-orders/src/Jobs/ReportMailer.cs#NextRun
+links:
+  - to: persona:store-manager
+    type: serves
+    status: proposed
+    evidence: inferred
+    note: The spreadsheet is grouped by store and flags late orders, which reads like a store manager's weekly check. The recipient comes from config (Reports:WeeklyTo), so the code can't say who it is.

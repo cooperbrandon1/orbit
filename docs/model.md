@@ -93,6 +93,7 @@ A link has `to`, `type`, `status` and optionally `note` and `evidence` (`stated`
 | `confirmed` | Reviewed | Confirmed by someone other than its author, with a source |
 | `confirmed` + `review.bypass` | Single source | Confirmed on one person's word, with the reason that is enough. With `review.stamp`, an override |
 | `proposed` | Unreviewed | Recorded, not yet checked |
+| `proposed` + `review.evidence: inferred` | Inferred | Read out of code or documents by an agent; nobody has said it yet |
 | `stale` | Needs re-check | Was confirmed; may no longer be true |
 | `contradicted` | Known false | Recorded as wrong, with the reason |
 
@@ -105,7 +106,20 @@ review:
   verified_at: 2026-10-20
 ```
 
-`review.sources` entries are plain strings with a kind in front: `interview:<session>`, `session:<YYYY-MM-DD>-<slug>` for something a person said while working with an agent, `code:<repo>/<path>#<symbol>`, `survey:<date>-<repo>`, and `doc:<where>#<section>@<YYYY-MM-DD>` for a document, the date being the day it was last edited. A document on the web is recorded by its full address, and a PDF page as `#page=<n>`, so the map links to it: `doc:https://example.com/guides/efile-guide.pdf#page=12@2025-03-01`. The map's side panel and Home pages show every source under "Where it came from", and `orbit validate` warns about a proposed objective, persona, use case, rule or concept with none. Unreviewed knowledge whose only sources are documents is shown with that date ("Unreviewed, from a document last edited 2023-02-14") and listed by `orbit gaps` for a double-check, oldest first. There is no confidence score: the trust words say who has vouched for a claim, and the source says where it came from and how old it is.
+### Inferred knowledge
+
+A map of a system nobody documented starts blind: no people to interview yet, and nothing on the map for a survey to attach code to. So a survey or an import in draft mode may read personas, use cases, rules and concepts out of code, and objectives out of documents, and write them as **Inferred**: `status: proposed` with `review.evidence: inferred` and every place they were read from in `review.sources`. `review.author` is the person who ran the reading.
+
+Inferred is the weakest trust word that is still followed. A path through a guess carries it, so a why sentence reads as a guess; `orbit context` tells agents to treat it as one and says what it was read from ("read from code", "read from 2 documents and code"); and coverage doesn't count code that reaches a person only through inferred knowledge (it is listed apart, neither covered nor dark), because a use case read out of the code it explains makes the map agree with the code by construction. `orbit gaps` and `orbit agenda` ask one question about each guess, whether it is right and why, best supported first: the number of separate documents, plus code once. That count is a fact shown beside the claim, not a score.
+
+A guess becomes a person's word only when a person says it:
+
+- `validate`: inferred knowledge must cite its sources and stay proposed (or known false, once someone rejects it). An objective can't be inferred from code alone. A node with an interview or session source is warned that it isn't inferred any more.
+- `orbit confirm` refuses inferred knowledge: someone who knows says it in their own words first, in an interview (which rewrites it in their words, makes them the author and takes the mark off) or with `orbit override`, which takes the mark off and puts it on their word, Single source. `orbit reject` records a wrong guess as known false, so nobody infers it again.
+- `orbit diff` refuses a change that takes `review.evidence: inferred` off without a new `interview:` or `session:` source or a new stamp.
+- `orbit merge` keeps what a person stated over what was inferred.
+
+`review.sources` entries are plain strings with a kind in front: `interview:<session>`, `session:<YYYY-MM-DD>-<slug>` for something a person said while working with an agent, `code:<repo>/<path>#<symbol>`, `survey:<date>-<repo>`, and `doc:<where>#<section>@<YYYY-MM-DD>` for a document, the date being the day it was last edited. A document on the web is recorded by its full address, and a PDF page as `#page=<n>`, so the map links to it: `doc:https://example.com/guides/efile-guide.pdf#page=12@2025-03-01`. The map's side panel and Home pages show every source under "Where it came from", and `orbit validate` warns about a proposed objective, persona, use case, rule or concept with none. Unreviewed knowledge whose only sources are documents is shown with that date ("Unreviewed, from a document last edited 2023-02-14") and listed by `orbit gaps` for a double-check, oldest first. There is no stored confidence score: the trust words say who has vouched for a claim, and the sources say where it came from and how old it is. Inferred knowledge adds how many separate sources it was read from (see "Inferred knowledge" below), counted from `review.sources`, never written down as a number.
 
 `review.stamp: { by, on }` records one person's call on a node: on confirmed knowledge, an override (`by` is then the author, and `bypass` holds the reason; no other source is needed); on known-false knowledge, who rejected it. A link can carry a `stamp` too, saying who confirmed or rejected it. See "Calls from the page" below.
 
@@ -160,7 +174,7 @@ raised_by: sam
 sources: [code:bakery-orders/src/Orders/Cutoff.cs#IsLate]   # optional: where the question came from
 ```
 
-A code survey raises questions, not knowledge: what the code does that the map cannot explain becomes a gap with the code it was seen in, for a person to answer.
+A code survey raises questions: what the code does that the map cannot explain becomes a gap with the code it was seen in, for a person to answer. In draft mode it also writes Inferred drafts beside those questions; the questions stay open until someone answers them.
 
 `orbit gaps` adds the questions the map's shape raises: dark code, use cases nothing implements, objectives nothing advances, rules no code enforces, use cases with no rules or no objective, single-source and stale knowledge. `orbit agenda` turns them into an interview plan.
 

@@ -1,7 +1,10 @@
+import { isInferred } from "./model.js";
 const ratio = (hit, total) => ({ total, hit, percent: total ? Math.round((hit / total) * 100) : 100 });
 export function coverage(g) {
     const code = g.ofType("implementation");
-    const traced = code.filter((n) => g.reachesType(n.id, "persona"));
+    const said = (e) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)));
+    const traced = code.filter((n) => g.reachesType(n.id, "persona", said));
+    const guessed = code.filter((n) => !traced.includes(n) && g.reachesType(n.id, "persona"));
     const vouched = code.filter((n) => g.reachesType(n.id, "persona", (e) => e.status === "confirmed"));
     const toObjective = code.filter((n) => g.reachesType(n.id, "objective"));
     const rules = g.ofType("rule");
@@ -25,7 +28,8 @@ export function coverage(g) {
         rulesEnforced: ratio(enforced.length, rules.length),
         useCasesWithObjective: ratio(withObjective.length, useCases.length),
         reviewed: ratio(reviewedNodes.length, g.nodes.length),
-        darkCode: code.filter((n) => !traced.includes(n)).map((n) => n.id),
+        darkCode: code.filter((n) => !traced.includes(n) && !guessed.includes(n)).map((n) => n.id),
+        inferredOnly: guessed.map((n) => n.id),
         orphanedUseCases: useCases.filter((u) => !realized(u.id)).map((u) => u.id),
         orphanedObjectives: objectives.filter((o) => !g.neighbors(o.id, "down").length).map((o) => o.id),
         unenforcedRules: rules.filter((r) => !enforced.includes(r)).map((r) => r.id),

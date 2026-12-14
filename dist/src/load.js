@@ -130,6 +130,7 @@ function toNode(file, doc, problems) {
         bypass: asString(r.bypass),
         verified_at: asString(r.verified_at),
         stamp: asStamp(r.stamp),
+        evidence: asString(r.evidence),
     };
     const links = [];
     const rawLinks = doc.links;

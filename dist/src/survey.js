@@ -4,7 +4,7 @@ import { join, relative, sep } from "node:path";
 import { field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
 import { coverage } from "./coverage.js";
-import { TRUST_WORDS } from "./model.js";
+import { TRUST_WORDS, isInferred } from "./model.js";
 /** Tracked files of a code repo, relative to `codeDir`. Falls back to walking the folder when it is not in git. */
 export function listCodeFiles(codeDir) {
     try {
@@ -71,7 +71,14 @@ export function survey(g, allFiles, repoName, under) {
         if (!hit.length)
             continue;
         hit.forEach((f) => claimed.add(f));
-        const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed") ? "reviewed" : g.reachesType(n.id, "persona") ? "unreviewed" : "none";
+        const said = (e) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)));
+        const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed")
+            ? "reviewed"
+            : g.reachesType(n.id, "persona", said)
+                ? "unreviewed"
+                : g.reachesType(n.id, "persona")
+                    ? "inferred"
+                    : "none";
         mapped.push({ node: n, files: hit.length, traces });
     }
     const byFolder = new Map();
@@ -185,7 +192,7 @@ export function surveyText(g, s) {
     }
     if (s.mapped.length) {
         out.push(`On the map (${s.mapped.length}):`);
-        const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", none: "dark: traces to no one" };
+        const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", inferred: "traces to a person only through inferred knowledge", none: "dark: traces to no one" };
         for (const x of s.mapped)
             out.push(`  ${t(x.node)}: ${x.files} file${x.files === 1 ? "" : "s"}, ${why[x.traces]}`);
         out.push("");

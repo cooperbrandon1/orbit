@@ -35,7 +35,9 @@ test("coverage finds dark code, orphans, unenforced rules and known false", () =
 test("the bakery example keeps its known numbers", () => {
   const c = coverage(new Graph(load(EXAMPLE)));
   assert.equal(c.codeToPersona.percent, 92);
-  assert.deepEqual(c.darkCode.sort(), ["implementation:legacy-cutoff-check", "implementation:nightly-cleanup", "implementation:report-mailer"]);
+  assert.deepEqual(c.darkCode.sort(), ["implementation:legacy-cutoff-check", "implementation:nightly-cleanup"]);
+  // The report mailer is explained only by a use case read out of its code, which nobody has said yet.
+  assert.deepEqual(c.inferredOnly, ["implementation:report-mailer"]);
   assert.deepEqual(c.orphanedUseCases, ["use_case:subscribe-weekly-box"]);
   assert.deepEqual(c.orphanedObjectives, ["objective:open-a-third-store"]);
   assert.equal(c.contradictions.length, 3);

@@ -1,6 +1,6 @@
 ---
 name: knowledge-import
-description: Read existing documents (wiki pages, Word and PDF files, READMEs and docs folders, policies, runbooks, pasted text) and record what they state as proposed Orbit knowledge, each claim citing its document and the day that document was last edited, with disagreements between documents, the map and the code raised as questions. Use when someone wants to "import our docs", "pull this from Confluence", "load the wiki into Orbit", "start from what's already written", or point Orbit at a folder of documentation.
+description: Read existing documents (wiki pages, Word and PDF files, READMEs and docs folders, policies, runbooks, pasted text) and record what they state as proposed Orbit knowledge, each claim citing its document and the day that document was last edited, with disagreements between documents, the map and the code raised as questions. In draft mode it also drafts what documents imply but don't state (the personas a user guide is written for, the objectives behind a statement of work), marked Inferred. Use when someone wants to "import our docs", "pull this from Confluence", "load the wiki into Orbit", "start from what's already written", "draft personas and use cases from the docs", or point Orbit at a folder of documentation.
 ---
 
 # Knowledge import
@@ -9,7 +9,7 @@ description: Read existing documents (wiki pages, Word and PDF files, READMEs an
 
 A document is a person's statement, written down. That is why it can put knowledge on the map when code cannot: someone meant it. It is also why everything you import is **Unreviewed**: the person may have been wrong, the page may be years out of date, and nobody has checked. Import, say where it came from and how old it is, and flag it for a double-check. You never mark anything confirmed and never fill in `reviewed_by`.
 
-There is no confidence score. You record facts a reader can judge for themselves: which document, which section, when it was last edited, who wrote it. Old is not the same as wrong, and a guessed number would look more certain than it is.
+There is no confidence score. You record facts a reader can judge for themselves: which document, which section, when it was last edited, who wrote it. Old is not the same as wrong, and a guessed number would look more certain than it is. What a document only implies is weaker again: in draft mode it goes on the map marked **Inferred**, never as if the document said it.
 
 ## Start
 
@@ -53,7 +53,18 @@ Take only what the document states outright:
 - **The person whose document it is wrote these claims**, so they can't be the one to confirm them. Say who else could.
 - **Never copy** passwords, keys, connection strings, config file contents, personal data, network layouts or security findings, even when the document has them. When a document holds a credential, tell the person it is there and that it should be changed and taken off the page. Never say it has been changed unless they told you so. Leave out host names, addresses and operating system and platform versions too, unless the person running the import says the map should hold them: some AI policies treat them as restricted. Before you start, ask whether the document's classification lets it go into this AI tool at all; if they don't know, stop and say so.
 
-Leave out narrative, history, how-to steps and anything you would have to infer. A document that implies a rule without stating it gets a question, not a rule.
+Leave out narrative, history and how-to steps. A document that implies something without stating it gets a question, unless the person chose draft mode (below).
+
+## Draft mode: what documents imply
+
+For a system nobody has written down plainly, when the person running the import chooses it. Some documents describe a business without stating it: a user guide is written for someone, its screens are things they do, a statement of work or a strategy deck names what the business is paying for. In draft mode you may draft those as **Inferred** knowledge:
+
+- Personas from who a guide or a page is addressed to; use cases from the tasks it walks through; objectives from what a contract, a plan or a strategy document says the business is after (the only place an objective may be drafted from); rules and concepts a document implies without stating.
+- `status: proposed`, `review.evidence: inferred`, every document you read it from in `review.sources` with its date, and `review.author` the person running the import, not the document's author: the document's author didn't say this, you read it in. Links are `evidence: inferred`, each with a `note` saying what tied them.
+- What a document states outright is still imported as stated, as above. Never mark a stated claim inferred, and never mark an inferred one stated.
+- The more documents agree, the better the draft: cite each. Code a survey has read that agrees is a source too.
+- At most fifteen drafts per slice, best supported first. Everything past that stays a question.
+- In the summary and the pull request, list drafts apart from what the documents stated, as guesses that need someone who knows the area.
 
 ## Hold each claim against the map
 
@@ -110,5 +121,5 @@ route_to: rosa
 
 1. Run `orbit validate <knowledge-dir>` and fix every error. Then `orbit similar <knowledge-dir> --base HEAD`, and ask about any pair you haven't asked about yet, as above.
 2. Summarize, oldest first: how many claims from how many documents, the edit date of each document, how many matched what was already on the map, and every disagreement.
-3. Branch `knowledge/import-<slice>`, commit, and open a pull request titled "Import: <slice>". Say that everything is Unreviewed and taken from documents, and list any claim with no named author.
+3. Branch `knowledge/import-<slice>`, commit, and open a pull request titled "Import: <slice>". Say that everything is Unreviewed and taken from documents, and list any claim with no named author. In draft mode, list the Inferred drafts on their own.
 4. Point at the next step: `orbit gaps <knowledge-dir>` now lists these under "From a document", oldest first, ten at a time (`--limit 0` for all). Ten minutes with each document's owner, reading the list, is usually enough to confirm most of it and catch what has changed.

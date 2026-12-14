@@ -1,10 +1,8 @@
-import { TRUST_WORDS } from "./model.js";
+import { TRUST_ORDER, TRUST_WORDS } from "./model.js";
 import { linkTrust } from "./why.js";
 import { isLibrary, sharedIds } from "./shared.js";
 const ROW = { persona: "people", use_case: "use_cases", app: "apps", server: "hosting", database: "hosting", integration: "hosting" };
-/** Weakest first. */
-const ORDER = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
-const rank = (t) => ORDER.indexOf(t);
+const rank = (t) => TRUST_ORDER.indexOf(t);
 const weakest = (...ts) => ts.reduce((a, b) => (rank(b) < rank(a) ? b : a), "reviewed");
 const live = (e) => e.status !== "contradicted";
 /** The row a node sits in, or none when the view leaves it out. Code is in the view only when it is shared. */

@@ -23,12 +23,32 @@ export const isSpoken = (s: string) => s.startsWith("interview:") || s.startsWit
  * wrong more often, and a person decides.
  */
 export function docOrigin(n: KNode): DocOrigin | null {
-  if (n.status !== "proposed") return null;
+  if (n.status !== "proposed" || n.review.evidence === "inferred") return null;
   const sources = n.review.sources ?? [];
   const refs = sources.filter((s) => s.startsWith("doc:"));
   if (!refs.length || sources.some(isSpoken)) return null;
   const dates = refs.map((r) => r.match(DATED)?.[1]).filter((d): d is string => !!d).sort();
   return { refs, date: dates.at(-1) };
+}
+
+/**
+ * What inferred knowledge was read from, for people: "read from code", "read from 2 documents and code". The number
+ * of separate sources is the corroboration: a count of facts, not a score. Null for anything a person stated.
+ */
+export function inferredNote(n: KNode): string | null {
+  if (n.review.evidence !== "inferred") return null;
+  const sources = [...new Set(n.review.sources ?? [])];
+  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
+  const code = sources.some((s) => s.startsWith("code:") || s.startsWith("survey:"));
+  const parts = [docs === 1 ? "a document" : docs > 1 ? `${docs} documents` : "", code ? "code" : ""].filter(Boolean);
+  return parts.length ? `read from ${parts.join(" and ")}` : "read from sources nobody has named";
+}
+
+/** How many separate sources an inferred claim rests on: documents counted once each, code once. */
+export function corroboration(n: KNode): number {
+  const sources = n.review.sources ?? [];
+  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
+  return docs + (sources.some((s) => s.startsWith("code:") || s.startsWith("survey:")) ? 1 : 0);
 }
 
 /** "from a document last edited 2023-02-14", or "from an undated document". */

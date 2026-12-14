@@ -1,4 +1,5 @@
 import { Graph } from "./graph.js";
+import { isInferred } from "./model.js";
 
 export interface Ratio {
   total: number;
@@ -14,7 +15,10 @@ export interface Contradiction {
 }
 
 export interface Coverage {
-  /** Code with a path up to a persona. */
+  /**
+   * Code with a path up to a persona that passes through no inferred knowledge. A use case read out of the code it
+   * explains would make the map agree with the code by construction, so it doesn't count here.
+   */
   codeToPersona: Ratio;
   /** Code with a path up to a persona that uses confirmed links only: what the map can vouch for, not just claim. */
   codeToPersonaReviewed: Ratio;
@@ -26,7 +30,10 @@ export interface Coverage {
   useCasesWithObjective: Ratio;
   /** Nodes whose trust is Reviewed or Single source. */
   reviewed: Ratio;
+  /** Code with no path up to a persona at all. */
   darkCode: string[];
+  /** Code that reaches a persona only through inferred knowledge: explained by a guess nobody has said yet. */
+  inferredOnly: string[];
   orphanedUseCases: string[];
   orphanedObjectives: string[];
   unenforcedRules: string[];
@@ -37,7 +44,9 @@ const ratio = (hit: number, total: number): Ratio => ({ total, hit, percent: tot
 
 export function coverage(g: Graph): Coverage {
   const code = g.ofType("implementation");
-  const traced = code.filter((n) => g.reachesType(n.id, "persona"));
+  const said = (e: { from: string; to: string }) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)!));
+  const traced = code.filter((n) => g.reachesType(n.id, "persona", said));
+  const guessed = code.filter((n) => !traced.includes(n) && g.reachesType(n.id, "persona"));
   const vouched = code.filter((n) => g.reachesType(n.id, "persona", (e) => e.status === "confirmed"));
   const toObjective = code.filter((n) => g.reachesType(n.id, "objective"));
   const rules = g.ofType("rule");
@@ -60,7 +69,8 @@ export function coverage(g: Graph): Coverage {
     rulesEnforced: ratio(enforced.length, rules.length),
     useCasesWithObjective: ratio(withObjective.length, useCases.length),
     reviewed: ratio(reviewedNodes.length, g.nodes.length),
-    darkCode: code.filter((n) => !traced.includes(n)).map((n) => n.id),
+    darkCode: code.filter((n) => !traced.includes(n) && !guessed.includes(n)).map((n) => n.id),
+    inferredOnly: guessed.map((n) => n.id),
     orphanedUseCases: useCases.filter((u) => !realized(u.id)).map((u) => u.id),
     orphanedObjectives: objectives.filter((o) => !g.neighbors(o.id, "down").length).map((o) => o.id),
     unenforcedRules: rules.filter((r) => !enforced.includes(r)).map((r) => r.id),

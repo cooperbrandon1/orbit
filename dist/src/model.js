@@ -4,9 +4,12 @@ export const TRUST_WORDS = {
     reviewed: "Reviewed",
     "single-source": "Single source",
     unreviewed: "Unreviewed",
+    inferred: "Inferred",
     "needs-recheck": "Needs re-check",
     "known-false": "Known false",
 };
+/** Weakest first. A sentence or a path is only as trusted as its weakest hop. */
+export const TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
 export const LAYERS = [
     { id: "objectives", label: "Objectives", question: "Why does the business want this?" },
     { id: "roles", label: "Roles", question: "Who needs it?" },
@@ -56,6 +59,8 @@ export const CORE_LINK_TYPES = [
 export const STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 export const EVIDENCE = ["stated", "observed", "inferred"];
 export const GAP_KINDS = ["question", "report"];
+/** True for knowledge an agent read out of code or documents that no person has said yet, whatever its status. */
+export const isInferred = (n) => n.review.evidence === "inferred";
 export function trustOf(n) {
     switch (n.status) {
         case "contradicted":
@@ -65,7 +70,7 @@ export function trustOf(n) {
         case "confirmed":
             return n.review.bypass ? "single-source" : "reviewed";
         default:
-            return "unreviewed";
+            return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
     }
 }
 /** Substantive fields: an edit to any of these on confirmed knowledge needs a new review. */
