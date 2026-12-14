@@ -1,19 +1,21 @@
 ---
 name: knowledge-survey
-description: Hold a code repository up against the Orbit knowledge map: find the code for use cases and rules the map already names, record the code the map does not know, propose links to knowledge that exists, and turn everything else into questions for a person. Use when someone wants to "scan this repo", "map this codebase", "add this folder to the map", "get started from the code", "see what this repo is for", or prepare an interview about a system nobody has documented. It never invents a use case, persona, objective, rule or concept to explain code.
+description: Hold a code repository up against the Orbit knowledge map: find the code for use cases and rules the map already names, record the code the map does not know, propose links to knowledge that exists, and turn everything else into questions for a person. On a map that is empty or nearly so, it can draft personas, use cases, rules and concepts from the code, each marked Inferred with the code it was read from, for people to react to. Use when someone wants to "scan this repo", "map this codebase", "add this folder to the map", "get started from the code", "draft personas and use cases from the code", "see what this repo is for", or prepare an interview about a system nobody has documented.
 ---
 
 # Knowledge survey
 
 **Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
-A repo is one part of the business, not the center of the map. Code does not justify itself by existing: reading it tells you what it does, never whether the business wants that, who needs it, or whether it is a leftover. So a survey produces three things and nothing else:
+A repo is one part of the business, not the center of the map. Code does not justify itself by existing: reading it tells you what it does, never whether the business wants that, who needs it, or whether it is a leftover. So a survey produces three things:
 
 1. **Code facts:** code and third-party nodes, their `paths`, the routes they serve and the requests they make, and `depends_on` links you can point at in the source.
 2. **Proposed links** from that code to business knowledge **already on the map**.
 3. **Questions** for a person about everything the map cannot yet explain.
 
-You never create an objective, persona, use case, rule or concept here. Those come from people, through knowledge-interview. Code that fits nothing on the map stays dark and gets a question. Dark code is an honest answer; a use case made up to cover it is not.
+By default that is all. Code that fits nothing on the map stays dark and gets a question; dark code is an honest answer.
+
+**Draft mode** adds a fourth: **inferred drafts** of personas, use cases, rules and concepts, read out of the code, for when nobody has written anything down and an empty map gives people nothing to react to. Each draft is marked Inferred and cites the code it was read from, and it stays a guess until a person says it in their own words (Draft mode, below). Never draft an objective from code: code says what the system does, not what the business wants.
 
 ## Start
 
@@ -24,7 +26,7 @@ You never create an objective, persona, use case, rule or concept here. Those co
    orbit coverage <knowledge-dir>
    orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name>
    ```
-   If the map is empty, say so and offer an interview first: fifteen minutes on what the business does and who it is for gives the survey something to attach to. Go on without it if the person prefers; everything will land dark, with questions.
+   If the map is empty, say so and offer two ways in: an interview first (fifteen minutes on what the business does and who it is for gives the survey something to attach to), or **draft mode**, which drafts personas and use cases from this slice for people to react to. Go on with plain questions if they prefer neither. Offer draft mode again when a slice comes back mostly dark. Use it only when the person running the survey chooses it.
 4. **Agree a slice.** One folder, service or feature per session, not the whole repo. In a repo with many projects, narrow the survey to it: `orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name> --under <folder>`. Paths still match against the whole repo, so nothing outside the slice is called gone. The full survey shows what is left, so the next session starts where this one stopped.
 
 **Read narrowly.** Reading code is most of what a survey costs. List the slice's files and search them (for class and function names, validations, thresholds, date and money arithmetic, calls to other services) before opening anything. Open entry points, handlers and the files those searches point to, and read the part that matters, not the whole file. Skip generated code, migrations, vendored libraries, build output and test files unless a question needs one. When the slice is done, stop: write up what you found and open the pull request rather than starting the next slice in the same session.
@@ -57,6 +59,41 @@ The order is the point: the business first, the code second.
 - The map has a rule it **disagrees with**: don't decide who is right, and don't record a known-false claim yourself. Ask: "The rule says store local time; `CutoffCheck.IsLate` uses the server clock. Is the rule wrong, or the code?"
 - The map has no such rule: ask. "Orders over 500 skip the fraud check (`Risk.cs#ShouldScreen`). Is that a rule, a bug or a leftover, and who decided it?"
 
+## Draft mode
+
+For a system nobody has documented. The order above still holds: attach code to what the map has first, and draft only for what is left dark.
+
+- **What to draft.** Personas from what the code says about who uses it: roles and permission checks, separate areas of a site (`/admin`, `/trade`), who a page or an email is addressed to. Use cases from what people can do: routes and screens, forms, jobs that produce something someone reads. Rules from what the code enforces: validations, thresholds, cutoffs, status transitions. Concepts from words the code defines: an enum, a status, a type with a name the business would use. No objectives: if the slice suggests one, ask.
+- **Say what the code does, never why.** A use case's `summary` says what someone can do and what they get, in plain words: "Every Monday morning, someone gets a spreadsheet of last week's preorders by store." A rule's `statement` says what the code enforces, testably, with the clock or the unit it really uses: "An order placed after 14:00 on the server's clock goes to the next bake day." Leave `rationale` and `goal` out: the code can't say them, and a made-up reason is the most convincing kind of wrong.
+- **Mark it.** `status: proposed`, `review.evidence: inferred`, `review.author` the person running the survey, and `review.sources` every place you read it from (`code:<repo>/<path>#<symbol>`). Its links are `status: proposed`, `evidence: inferred`, each with a `note` saying what in the code tied them. The `realizes` or `enforces` link from the code is a reading of the code, so it is `inferred` too.
+- **The more places agree, the better the draft.** A use case seen in a route, a screen and a job is worth more than one seen in a single method. Give every place in `review.sources`; the map counts them, and `orbit gaps` asks about the best supported first. If documents the person stands behind say the same thing, an import can add them as sources later.
+- **Cap it.** At most fifteen drafts per slice, best supported first. Everything past the cap stays a question. A hundred guesses nobody will read is worse than none: people stop reading them, and then they start believing them.
+- **Search before drafting.** `orbit search` and `orbit similar` for each draft: if the map has the thing under another name, link to it instead.
+- **Rules that disagree with the map** are still questions, never drafts: when a rule on the map says store local time and the code uses the server clock, don't draft a second rule.
+- **Tell the person what they are holding.** In the summary and the pull request, list the drafts apart from the code facts, and say plainly: these were read out of code, nobody has said them, and each needs someone who knows the area to say whether it is right and why. `orbit agenda` asks about them first among guesses; a knowledge-interview with that person turns each one into their own words, or into Known false.
+
+```yaml
+id: use_case:review-weekly-preorders
+type: use_case
+title: Review last week's preorders by store
+status: proposed
+summary: Every Monday morning, someone gets a spreadsheet of the past seven days' preorders, store by store, with the late ones marked.
+review:
+  author: sam                  # who ran the survey; they can't be the one to settle it
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Jobs/ReportMailer.cs#SendAsync
+    - code:bakery-orders/src/Jobs/ReportMailer.cs#NextRun
+links:
+  - to: persona:store-manager
+    type: serves
+    status: proposed
+    evidence: inferred
+    note: Grouped by store with late orders flagged, which reads like a store manager's weekly check. The recipient comes from config, so the code can't say who it is.
+```
+
+A draft is not an answer to the question it covers. Keep the question ("Who reads the Monday spreadsheet?") open beside it: the guess helps the person answer, and doesn't replace them answering.
+
 ## Questions
 
 One file per question in `gaps/<slug>.yaml`:
@@ -75,7 +112,7 @@ Write questions a business person can answer without opening the code: say what 
 
 ## Record it
 
-Code nodes follow the same file rules as everything else: `nodes/implementation/<slug>.yaml`, id `implementation:<slug>`; third parties in `nodes/integration/`. Everything you write is `status: proposed`, including links. Never set `confirmed`, never fill in `reviewed_by`, never delete a node someone else wrote.
+Code nodes follow the same file rules as everything else: `nodes/implementation/<slug>.yaml`, id `implementation:<slug>`; third parties in `nodes/integration/`. Everything you write is `status: proposed`, including links. Never set `confirmed`, never fill in `reviewed_by`, never take `review.evidence: inferred` off a draft, never delete a node someone else wrote.
 
 ```yaml
 id: implementation:risk-screening
@@ -119,6 +156,6 @@ If the map has apps, propose `part_of` from each code node to the app it serves 
    - They don't know: leave it. `orbit gaps` and `orbit agenda` keep asking, routed to whoever wrote the calling code.
    Calls nothing on the map serves are dependencies nobody has recorded. Ask what serves them; if nobody here knows, they stay on the agenda too.
 3. Run `orbit survey` again and show the difference: what is now on the map, what is still dark, how many questions were raised.
-4. Summarize for the person, business first: which use cases and rules now have code tied to them, which still have none, what the code does that nobody has explained.
-5. Branch `knowledge/survey-<repo>-<slice>`, commit, and open a pull request titled "Survey: <repo> <slice>". Say in the description that every link is a reading of the code and needs someone who knows the area.
-6. Offer the next step: `orbit agenda <knowledge-dir>` now carries the questions, and a knowledge-interview with whoever knows the area is how they get answered. The answers, in that person's words, are where use cases and rules come from.
+4. Summarize for the person, business first: which use cases and rules now have code tied to them, which still have none, what the code does that nobody has explained. In draft mode, list the drafts last and on their own, as guesses.
+5. Branch `knowledge/survey-<repo>-<slice>`, commit, and open a pull request titled "Survey: <repo> <slice>". Say in the description that every link is a reading of the code and needs someone who knows the area. In draft mode, say too that the personas, use cases, rules and concepts in it are Inferred: approving the pull request records the guesses, it doesn't make them true.
+6. Offer the next step: `orbit agenda <knowledge-dir>` now carries the questions and the drafts, and a knowledge-interview with whoever knows the area is how they get answered. The answers, in that person's words, are where use cases and rules come from; a draft is only something to answer against.

@@ -1,5 +1,5 @@
 import { Graph } from "./graph.js";
-import { TRUST_WORDS, type Edge, type KNode, type Trust } from "./model.js";
+import { TRUST_ORDER, TRUST_WORDS, type Edge, type KNode, type Trust } from "./model.js";
 import { linkTrust } from "./why.js";
 import { isLibrary, sharedIds } from "./shared.js";
 
@@ -39,9 +39,7 @@ export interface SystemView {
 }
 
 const ROW: Record<string, Row> = { persona: "people", use_case: "use_cases", app: "apps", server: "hosting", database: "hosting", integration: "hosting" };
-/** Weakest first. */
-const ORDER: Trust[] = ["known-false", "needs-recheck", "unreviewed", "single-source", "reviewed"];
-const rank = (t: Trust) => ORDER.indexOf(t);
+const rank = (t: Trust) => TRUST_ORDER.indexOf(t);
 const weakest = (...ts: Trust[]) => ts.reduce((a, b) => (rank(b) < rank(a) ? b : a), "reviewed" as Trust);
 
 const live = (e: Edge) => e.status !== "contradicted";

@@ -161,6 +161,7 @@ function toNode(file: string, doc: Record<string, unknown>, problems: Problem[])
     bypass: asString(r.bypass),
     verified_at: asString(r.verified_at),
     stamp: asStamp(r.stamp),
+    evidence: asString(r.evidence) as Review["evidence"],
   };
   const links: Link[] = [];
   const rawLinks = doc.links;

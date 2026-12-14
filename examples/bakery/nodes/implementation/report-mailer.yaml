@@ -12,3 +12,8 @@ links:
   - to: integration:mailpost
     type: depends_on
     status: proposed
+  - to: use_case:review-weekly-preorders
+    type: realizes
+    status: proposed
+    evidence: inferred
+    note: SendAsync mails a CSV of the last seven days' preorders per store, with a late flag, every Monday at 6 a.m.

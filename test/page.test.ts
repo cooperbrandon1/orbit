@@ -49,7 +49,7 @@ test("the page builds from the example with every trust word and no gaps", () =>
       checks: CHECKS,
     }),
   );
-  assert.equal(trustTable(read("docs/model.md")).length, 5);
+  assert.equal(trustTable(read("docs/model.md")).length, 6);
   assert.ok(!/undefined|NaN/.test(html), "Something on the page came out empty");
   assert.ok(html.includes("TradeDesk/orders delivers Place a standing order"));
 });
