@@ -103,7 +103,7 @@ test("a config type's layer: old names still load with a warning; unknown ones a
 
 test("server fields: only on servers, as text (platform may be a list)", () => {
   const server = (more: Record<string, unknown>) => ({ id: "server:box", type: "server", title: "Box", status: "proposed", summary: "A box.", review: { author: "ana" }, ...more });
-  assert.deepEqual(errors(memRepo([server({ hosts: ["box.example", "10.0.0.4"], os: "Ubuntu 22.04", platform: ["nginx 1.24", "Node 20"], hosting: "Rented VM" })])), []);
+  assert.deepEqual(errors(memRepo([server({ hosts: ["box.example"], os: "Linux", platform: ["nginx", "Node"], hosting: "Rented VM" })])), []);
   assert.ok(errors(memRepo([server({ os: ["Ubuntu", "22.04"] })])).includes("`os` is one line of text."));
   const persona = { id: "persona:p", type: "persona", title: "P", status: "proposed", summary: "P.", os: "macOS", review: { author: "ana" } };
   assert.ok(errors(memRepo([persona])).includes("Only servers have `os`."));

@@ -1068,7 +1068,6 @@ Reached at: web.bakery.example
 
 The rented virtual machine that runs the apps stores and trade customers use day to day.
 Reached at: apps.bakery.example
-Reached at: 10.20.0.15
 
 ## Open questions
 

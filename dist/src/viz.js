@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fieldList } from "./graph.js";
 import { coverage } from "./coverage.js";
-import { LAYERS } from "./model.js";
+import { CATEGORIES, LAYERS, UNSORTED_LABEL } from "./model.js";
+import { gapCategory } from "./category.js";
 import { whySentences } from "./why.js";
 import { blastAll, picksAll, SHOW_DEFAULT, systemView } from "./system.js";
 import { sourceView } from "./sources.js";
@@ -42,7 +43,8 @@ export function mapData(g, focus) {
             return out;
         }),
         edges: g.edges.map((e) => ({ from: e.from, to: e.to, type: e.type, status: e.status, ...(e.note ? { note: e.note } : {}), ...(e.evidence ? { evidence: e.evidence } : {}) })),
-        gaps: g.repo.gaps.filter((x) => x.status === "open").map((x) => ({ id: x.id, kind: x.kind, question: x.question, ...(x.found ? { found: x.found } : {}), route_to: x.route_to, about: x.about })),
+        gaps: g.repo.gaps.filter((x) => x.status === "open").map((x) => ({ id: x.id, kind: x.kind, category: gapCategory(g, x) ?? null, question: x.question, ...(x.found ? { found: x.found } : {}), route_to: x.route_to, about: x.about })),
+        categories: [...CATEGORIES, { id: null, label: UNSORTED_LABEL }],
         coverage: coverage(g),
         system: systemData(g),
     };

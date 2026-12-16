@@ -1,5 +1,6 @@
 id: gap:price-tier-worked-out-twice
 question: The wholesale price tier is worked out twice, by fnGetTier() in TradeDesk's inc_pricing.asp and by PriceTierCalculator in Bakery.Common. Do the two give every account the same tier, and which one should the Wholesale portal keep?
+category: technical
 status: open
 about:
   - implementation:trade-desk-pricing

@@ -29,7 +29,9 @@ orbit reject [dir] <id> --by <user>           A person says it is wrong and noth
                                               Each of these three writes the node and prints the commit message.
 orbit search [dir] <words>                    Find nodes.
 orbit agenda [dir] [topic|id] [--for <user>]  An interview agenda: what to confirm, correct and draw out.
-orbit gaps [dir]                              Reports that the map doesn't match, open questions, and those the map implies.
+           [--category business|technical]
+orbit gaps [dir] [--for <user>]               Reports that the map doesn't match, open questions, and those the map implies,
+           [--category business|technical]     sorted by who can answer: how people work, or how it's built and where it runs.
 orbit servers [dir]                           Every server and the apps and code that run on it.
 orbit databases [dir]                         Every database and the apps and code that use it.
 orbit shared [dir]                            Code built into more than one app, what it builds in, and the order to port it in.
@@ -37,6 +39,8 @@ orbit includes --code-dir <dir> [--map /includes=<dir>]...  What builds what in,
 orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --demo-calls: try the page's Confirm, Override and
                                               Reject buttons in the browser; nothing is saved.
 ```
+
+`trace`, `context` and `blast` take a node's id, its title or any other name it goes by (`also_called`).
 
 `gaps`, `agenda` and `similar` show ten per section and say how many more there are, so a big map doesn't fill an agent's context. `--limit <n>` changes that; `--limit 0` shows everything, and `--json` always lists every one.
 

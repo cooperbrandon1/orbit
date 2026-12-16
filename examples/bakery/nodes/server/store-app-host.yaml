@@ -8,11 +8,10 @@ also_called:
 environment: production
 hosts:
   - apps.bakery.example
-  - 10.20.0.15
-os: Ubuntu 22.04
+os: Linux
 platform:
-  - nginx 1.24
-  - .NET 8
+  - nginx
+  - .NET
 hosting: Rented VM from the hosting company
 review:
   author: sam

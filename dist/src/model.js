@@ -59,6 +59,12 @@ export const CORE_LINK_TYPES = [
 export const STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 export const EVIDENCE = ["stated", "observed", "inferred"];
 export const GAP_KINDS = ["question", "report"];
+export const CATEGORIES = [
+    { id: "business", label: "Business questions" },
+    { id: "technical", label: "Technical questions" },
+];
+/** Recorded questions nobody has put on a side, and what they are about doesn't settle it. */
+export const UNSORTED_LABEL = "Not sorted yet";
 /** True for knowledge an agent read out of code or documents that no person has said yet, whatever its status. */
 export const isInferred = (n) => n.review.evidence === "inferred";
 export function trustOf(n) {

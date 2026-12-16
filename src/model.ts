@@ -152,9 +152,22 @@ export interface KNode {
 export type GapKind = "question" | "report";
 export const GAP_KINDS: GapKind[] = ["question", "report"];
 
+/**
+ * Who can answer a question. business: how people work and what the business wants (who reads this, what happens
+ * next, is that a rule). technical: how it is built and where it runs (which repo, which site serves which app).
+ */
+export type Category = "business" | "technical";
+export const CATEGORIES: { id: Category; label: string }[] = [
+  { id: "business", label: "Business questions" },
+  { id: "technical", label: "Technical questions" },
+];
+/** Recorded questions nobody has put on a side, and what they are about doesn't settle it. */
+export const UNSORTED_LABEL = "Not sorted yet";
+
 export interface Gap {
   id: string;
   kind: GapKind;
+  category?: Category;
   question: string;
   /** For a report: what was actually found, in plain words. */
   found?: string;
@@ -163,6 +176,7 @@ export interface Gap {
   raised_by?: string;
   /** Where the question came from, e.g. `code:shop/src/Legacy/Tax.cs#Compute` for one a code survey raised. */
   sources: string[];
+  notes?: string;
   status: "open" | "answered";
   file: string;
 }

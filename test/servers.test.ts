@@ -55,9 +55,9 @@ test("once a map has servers, it asks where each app runs and what runs on an em
 
 test("orbit servers lists every server with what it is, its apps and code, and the apps with none", () => {
   const text = serversText(bakery());
-  assert.match(text, /Office server \(production\)  server:office-server  \[Unreviewed\]\n  Windows 10 Pro · \.NET Framework 4\.8 · .*\n  Hosts: backoffice-01\n  Apps: Back office, Price book, Recipe book, Trade desk\n  Code: Month-end export, Nightly cleanup job/);
-  assert.match(text, /Old reports box .*\n  Windows 7\n  Nothing recorded runs here\./);
-  assert.match(text, /Store app host .*\n.*\n  Hosts: apps\.bakery\.example, 10\.20\.0\.15\n  Apps: Catering portal, Kitchen display, Staff rota, Store till, Wholesale portal/);
+  assert.match(text, /Office server \(production\)  server:office-server  \[Unreviewed\]\n  Windows · \.NET Framework · .*\n  Hosts: backoffice-01\n  Also called: back office PC\n  Apps: Back office, Price book, Recipe book, Trade desk\n  Code: Month-end export, Nightly cleanup job/);
+  assert.match(text, /Old reports box .*\n  Windows\n  Nothing recorded runs here\./);
+  assert.match(text, /Store app host .*\n.*\n  Hosts: apps\.bakery\.example\n  Also called: app box\n  Apps: Catering portal, Kitchen display, Staff rota, Store till, Wholesale portal/);
   assert.match(text, /Apps with no server recorded: Driver app$/);
 });
 

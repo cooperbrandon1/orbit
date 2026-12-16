@@ -649,19 +649,19 @@ var require_Alias = __commonJS({
           if (ctx)
             ctx.aliasResolveCache = nodes;
         }
-        let found = void 0;
+        let found2 = void 0;
         for (const node of nodes) {
           if (node === this)
             break;
           if (node.anchor === this.source)
-            found = node;
+            found2 = node;
         }
-        if (found && ctx) {
+        if (found2 && ctx) {
           const { anchors: anchors2, doc: doc2, maxAliasCount } = ctx;
-          let data = anchors2.get(found);
+          let data = anchors2.get(found2);
           if (!data) {
-            toJS.toJS(found, null, ctx);
-            data = anchors2.get(found);
+            toJS.toJS(found2, null, ctx);
+            data = anchors2.get(found2);
           }
           if (data?.res === void 0) {
             const msg = "This should not happen: Alias anchor was not resolved?";
@@ -670,14 +670,14 @@ var require_Alias = __commonJS({
           if (maxAliasCount >= 0) {
             data.count += 1;
             if (data.aliasCount === 0)
-              data.aliasCount = getAliasCount(doc2, found, anchors2);
+              data.aliasCount = getAliasCount(doc2, found2, anchors2);
             if (data.count * data.aliasCount > maxAliasCount) {
               const msg = "Excessive alias count indicates a resource exhaustion attack";
               throw new ReferenceError(msg);
             }
           }
         }
-        return found;
+        return found2;
       }
       toJSON(_arg, ctx) {
         if (!ctx)
@@ -3783,7 +3783,7 @@ var require_resolve_props = __commonJS({
       let tag = null;
       let newlineAfterProp = null;
       let comma = null;
-      let found = null;
+      let found2 = null;
       let start = null;
       for (const token of tokens) {
         if (reqSpace) {
@@ -3820,7 +3820,7 @@ var require_resolve_props = __commonJS({
             if (atNewline) {
               if (comment)
                 comment += token.source;
-              else if (!found || indicator !== "seq-item-ind")
+              else if (!found2 || indicator !== "seq-item-ind")
                 spaceBefore = true;
             } else
               commentSep += token.source;
@@ -3854,9 +3854,9 @@ var require_resolve_props = __commonJS({
           case indicator:
             if (anchor || tag)
               onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`);
-            if (found)
+            if (found2)
               onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow ?? "collection"}`);
-            found = token;
+            found2 = token;
             atNewline = indicator === "seq-item-ind" || indicator === "explicit-key-ind";
             hasSpace = false;
             break;
@@ -3885,7 +3885,7 @@ var require_resolve_props = __commonJS({
         onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
       return {
         comma,
-        found,
+        found: found2,
         spaceBefore,
         comment,
         hasNewline,
@@ -7430,6 +7430,11 @@ var CORE_LINK_TYPES = [
 var STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 var EVIDENCE = ["stated", "observed", "inferred"];
 var GAP_KINDS = ["question", "report"];
+var CATEGORIES = [
+  { id: "business", label: "Business questions" },
+  { id: "technical", label: "Technical questions" }
+];
+var UNSORTED_LABEL = "Not sorted yet";
 var isInferred = (n) => n.review.evidence === "inferred";
 function trustOf(n) {
   switch (n.status) {
@@ -7480,17 +7485,17 @@ var asStamp = (v) => {
   return { by: asString(o.by) ?? "", on: on ?? "" };
 };
 var CONFIG = "orbit.config.yaml";
-function configLayer(type, named, problems) {
-  if (named === void 0)
+function configLayer(type, named2, problems) {
+  if (named2 === void 0)
     return "use_cases";
-  if (LAYERS.some((l) => l.id === named))
-    return named;
-  const now = RENAMED_LAYERS[named];
+  if (LAYERS.some((l) => l.id === named2))
+    return named2;
+  const now = RENAMED_LAYERS[named2];
   if (now) {
-    problems.push({ level: "warning", file: CONFIG, message: `Type \`${type}\` names layer \`${named}\`, which is now called \`${now}\`. Change it in the config; the old name still works for now.` });
+    problems.push({ level: "warning", file: CONFIG, message: `Type \`${type}\` names layer \`${named2}\`, which is now called \`${now}\`. Change it in the config; the old name still works for now.` });
     return now;
   }
-  problems.push({ level: "error", file: CONFIG, message: `Type \`${type}\` names layer \`${named}\`, which isn't a layer. Use one of: ${LAYERS.map((l) => l.id).join(", ")}.` });
+  problems.push({ level: "error", file: CONFIG, message: `Type \`${type}\` names layer \`${named2}\`, which isn't a layer. Use one of: ${LAYERS.map((l) => l.id).join(", ")}.` });
   return "use_cases";
 }
 function readConfig(src, problems) {
@@ -7640,15 +7645,21 @@ function loadFrom(src, root) {
       if (!GAP_KINDS.includes(kind)) {
         problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question" or "report"; got "${kind}".` });
       }
+      const category = asString(g.category);
+      if (category && !CATEGORIES.some((c) => c.id === category)) {
+        problems.push({ level: "error", file, id, message: `A question's \`category\` is "business" (how people work) or "technical" (how it is built and where it runs); got "${category}".` });
+      }
       gaps.push({
         id,
         kind: kind === "report" ? "report" : "question",
+        category: CATEGORIES.find((c) => c.id === category)?.id,
         question,
         found: asString(g.found),
         route_to: asString(g.route_to),
         about: asStrings(g.about),
         raised_by: asString(g.raised_by),
         sources: asStrings(g.sources),
+        notes: asString(g.notes),
         status: asString(g.status) === "answered" ? "answered" : "open",
         file
       });
@@ -8371,7 +8382,7 @@ function matchCalls(g, limit = 20) {
       const host = call.host?.toLowerCase();
       const ownerMap = host ? hostOwner.get(host) : void 0;
       const owners = ownerMap ? [...ownerMap.keys()] : [];
-      const found = [];
+      const found2 = [];
       for (const server of servers) {
         if (server.id === caller.id)
           continue;
@@ -8411,22 +8422,22 @@ function matchCalls(g, limit = 20) {
             reasons.push(`That is once the leading /${m.dropped.join("/")} is taken as part of the base address.`);
             rank2 -= 1;
           }
-          found.push({ m: { from: caller.id, call, to: server.id, endpoint: ep, reasons, rank: rank2 }, hosted, telling: telling.length });
+          found2.push({ m: { from: caller.id, call, to: server.id, endpoint: ep, reasons, rank: rank2 }, hosted, telling: telling.length });
         }
       }
-      if (!found.length) {
+      if (!found2.length) {
         report.unknown.push({ from: caller.id, call });
         continue;
       }
-      if (found.length > 1) {
-        for (const f of found) {
-          const others = found.filter((o) => o !== f).map((o) => g.byId.get(o.m.to).title);
+      if (found2.length > 1) {
+        for (const f of found2) {
+          const others = found2.filter((o) => o !== f).map((o) => g.byId.get(o.m.to).title);
           f.m.reasons.push(`${others.join(" and ")} also serve${others.length === 1 ? "s" : ""} it.`);
           f.m.rank -= others.length;
         }
       }
       let asked = false;
-      for (const f of found) {
+      for (const f of found2) {
         const link = dependsOn(g, caller.id, f.m.to);
         if (link?.status === "contradicted")
           report.rejected++;
@@ -8439,7 +8450,7 @@ function matchCalls(g, limit = 20) {
         asked = true;
       }
       if (!asked)
-        report.tooCommon.push({ from: caller.id, call, matches: found.length });
+        report.tooCommon.push({ from: caller.id, call, matches: found2.length });
     }
   }
   report.candidates.sort((a, b) => b.rank - a.rank || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
@@ -8507,6 +8518,90 @@ function proposedLink(g, c) {
   };
 }
 
+// dist/src/category.js
+var sorts = {
+  server: "technical",
+  database: "technical",
+  integration: "technical",
+  // "Who reads this report?" and "which repo is this in?" are both about code, so code and apps settle nothing.
+  implementation: void 0,
+  app: void 0
+};
+function nodeCategory(g, id) {
+  const type = g.byId.get(id)?.type ?? "";
+  return type !== "app" && g.nodeTypes.get(type)?.layer === "implementation" ? "technical" : "business";
+}
+function gapCategory(g, gap) {
+  if (gap.category)
+    return gap.category;
+  const sides = gap.about.map((id) => {
+    const type = g.byId.get(id)?.type ?? "";
+    return g.nodeTypes.get(type)?.layer === "implementation" ? sorts[type] : g.byId.has(id) ? "business" : void 0;
+  });
+  if (sides.includes("business"))
+    return "business";
+  return sides.length && sides.every((s) => s === "technical") ? "technical" : void 0;
+}
+var QUESTION_KINDS = {
+  "Doesn't match": { ask: "Settle what someone found doesn't match the map", means: "Someone found, during real work, that the map says something else. A person decides which is right." },
+  "Known false": { ask: "Check what is recorded as false", means: "Recorded as wrong. Is that still the case?" },
+  "Needs re-check": { ask: "Re-check what may have changed", means: "Was confirmed; something changed since." },
+  "Open question": { ask: "Questions already asked and not answered", means: "Questions someone has asked and nobody has answered." },
+  "Nobody uses": { ask: "Ask who uses it", means: "Apps on the map with no use case: nobody has said who uses them, or for what." },
+  Unreviewed: { ask: "Confirm or correct", means: "Rules, objectives and apps recorded but not yet checked. Confirm or correct." },
+  "From a document": { ask: "Double-check what came from documents, oldest first", means: "Recorded from a document, oldest first. Documents go out of date; check before relying on these." },
+  Inferred: { ask: "Settle what was read out of code and documents, best supported first", means: "Read out of code or documents, best supported first. Nobody has said these yet: is each one right, and why?" },
+  "Single source": { ask: "Find a second source", means: "Confirmed on one person's word. A second person would make these Reviewed." },
+  "No rules": { ask: "Draw out the rules", means: "Use cases with no recorded rules. Are there really none?" },
+  "No objective": { ask: "Ask why", means: "Use cases with no recorded reason the business wants them." },
+  "Nothing advances": { ask: "Connect objectives to work", means: "Objectives no use case is tied to." },
+  "Nothing built": { ask: "Ask what it is built from", means: "Apps with no code tied to them yet." },
+  "Where it runs": { ask: "Ask where it runs", means: "Apps and databases with no server recorded." },
+  "Nothing runs here": { ask: "Ask what runs here", means: "Servers with nothing recorded on them." },
+  "Nothing uses it": { ask: "Ask what uses it", means: "Databases no app or code is recorded using." },
+  "Possible connection": { ask: "Settle which code calls which", means: "Requests that look like they reach other code on the map. Do they?" },
+  "Unknown dependency": { ask: "Find what serves these requests", means: "Requests nothing on the map serves." },
+  "Dark code": { ask: "Explain code nobody has tied to a person", means: "Code with no path to anyone it serves." },
+  "Nothing implements": { ask: "Find what implements these", means: "Use cases with no code behind them." },
+  "Unenforced rule": { ask: "Find where rules are enforced", means: "Rules no code is recorded as enforcing." }
+};
+var KIND_ORDER = Object.keys(QUESTION_KINDS);
+
+// dist/src/safety.js
+var IPV4 = /(?<![\w.#§-])(?<!\b(?:version|section|v)["'\s:=(]{0,3})((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})(?![\w-]|\.\d)/gi;
+var IPV6 = /(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|f(?:e[89ab]|[cd][0-9a-f])[0-9a-f]:(?:[0-9a-f]{0,4}:){1,6}[0-9a-f]{0,4})(?![\w:])/i;
+var HARMLESS = /^(127\.|0\.0\.0\.0$|255\.255\.255\.255$)/;
+var CREDENTIALS = [
+  // `Password=hunter2;`, but not a placeholder (`Password=***`, `pwd=<from the vault>`, `password=${DB_PASSWORD}`).
+  /\b(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|accountkey|sharedaccesskey)\s*=\s*["']?(?![\s*<{$%"'.;]|x{3,})[^\s;"']{3,}/i,
+  // A sign-in inside an address: postgres://orders:hunter2@host
+  /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:(?![*<{$%])[^\s/@]+@/i,
+  // A connection string, with or without its password.
+  /\b(?:data source|server|host)\s*=\s*[^;\s][^;]*;\s*(?:initial catalog|database|user id|uid|user|port)\s*=/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]+)/
+];
+function leaksIn(text) {
+  const out = [];
+  if ([...text.matchAll(IPV4)].some((m) => !HARMLESS.test(m[1])) || IPV6.test(text))
+    out.push("address");
+  if (CREDENTIALS.some((re) => re.test(text)))
+    out.push("credential");
+  return out;
+}
+var strings = (v) => typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === "object" ? Object.values(v).flatMap(strings) : [];
+var found = (parts) => parts.flatMap(([field2, v]) => [...new Set(strings(v).flatMap(leaksIn))].map((leak) => ({ field: field2, leak })));
+var nodeLeaks = (n) => found([
+  ["title", n.title],
+  ...Object.entries(n.fields).filter(([k]) => k !== "paths"),
+  ["review.sources", n.review.sources],
+  ["review.bypass", n.review.bypass],
+  ["links", n.links.map((l) => l.note)]
+]);
+var gapLeaks = (x) => found([["question", x.question], ["found", x.found], ["notes", x.notes], ["sources", x.sources]]);
+var leakMessage = ({ field: field2, leak }) => leak === "address" ? `\`${field2}\` holds a network address. Leave it out: a name, even one the team made up, is enough to say what runs where.` : `\`${field2}\` looks like it holds a password, key or connection string. Take it out. If it has been committed or shared, change it too: it stays in git's history.`;
+var hasVersion = (v) => strings(v).some((s) => /\d/.test(s));
+
 // dist/src/validate.js
 var SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -8552,6 +8647,12 @@ function validate(repo) {
       err(file, id, "`paths` must be a list of globs.");
     for (const m of callFieldProblems(n))
       err(file, id, m);
+    for (const l of nodeLeaks(n))
+      err(file, id, leakMessage(l));
+    for (const f of ["os", "platform", "engine"]) {
+      if (hasVersion(n.fields[f]))
+        warn(file, id, `\`${f}\` gives a version, which tells an attacker what to try. The product's name is enough ("Windows", "PostgreSQL").`);
+    }
     for (const f of SERVER_FIELDS) {
       const v = n.fields[f];
       if (v == null)
@@ -8703,6 +8804,11 @@ function validate(repo) {
     }
   }
   for (const gap of repo.gaps) {
+    for (const l of gapLeaks(gap))
+      err(gap.file, gap.id, leakMessage(l));
+    if (gap.status === "open" && !gapCategory(g, gap)) {
+      warn(gap.file, gap.id, "Nothing says who can answer this. Add `category: business` (how people work) or `category: technical` (how it is built and where it runs).");
+    }
     for (const a of gap.about)
       if (!byId.has(a))
         err(gap.file, gap.id, `Gap is about ${missing(a)}.`);
@@ -9063,15 +9169,15 @@ function questions(g, within) {
   const qs = [];
   const open = g.repo.gaps.filter((gap) => gap.status === "open" && !(within && gap.about.length && !gap.about.some(inScope)));
   for (const gap of open.filter((x) => x.kind === "report")) {
-    qs.push({ kind: "Doesn't match", about: gap.about[0], text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), routeTo: gap.route_to });
+    qs.push({ kind: "Doesn't match", category: gapCategory(g, gap), about: gap.about[0], text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), routeTo: gap.route_to });
   }
   for (const gap of open.filter((x) => x.kind !== "report")) {
-    qs.push({ kind: "Open question", about: gap.about[0], text: gap.sources.length ? `${gap.question} Seen in ${gap.sources.join(", ")}.` : gap.question, routeTo: gap.route_to });
+    qs.push({ kind: "Open question", category: gapCategory(g, gap), about: gap.about[0], text: gap.sources.length ? `${gap.question} Seen in ${gap.sources.join(", ")}.` : gap.question, routeTo: gap.route_to });
   }
   for (const e of c.contradictions) {
     if (!inScope(e.from) && !inScope(e.to))
       continue;
-    qs.push({ kind: "Known false", about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
+    qs.push({ kind: "Known false", category: nodeCategory(g, e.from), about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
   }
   const fromDocs = [];
   const inferred = [];
@@ -9081,38 +9187,38 @@ function questions(g, within) {
     const trust = g.trust(n.id);
     const owner = field(n, "owner") ?? n.review.author;
     if (trust === "needs-recheck")
-      qs.push({ kind: "Needs re-check", about: n.id, text: `Is this still true? ${n.title}: ${gist(n)}`, routeTo: owner });
+      qs.push({ kind: "Needs re-check", category: nodeCategory(g, n.id), about: n.id, text: `Is this still true? ${n.title}: ${gist(n)}`, routeTo: owner });
     if (trust === "single-source")
-      qs.push({ kind: "Single source", about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
+      qs.push({ kind: "Single source", category: nodeCategory(g, n.id), about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
     const doc = docOrigin(n);
     if (trust === "inferred") {
       const why = inferredNote(n);
-      inferred.push({ n: corroboration(n), q: { kind: "Inferred", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
+      inferred.push({ n: corroboration(n), q: { kind: "Inferred", category: "business", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
     } else if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
-      fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
+      fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", category: "business", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
     } else if (trust === "unreviewed" && (n.type === "rule" || n.type === "objective" || n.type === "app")) {
-      qs.push({ kind: "Unreviewed", about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
+      qs.push({ kind: "Unreviewed", category: nodeCategory(g, n.id), about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
     }
   }
   qs.push(...fromDocs.sort((a, b) => a.date.localeCompare(b.date)).map((x) => x.q));
   qs.push(...inferred.sort((a, b) => b.n - a.n).map((x) => x.q));
-  const ask = (kind, ids, text) => {
+  const ask = (kind, category, ids, text) => {
     for (const id of ids)
       if (inScope(id) && !isInferred(g.byId.get(id)))
-        qs.push({ kind, about: id, text: text(g.byId.get(id)) });
+        qs.push({ kind, category, about: id, text: text(g.byId.get(id)) });
   };
-  ask("Dark code", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
-  ask("Nothing implements", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
-  ask("Nothing advances", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
-  ask("Unenforced rule", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
+  ask("Dark code", "technical", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
+  ask("Nothing implements", "technical", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
+  ask("Nothing advances", "business", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
+  ask("Unenforced rule", "technical", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
   for (const u of g.ofType("use_case")) {
     if (!inScope(u.id) || isInferred(u))
       continue;
     if (!g.edgesOf(u.id).some((e) => e.type === "constrains" && e.to === u.id && g.live(e))) {
-      qs.push({ kind: "No rules", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
+      qs.push({ kind: "No rules", category: "business", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
     }
     if (!g.reachesType(u.id, "objective"))
-      qs.push({ kind: "No objective", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
+      qs.push({ kind: "No objective", category: "business", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
   }
   const calls = matchCalls(g, 0);
   const callOwner = (id) => {
@@ -9123,22 +9229,22 @@ function questions(g, within) {
     if (!inScope(c2.from) && !inScope(c2.to))
       continue;
     const from = g.byId.get(c2.from).title, to = g.byId.get(c2.to).title;
-    qs.push({ kind: "Possible connection", about: c2.from, text: `Does ${from} call ${to}? ${from} makes ${c2.call.route.text}${c2.call.at ? ` at ${c2.call.at}` : ""}. ${c2.reasons.join(" ")}`, routeTo: callOwner(c2.from) });
+    qs.push({ kind: "Possible connection", category: "technical", about: c2.from, text: `Does ${from} call ${to}? ${from} makes ${c2.call.route.text}${c2.call.at ? ` at ${c2.call.at}` : ""}. ${c2.reasons.join(" ")}`, routeTo: callOwner(c2.from) });
   }
   for (const u of calls.unknown) {
     if (!inScope(u.from))
       continue;
     const n = g.byId.get(u.from);
-    qs.push({ kind: "Unknown dependency", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from) });
+    qs.push({ kind: "Unknown dependency", category: "technical", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from) });
   }
   for (const a of g.ofType("app")) {
     if (!inScope(a.id))
       continue;
     const m = membersOf(g, a.id);
     if (!m.useCases.length)
-      qs.push({ kind: "Nobody uses", about: a.id, text: `Who uses ${a.title}, and what do they do in it?` });
+      qs.push({ kind: "Nobody uses", category: "business", about: a.id, text: `Who uses ${a.title}, and what do they do in it?` });
     if (!m.code.length && g.ofType("implementation").length)
-      qs.push({ kind: "Nothing built", about: a.id, text: `What is ${a.title} built from: which repos or services?` });
+      qs.push({ kind: "Nothing built", category: "technical", about: a.id, text: `What is ${a.title} built from: which repos or services?` });
   }
   const servers = g.ofType("server");
   for (const s of servers) {
@@ -9146,7 +9252,7 @@ function questions(g, within) {
       continue;
     const r = runningOn(g, s.id);
     if (!r.apps.length && !r.code.length && !r.databases.length)
-      qs.push({ kind: "Nothing runs here", about: s.id, text: `What runs on ${s.title}?` });
+      qs.push({ kind: "Nothing runs here", category: "technical", about: s.id, text: `What runs on ${s.title}?` });
   }
   if (servers.length) {
     for (const a of g.ofType("app")) {
@@ -9154,7 +9260,7 @@ function questions(g, within) {
         continue;
       if (membersOf(g, a.id).code.some((c2) => serversOf(g, c2.id).length))
         continue;
-      qs.push({ kind: "Where it runs", about: a.id, text: `Which servers does ${a.title} run on?` });
+      qs.push({ kind: "Where it runs", category: "technical", about: a.id, text: `Which servers does ${a.title} run on?` });
     }
   }
   for (const d of g.ofType("database")) {
@@ -9162,9 +9268,9 @@ function questions(g, within) {
       continue;
     const u = usersOf(g, d.id);
     if (!u.apps.length && !u.code.length)
-      qs.push({ kind: "Nothing uses it", about: d.id, text: `Which apps or code use ${d.title}?` });
+      qs.push({ kind: "Nothing uses it", category: "technical", about: d.id, text: `Which apps or code use ${d.title}?` });
     if (servers.length && !u.servers.length)
-      qs.push({ kind: "Where it runs", about: d.id, text: `Which server does ${d.title} run on?` });
+      qs.push({ kind: "Where it runs", category: "technical", about: d.id, text: `Which server does ${d.title} run on?` });
   }
   return qs;
 }
@@ -9181,6 +9287,8 @@ function serversText(g) {
       out.push(`  ${about.join(" \xB7 ")}`);
     if (fieldList(s, "hosts").length)
       out.push(`  Hosts: ${fieldList(s, "hosts").join(", ")}`);
+    if (fieldList(s, "also_called").length)
+      out.push(`  Also called: ${fieldList(s, "also_called").join(", ")}`);
     const r = runningOn(g, s.id);
     if (!r.apps.length && !r.code.length && !r.databases.length)
       out.push("  Nothing recorded runs here.");
@@ -9221,31 +9329,62 @@ function databasesText(g) {
 }
 var DEFAULT_LIMIT = 10;
 var capped = (list2, limit) => limit > 0 && list2.length > limit ? { shown: list2.slice(0, limit), more: list2.length - limit } : { shown: list2, more: 0 };
-function gapsText(g, limit = DEFAULT_LIMIT) {
-  const qs = questions(g);
-  if (!qs.length)
-    return "No open questions.";
-  const groups = /* @__PURE__ */ new Map();
+function askedOf(qs, { forPerson, category }) {
+  return qs.filter((q) => {
+    if (forPerson && q.routeTo)
+      return q.routeTo.toLowerCase() === forPerson.toLowerCase();
+    return !category || q.category === category;
+  });
+}
+function bySide(qs) {
+  return [...CATEGORIES, { id: void 0, label: UNSORTED_LABEL }].map((c) => ({ label: c.label, questions: qs.filter((q) => q.category === c.id) })).filter((s) => s.questions.length).map((s) => ({ ...s, kinds: KIND_ORDER.map((kind) => ({ kind, questions: s.questions.filter((q) => q.kind === kind) })).filter((k) => k.questions.length) }));
+}
+function whoToAsk(qs) {
+  const n = /* @__PURE__ */ new Map();
   for (const q of qs)
-    groups.set(q.kind, [...groups.get(q.kind) ?? [], q]);
+    if (q.routeTo)
+      n.set(q.routeTo, (n.get(q.routeTo) ?? 0) + 1);
+  const people2 = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([who, k]) => `${who} ${k}`);
+  const open = qs.filter((q) => !q.routeTo).length;
+  return [...people2, ...open ? [`nobody named ${open}`] : []].join(", ");
+}
+var UNSORTED_HELP = "Give each one `category: business` or `category: technical` in its file.";
+var leftOut = (all, category) => {
+  const n = category ? all.filter((q) => !q.category).length : 0;
+  return n ? `${plural(n, "question isn't", "questions aren't")} sorted yet. ${UNSORTED_HELP}` : "";
+};
+function gapsText(g, limit = DEFAULT_LIMIT, asking = {}) {
+  const all = questions(g);
+  const qs = askedOf(all, asking);
+  const note = leftOut(all, asking.category);
+  if (!qs.length)
+    return ["No open questions.", note].filter(Boolean).join(" ");
   const out = [];
-  for (const [kind, list2] of groups) {
-    out.push(`${kind} (${list2.length})`);
-    const { shown, more } = capped(list2, limit);
-    for (const q of shown)
-      out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}`);
-    if (more)
-      out.push(`  \u2026and ${more} more. --limit 0 shows all; --json lists every one.`);
+  for (const side of bySide(qs)) {
+    out.push(`${side.label.toUpperCase()} (${side.questions.length})`, `Ask: ${whoToAsk(side.questions)}`);
+    if (side.label === UNSORTED_LABEL)
+      out.push(UNSORTED_HELP);
     out.push("");
+    for (const { kind, questions: list2 } of side.kinds) {
+      out.push(`${kind} (${list2.length})`);
+      const { shown, more } = capped(list2, limit);
+      for (const q of shown)
+        out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}`);
+      if (more)
+        out.push(`  \u2026and ${more} more. --limit 0 shows all; --json lists every one.`);
+      out.push("");
+    }
   }
+  if (note)
+    out.push(note);
   return out.join("\n").trimEnd();
 }
-function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
+function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, category) {
   let within;
   let heading = `Interview agenda: ${g.repo.config.name}`;
   if (topic) {
-    const found = g.byId.has(topic) ? [topic] : search(g, topic, 6).map((h) => h.node.id);
-    const start = [...new Set(found.flatMap((id) => {
+    const found2 = g.byId.has(topic) ? [topic] : search(g, topic, 6).map((h) => h.node.id);
+    const start = [...new Set(found2.flatMap((id) => {
       if (g.byId.get(id)?.type !== "app")
         return [id];
       const m = membersOf(g, id);
@@ -9267,44 +9406,27 @@ function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
       within.add(r.id);
     heading = `Interview agenda: ${topic}`;
   }
-  let qs = questions(g, within);
-  if (forPerson)
-    qs = qs.filter((q) => !q.routeTo || q.routeTo.toLowerCase() === forPerson.toLowerCase());
-  const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Inferred", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
-  const titles = {
-    "Known false": "Check what is recorded as false",
-    "Doesn't match": "Settle what someone found doesn't match the map",
-    "Needs re-check": "Re-check what may have changed",
-    "Open question": "Questions already asked and not answered",
-    Unreviewed: "Confirm or correct",
-    "From a document": "Double-check what came from documents, oldest first",
-    Inferred: "Settle what was read out of code and documents, best supported first",
-    "Single source": "Find a second source",
-    "Unenforced rule": "Find where rules are enforced",
-    "No rules": "Draw out the rules",
-    "Dark code": "Explain code nobody has tied to a person",
-    "Nothing implements": "Find what implements these",
-    "No objective": "Ask why",
-    "Nothing advances": "Connect objectives to work",
-    "Nobody uses": "Ask who uses it",
-    "Nothing built": "Ask what it is built from"
-  };
+  const all = questions(g, within);
+  const qs = askedOf(all, { forPerson, category });
   const out = [`# ${heading}`, ""];
   if (forPerson)
     out.push(`For: ${forPerson}`, "");
   out.push(`${plural(qs.length, "question", "questions")}. Record answers as proposed knowledge; someone other than you confirms it later.`, "");
-  for (const kind of order) {
-    const list2 = qs.filter((q) => q.kind === kind);
-    if (!list2.length)
-      continue;
-    out.push(`## ${titles[kind]}`, "");
-    const { shown, more } = capped(list2, limit);
-    for (const q of shown)
-      out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.about ? ` \`${q.about}\`` : ""}`);
-    if (more)
-      out.push(`- \u2026and ${more} more. Work through these first; --limit 0 shows all.`);
-    out.push("");
+  for (const side of bySide(qs)) {
+    out.push(`## ${side.label}`, "", `Ask: ${whoToAsk(side.questions)}`, "");
+    for (const { kind, questions: list2 } of side.kinds) {
+      out.push(`### ${QUESTION_KINDS[kind].ask}`, "");
+      const { shown, more } = capped(list2, limit);
+      for (const q of shown)
+        out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.about ? ` \`${q.about}\`` : ""}`);
+      if (more)
+        out.push(`- \u2026and ${more} more. Work through these first; --limit 0 shows all.`);
+      out.push("");
+    }
   }
+  const note = leftOut(all, category);
+  if (note)
+    out.push(note);
   return out.join("\n").trimEnd() + "\n";
 }
 
@@ -9824,6 +9946,16 @@ function picksAll(g, view) {
     out.set(id, { base: [...base], context: [...context], add: keep(add), via: keep(via), options });
   }
   return out;
+}
+
+// dist/src/names.js
+var plain = (s) => s.trim().toLowerCase().replace(/^the\s+/, "").replace(/\s+/g, " ");
+function named(g, text) {
+  const exact = g.byId.get(text.trim());
+  if (exact)
+    return [exact];
+  const want = plain(text);
+  return want ? g.nodes.filter((n) => [n.title, ...fieldList(n, "also_called")].some((s) => plain(s) === want)) : [];
 }
 
 // dist/src/affected.js
@@ -10669,7 +10801,7 @@ function listData(g, generatedAt, calls) {
       // null: nothing sits above this type, so there is no "why" to read back.
       whys: top ? null : whys.map((w) => ({ parts: w.parts, trust: w.trust })),
       morePaths: more,
-      questions: qs.filter((q) => q.about === n.id).map((q) => ({ kind: q.kind, text: q.text, routeTo: q.routeTo ?? null }))
+      questions: qs.filter((q) => q.about === n.id).map((q) => ({ kind: q.kind, category: q.category ?? null, text: q.text, routeTo: q.routeTo ?? null }))
     };
   };
   const c = coverage(g);
@@ -10677,6 +10809,9 @@ function listData(g, generatedAt, calls) {
     name: g.repo.config.name,
     generatedAt,
     trustWords: TRUST_WORDS,
+    // Who can answer, in the order Home lists them, and what each kind of question means.
+    categories: [...CATEGORIES, { id: null, label: UNSORTED_LABEL }],
+    questionKinds: Object.entries(QUESTION_KINDS).map(([kind, k]) => ({ kind, means: k.means })),
     linkVerbs: Object.fromEntries(g.repo.config.links.map((l) => [l.id, l.verb])),
     calls: calls ? { mode: calls.mode } : null,
     layers: LAYERS,
@@ -10700,7 +10835,7 @@ function listData(g, generatedAt, calls) {
       sentence: falseSentence(g, x),
       note: x.note
     })),
-    questions: qs.map((q) => ({ kind: q.kind, text: q.text, about: q.about && g.byId.has(q.about) ? ref(q.about) : null, routeTo: q.routeTo ?? null }))
+    questions: qs.map((q) => ({ kind: q.kind, category: q.category ?? null, text: q.text, about: q.about && g.byId.has(q.about) ? ref(q.about) : null, routeTo: q.routeTo ?? null }))
   };
 }
 
@@ -10738,7 +10873,8 @@ function mapData(g, focus) {
       return out;
     }),
     edges: g.edges.map((e) => ({ from: e.from, to: e.to, type: e.type, status: e.status, ...e.note ? { note: e.note } : {}, ...e.evidence ? { evidence: e.evidence } : {} })),
-    gaps: g.repo.gaps.filter((x) => x.status === "open").map((x) => ({ id: x.id, kind: x.kind, question: x.question, ...x.found ? { found: x.found } : {}, route_to: x.route_to, about: x.about })),
+    gaps: g.repo.gaps.filter((x) => x.status === "open").map((x) => ({ id: x.id, kind: x.kind, category: gapCategory(g, x) ?? null, question: x.question, ...x.found ? { found: x.found } : {}, route_to: x.route_to, about: x.about })),
+    categories: [...CATEGORIES, { id: null, label: UNSORTED_LABEL }],
     coverage: coverage(g),
     system: systemData(g)
   };
@@ -11445,8 +11581,8 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   init [dir] [--name <name>]     Start a knowledge repo: config, folders, README. Never overwrites.
   validate                       Check every node, link and review. Exits 1 on errors.
   coverage                       How much code traces up to people and objectives; dark code; known false.
-  trace <id> [--down]            Paths from a node up to personas and objectives (or what it is built on).
-  context <id|path>...           Markdown for an agent: rules that apply, who it serves, what is known false.
+  trace <id|name> [--down]       Paths from a node up to personas and objectives (or what it is built on).
+  context <id|name|path>...      Markdown for an agent: rules that apply, who it serves, what is known false.
   affected <file>... [--from-git <base> --code-dir <dir>] [--repo <name>] [--markdown]
                                  What a code change touches. --markdown writes a pull request comment.
   diff --base <ref> [--actor <user>] [--approved-by <user,user>]
@@ -11485,9 +11621,12 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  These three write the node's file and print the commit message. They run for a
                                  person's own action, never on an agent's judgment.
   search <words>                 Find nodes.
-  agenda [topic|id] [--for <person>] [--limit <n>]
+  agenda [topic|id] [--for <person>] [--category business|technical] [--limit <n>]
                                  An interview agenda: what to confirm, correct, and draw out.
-  gaps [--limit <n>]             Reports that the map doesn't match, open questions, and those the map implies.
+  gaps [--for <person>] [--category business|technical] [--limit <n>]
+                                 Reports that the map doesn't match, open questions, and those the map implies,
+                                 sorted by who can answer: business (how people work) or technical (how it is
+                                 built and where it runs). --for: theirs, and the ones nobody is named for.
   servers                        Every server and the apps and code that run on it.
   databases                      Every database and the apps and code that use it.
   shared                         Code built into more than one app, what it builds in, and the order to port it in.
@@ -11496,7 +11635,7 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  model: classic ASP includes, .vbproj/.csproj references, CreateObject. Prints only
                                  the lines and names, never other file content. --map says which folder an address in
                                  a virtual include points to (/includes=../Includes); without one it's a question.
-  blast <node>                   What stops working if a server, database, third party, app or use case goes down,
+  blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
   viz [--out <file>] [--focus <id>] [--demo-calls]
                                  Write the map as one HTML file (default: orbit-map.html).
@@ -11575,6 +11714,7 @@ function main(argv) {
       from: { type: "string" },
       strict: { type: "boolean" },
       for: { type: "string" },
+      category: { type: "string" },
       name: { type: "string" },
       repo: { type: "string" },
       "from-git": { type: "string" },
@@ -11603,8 +11743,8 @@ function main(argv) {
   }
   const isKnowledgeDir = (p) => existsSync4(join7(p, "nodes")) || existsSync4(join7(p, "orbit.config.yaml")) || existsSync4(join7(p, "orbit.config.yml"));
   if (cmd === "includes") {
-    const known = values.dir && existsSync4(values.dir) ? load(values.dir).config.web_addresses : {};
-    return includesCommand(values["code-dir"] ?? rest[0], values.repo, known, values.map ?? [], !!values.json);
+    const known2 = values.dir && existsSync4(values.dir) ? load(values.dir).config.web_addresses : {};
+    return includesCommand(values["code-dir"] ?? rest[0], values.repo, known2, values.map ?? [], !!values.json);
   }
   if (cmd === "init") {
     console.log(initText(initRepo(values.dir ?? rest[0] ?? ".", values.name)));
@@ -11627,6 +11767,18 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
   const g = new Graph(repo);
   const print = (s) => console.log(s);
   const json = (o) => console.log(JSON.stringify(o, null, 2));
+  const category = CATEGORIES.find((c) => c.id === values.category)?.id;
+  const known = !values.category || !!category;
+  const badCategory = `--category is business or technical; got "${values.category}".`;
+  const about = (text, show) => {
+    const found2 = named(g, text);
+    if (found2.length > 1) {
+      console.error(`"${text}" could be ${found2.map((n) => `${n.title} (${n.id})`).join(" or ")}. Give the id.`);
+      return 1;
+    }
+    show(found2[0]?.id ?? text);
+    return found2.length ? 0 : 1;
+  };
   switch (cmd) {
     case "validate": {
       const ps = validate(repo);
@@ -11645,16 +11797,17 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       return 0;
     case "trace":
       if (!args[0])
-        return usage("trace needs a node id.");
-      print(traceText(g, args[0], values.down));
-      return g.byId.has(args[0]) ? 0 : 1;
+        return usage("trace needs a node id or name.");
+      return about(args.join(" "), (id) => print(traceText(g, id, values.down)));
     case "context": {
       if (!args.length)
         return usage("context needs node ids or file paths.");
       const ids = /* @__PURE__ */ new Set();
       for (const a of args) {
-        if (g.byId.has(a))
-          ids.add(a);
+        const found2 = named(g, a);
+        if (found2.length)
+          for (const n of found2)
+            ids.add(n.id);
         else
           for (const n of g.ofType("implementation"))
             if (matchesAny(a, fieldList(n, "paths")))
@@ -11808,7 +11961,9 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       values.json ? json(search(g, args.join(" ")).map((h) => ({ id: h.node.id, title: h.node.title, score: h.score }))) : print(searchText(g, args.join(" ")));
       return 0;
     case "agenda":
-      print(agendaMarkdown(g, args.join(" ") || void 0, values.for, limitOf(values.limit)));
+      if (!known)
+        return usage(badCategory);
+      print(agendaMarkdown(g, args.join(" ") || void 0, values.for, limitOf(values.limit), category));
       return 0;
     case "databases":
       print(databasesText(g));
@@ -11821,11 +11976,12 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       return 0;
     case "blast":
       if (!args[0])
-        return usage("blast needs a node id.");
-      values.json ? json(blast(g, args[0])) : print(blastText(g, args[0]));
-      return g.byId.has(args[0]) ? 0 : 1;
+        return usage("blast needs a node id or name.");
+      return about(args.join(" "), (id) => values.json ? json(blast(g, id)) : print(blastText(g, id)));
     case "gaps":
-      values.json ? json(questions(g)) : print(gapsText(g, limitOf(values.limit)));
+      if (!known)
+        return usage(badCategory);
+      values.json ? json(askedOf(questions(g), { forPerson: values.for, category })) : print(gapsText(g, limitOf(values.limit), { forPerson: values.for, category }));
       return 0;
     case "viz": {
       const out = values.out ?? "orbit-map.html";

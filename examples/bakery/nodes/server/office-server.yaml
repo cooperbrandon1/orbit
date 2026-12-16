@@ -8,8 +8,8 @@ also_called:
 environment: production
 hosts:
   - backoffice-01
-os: Windows 10 Pro
-platform: .NET Framework 4.8
+os: Windows
+platform: .NET Framework
 hosting: Under the desk in the main store's back office
 review:
   author: sam

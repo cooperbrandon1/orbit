@@ -8,7 +8,9 @@ import { validate, hasErrors } from "./validate.js";
 import { coverage } from "./coverage.js";
 import { blast, blastText } from "./system.js";
 import { sharedCode, sharedText } from "./shared.js";
-import { agendaMarkdown, contextMarkdown, coverageText, databasesText, gapsText, questions, search, searchText, serversText, traceText } from "./commands.js";
+import { named } from "./names.js";
+import { CATEGORIES } from "./model.js";
+import { agendaMarkdown, askedOf, contextMarkdown, coverageText, databasesText, gapsText, questions, search, searchText, serversText, traceText } from "./commands.js";
 import { affected, affectedMarkdown, affectedText, changedFiles } from "./affected.js";
 import { diffAgainst, diffText, gitSource } from "./diff.js";
 import { similar, similarMarkdown, similarText, touchedBetween } from "./similar.js";
@@ -32,8 +34,8 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   init [dir] [--name <name>]     Start a knowledge repo: config, folders, README. Never overwrites.
   validate                       Check every node, link and review. Exits 1 on errors.
   coverage                       How much code traces up to people and objectives; dark code; known false.
-  trace <id> [--down]            Paths from a node up to personas and objectives (or what it is built on).
-  context <id|path>...           Markdown for an agent: rules that apply, who it serves, what is known false.
+  trace <id|name> [--down]       Paths from a node up to personas and objectives (or what it is built on).
+  context <id|name|path>...      Markdown for an agent: rules that apply, who it serves, what is known false.
   affected <file>... [--from-git <base> --code-dir <dir>] [--repo <name>] [--markdown]
                                  What a code change touches. --markdown writes a pull request comment.
   diff --base <ref> [--actor <user>] [--approved-by <user,user>]
@@ -72,9 +74,12 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  These three write the node's file and print the commit message. They run for a
                                  person's own action, never on an agent's judgment.
   search <words>                 Find nodes.
-  agenda [topic|id] [--for <person>] [--limit <n>]
+  agenda [topic|id] [--for <person>] [--category business|technical] [--limit <n>]
                                  An interview agenda: what to confirm, correct, and draw out.
-  gaps [--limit <n>]             Reports that the map doesn't match, open questions, and those the map implies.
+  gaps [--for <person>] [--category business|technical] [--limit <n>]
+                                 Reports that the map doesn't match, open questions, and those the map implies,
+                                 sorted by who can answer: business (how people work) or technical (how it is
+                                 built and where it runs). --for: theirs, and the ones nobody is named for.
   servers                        Every server and the apps and code that run on it.
   databases                      Every database and the apps and code that use it.
   shared                         Code built into more than one app, what it builds in, and the order to port it in.
@@ -83,7 +88,7 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  model: classic ASP includes, .vbproj/.csproj references, CreateObject. Prints only
                                  the lines and names, never other file content. --map says which folder an address in
                                  a virtual include points to (/includes=../Includes); without one it's a question.
-  blast <node>                   What stops working if a server, database, third party, app or use case goes down,
+  blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
   viz [--out <file>] [--focus <id>] [--demo-calls]
                                  Write the map as one HTML file (default: orbit-map.html).
@@ -164,6 +169,7 @@ function main(argv: string[]): number {
       from: { type: "string" },
       strict: { type: "boolean" },
       for: { type: "string" },
+      category: { type: "string" },
       name: { type: "string" },
       repo: { type: "string" },
       "from-git": { type: "string" },
@@ -221,6 +227,20 @@ function main(argv: string[]): number {
   const print = (s: string) => console.log(s);
   const json = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 
+  const category = CATEGORIES.find((c) => c.id === values.category)?.id;
+  const known = !values.category || !!category;
+  const badCategory = `--category is business or technical; got "${values.category}".`;
+  // A command about one node takes its id, its title or any other name it goes by.
+  const about = (text: string, show: (id: string) => void): number => {
+    const found = named(g, text);
+    if (found.length > 1) {
+      console.error(`"${text}" could be ${found.map((n) => `${n.title} (${n.id})`).join(" or ")}. Give the id.`);
+      return 1;
+    }
+    show(found[0]?.id ?? text);
+    return found.length ? 0 : 1;
+  };
+
   switch (cmd) {
     case "validate": {
       const ps = validate(repo);
@@ -236,14 +256,14 @@ function main(argv: string[]): number {
       values.json ? json(coverage(g)) : print(coverageText(g));
       return 0;
     case "trace":
-      if (!args[0]) return usage("trace needs a node id.");
-      print(traceText(g, args[0], values.down));
-      return g.byId.has(args[0]) ? 0 : 1;
+      if (!args[0]) return usage("trace needs a node id or name.");
+      return about(args.join(" "), (id) => print(traceText(g, id, values.down)));
     case "context": {
       if (!args.length) return usage("context needs node ids or file paths.");
       const ids = new Set<string>();
       for (const a of args) {
-        if (g.byId.has(a)) ids.add(a);
+        const found = named(g, a);
+        if (found.length) for (const n of found) ids.add(n.id);
         else for (const n of g.ofType("implementation")) if (matchesAny(a, fieldList(n, "paths"))) ids.add(n.id);
       }
       print(contextMarkdown(g, [...ids].length ? [...ids] : args));
@@ -375,7 +395,8 @@ function main(argv: string[]): number {
       values.json ? json(search(g, args.join(" ")).map((h) => ({ id: h.node.id, title: h.node.title, score: h.score }))) : print(searchText(g, args.join(" ")));
       return 0;
     case "agenda":
-      print(agendaMarkdown(g, args.join(" ") || undefined, values.for, limitOf(values.limit)));
+      if (!known) return usage(badCategory);
+      print(agendaMarkdown(g, args.join(" ") || undefined, values.for, limitOf(values.limit), category));
       return 0;
     case "databases":
       print(databasesText(g));
@@ -387,11 +408,11 @@ function main(argv: string[]): number {
       values.json ? json(sharedCode(g).map((s) => ({ id: s.node.id, title: s.node.title, apps: s.apps.map((a) => ({ id: a.app.id, direct: a.direct })), belongsTo: s.belongsTo.map((n) => n.id), builds: s.builds.map((n) => n.id), calls: s.calls.map((n) => n.id), databases: s.databases.map((n) => n.id), knownFalse: s.knownFalse.map((e) => ({ type: e.type, to: e.to, note: e.note })), order: s.order, cycle: s.cycle }))) : print(sharedText(g));
       return 0;
     case "blast":
-      if (!args[0]) return usage("blast needs a node id.");
-      values.json ? json(blast(g, args[0])) : print(blastText(g, args[0]));
-      return g.byId.has(args[0]) ? 0 : 1;
+      if (!args[0]) return usage("blast needs a node id or name.");
+      return about(args.join(" "), (id) => (values.json ? json(blast(g, id)) : print(blastText(g, id))));
     case "gaps":
-      values.json ? json(questions(g)) : print(gapsText(g, limitOf(values.limit)));
+      if (!known) return usage(badCategory);
+      values.json ? json(askedOf(questions(g), { forPerson: values.for, category })) : print(gapsText(g, limitOf(values.limit), { forPerson: values.for, category }));
       return 0;
     case "viz": {
       const out = values.out ?? "orbit-map.html";

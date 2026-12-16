@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse } from "yaml";
-import { CORE_LINK_TYPES, CORE_NODE_TYPES, GAP_KINDS, LAYERS, RENAMED_LAYERS, } from "./model.js";
+import { CORE_LINK_TYPES, CORE_NODE_TYPES, CATEGORIES, GAP_KINDS, LAYERS, RENAMED_LAYERS, } from "./model.js";
 export const diskSource = (root) => ({
     list(dir) {
         const abs = join(root, dir);
@@ -198,15 +198,21 @@ export function loadFrom(src, root) {
             if (!GAP_KINDS.includes(kind)) {
                 problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question" or "report"; got "${kind}".` });
             }
+            const category = asString(g.category);
+            if (category && !CATEGORIES.some((c) => c.id === category)) {
+                problems.push({ level: "error", file, id, message: `A question's \`category\` is "business" (how people work) or "technical" (how it is built and where it runs); got "${category}".` });
+            }
             gaps.push({
                 id,
                 kind: kind === "report" ? "report" : "question",
+                category: CATEGORIES.find((c) => c.id === category)?.id,
                 question,
                 found: asString(g.found),
                 route_to: asString(g.route_to),
                 about: asStrings(g.about),
                 raised_by: asString(g.raised_by),
                 sources: asStrings(g.sources),
+                notes: asString(g.notes),
                 status: asString(g.status) === "answered" ? "answered" : "open",
                 file,
             });

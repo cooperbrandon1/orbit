@@ -1567,7 +1567,7 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
 
   function renderOverviewPanel() {
     body.innerHTML = DATA.gaps.length
-      ? `<section><h3>Open questions</h3>${[...DATA.gaps].sort((a, b) => (b.kind === "report") - (a.kind === "report")).map((g) => `<div class="gap-q">${g.kind === "report" ? `<em style="color:var(--false)">doesn't match</em> ${esc(g.found || "")} ` : ""}${esc(g.question)}${g.route_to ? ` <em>ask ${esc(g.route_to)}</em>` : ""}</div>`).join("")}</section>`
+      ? DATA.categories.map((c) => ({ ...c, gaps: DATA.gaps.filter((g) => g.category === c.id) })).filter((c) => c.gaps.length).map((c) => `<section><h3>${esc(c.label)}</h3>${c.gaps.sort((a, b) => (b.kind === "report") - (a.kind === "report")).map((g) => `<div class="gap-q">${g.kind === "report" ? `<em style="color:var(--false)">doesn't match</em> ${esc(g.found || "")} ` : ""}${esc(g.question)}${g.route_to ? ` <em>ask ${esc(g.route_to)}</em>` : ""}</div>`).join("")}</section>`).join("")
       : "";
     panelEl.classList.remove("collapsed");
   }

@@ -4,6 +4,8 @@ import { DATABASE_FIELDS, EVIDENCE, SERVER_FIELDS, STATUSES } from "./model.js";
 import { distinctOf, mergedInto, replacesOf } from "./merge.js";
 import { NEEDS_SOURCE, isSpoken } from "./sources.js";
 import { callFieldProblems } from "./calls.js";
+import { gapCategory } from "./category.js";
+import { gapLeaks, hasVersion, leakMessage, nodeLeaks } from "./safety.js";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,6 +48,10 @@ export function validate(repo: Repo): Problem[] {
     if (!STATUSES.includes(n.status)) err(file, id, `Status must be one of ${STATUSES.join(", ")}; got "${n.status}".`);
     if (n.fields.paths != null && !Array.isArray(n.fields.paths)) err(file, id, "`paths` must be a list of globs.");
     for (const m of callFieldProblems(n)) err(file, id, m);
+    for (const l of nodeLeaks(n)) err(file, id, leakMessage(l));
+    for (const f of ["os", "platform", "engine"]) {
+      if (hasVersion(n.fields[f])) warn(file, id, `\`${f}\` gives a version, which tells an attacker what to try. The product's name is enough ("Windows", "PostgreSQL").`);
+    }
     for (const f of SERVER_FIELDS) {
       const v = n.fields[f];
       if (v == null) continue;
@@ -163,6 +169,10 @@ export function validate(repo: Repo): Problem[] {
     }
   }
   for (const gap of repo.gaps) {
+    for (const l of gapLeaks(gap)) err(gap.file, gap.id, leakMessage(l));
+    if (gap.status === "open" && !gapCategory(g, gap)) {
+      warn(gap.file, gap.id, "Nothing says who can answer this. Add `category: business` (how people work) or `category: technical` (how it is built and where it runs).");
+    }
     for (const a of gap.about) if (!byId.has(a)) err(gap.file, gap.id, `Gap is about ${missing(a)}.`);
     if (gap.kind === "report") {
       if (!gap.found?.trim()) err(gap.file, gap.id, "A report needs `found`: what was actually seen, in plain words.");

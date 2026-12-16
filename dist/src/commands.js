@@ -1,6 +1,7 @@
 import { matchCalls } from "./calls.js";
 import { Graph, field, fieldList } from "./graph.js";
-import { TRUST_WORDS, isInferred } from "./model.js";
+import { CATEGORIES, TRUST_WORDS, UNSORTED_LABEL, isInferred } from "./model.js";
+import { KIND_ORDER, QUESTION_KINDS, gapCategory, nodeCategory } from "./category.js";
 import { coverage } from "./coverage.js";
 import { gist, scopeOf } from "./scope.js";
 import { corroboration, docNote, docOrigin, inferredNote } from "./sources.js";
@@ -259,15 +260,15 @@ export function questions(g, within) {
     const open = g.repo.gaps.filter((gap) => gap.status === "open" && !(within && gap.about.length && !gap.about.some(inScope)));
     // Reports first: someone found the map wrong in real work, which beats anything the map's shape suggests.
     for (const gap of open.filter((x) => x.kind === "report")) {
-        qs.push({ kind: "Doesn't match", about: gap.about[0], text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), routeTo: gap.route_to });
+        qs.push({ kind: "Doesn't match", category: gapCategory(g, gap), about: gap.about[0], text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), routeTo: gap.route_to });
     }
     for (const gap of open.filter((x) => x.kind !== "report")) {
-        qs.push({ kind: "Open question", about: gap.about[0], text: gap.sources.length ? `${gap.question} Seen in ${gap.sources.join(", ")}.` : gap.question, routeTo: gap.route_to });
+        qs.push({ kind: "Open question", category: gapCategory(g, gap), about: gap.about[0], text: gap.sources.length ? `${gap.question} Seen in ${gap.sources.join(", ")}.` : gap.question, routeTo: gap.route_to });
     }
     for (const e of c.contradictions) {
         if (!inScope(e.from) && !inScope(e.to))
             continue;
-        qs.push({ kind: "Known false", about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
+        qs.push({ kind: "Known false", category: nodeCategory(g, e.from), about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
     }
     const fromDocs = [];
     const inferred = [];
@@ -277,20 +278,20 @@ export function questions(g, within) {
         const trust = g.trust(n.id);
         const owner = field(n, "owner") ?? n.review.author;
         if (trust === "needs-recheck")
-            qs.push({ kind: "Needs re-check", about: n.id, text: `Is this still true? ${n.title}: ${gist(n)}`, routeTo: owner });
+            qs.push({ kind: "Needs re-check", category: nodeCategory(g, n.id), about: n.id, text: `Is this still true? ${n.title}: ${gist(n)}`, routeTo: owner });
         if (trust === "single-source")
-            qs.push({ kind: "Single source", about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
+            qs.push({ kind: "Single source", category: nodeCategory(g, n.id), about: n.id, text: `Who besides ${n.review.author ?? "the author"} can confirm "${n.title}"?` });
         const doc = docOrigin(n);
         if (trust === "inferred") {
             // Routed to the owner only: the author ran the reading, and can't be the one to say it's right.
             const why = inferredNote(n);
-            inferred.push({ n: corroboration(n), q: { kind: "Inferred", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
+            inferred.push({ n: corroboration(n), q: { kind: "Inferred", category: "business", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
         }
         else if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
-            fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
+            fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", category: "business", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
         }
         else if (trust === "unreviewed" && (n.type === "rule" || n.type === "objective" || n.type === "app")) {
-            qs.push({ kind: "Unreviewed", about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
+            qs.push({ kind: "Unreviewed", category: nodeCategory(g, n.id), about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
         }
     }
     // Oldest documents first, undated ones before all: they are the likeliest to be out of date.
@@ -298,23 +299,23 @@ export function questions(g, within) {
     // Inferred knowledge with the most separate sources first: the cheapest to settle, and the likeliest to be right.
     qs.push(...inferred.sort((a, b) => b.n - a.n).map((x) => x.q));
     // Inferred knowledge asks one question, whether it is right. Asking what a guess is missing comes after that.
-    const ask = (kind, ids, text) => {
+    const ask = (kind, category, ids, text) => {
         for (const id of ids)
             if (inScope(id) && !isInferred(g.byId.get(id)))
-                qs.push({ kind, about: id, text: text(g.byId.get(id)) });
+                qs.push({ kind, category, about: id, text: text(g.byId.get(id)) });
     };
-    ask("Dark code", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
-    ask("Nothing implements", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
-    ask("Nothing advances", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
-    ask("Unenforced rule", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
+    ask("Dark code", "technical", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
+    ask("Nothing implements", "technical", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
+    ask("Nothing advances", "business", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
+    ask("Unenforced rule", "technical", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
     for (const u of g.ofType("use_case")) {
         if (!inScope(u.id) || isInferred(u))
             continue;
         if (!g.edgesOf(u.id).some((e) => e.type === "constrains" && e.to === u.id && g.live(e))) {
-            qs.push({ kind: "No rules", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
+            qs.push({ kind: "No rules", category: "business", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
         }
         if (!g.reachesType(u.id, "objective"))
-            qs.push({ kind: "No objective", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
+            qs.push({ kind: "No objective", category: "business", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
     }
     // Calls between code: a match is an inference, so it is a question for whoever wrote the calling code.
     const calls = matchCalls(g, 0);
@@ -326,13 +327,13 @@ export function questions(g, within) {
         if (!inScope(c.from) && !inScope(c.to))
             continue;
         const from = g.byId.get(c.from).title, to = g.byId.get(c.to).title;
-        qs.push({ kind: "Possible connection", about: c.from, text: `Does ${from} call ${to}? ${from} makes ${c.call.route.text}${c.call.at ? ` at ${c.call.at}` : ""}. ${c.reasons.join(" ")}`, routeTo: callOwner(c.from) });
+        qs.push({ kind: "Possible connection", category: "technical", about: c.from, text: `Does ${from} call ${to}? ${from} makes ${c.call.route.text}${c.call.at ? ` at ${c.call.at}` : ""}. ${c.reasons.join(" ")}`, routeTo: callOwner(c.from) });
     }
     for (const u of calls.unknown) {
         if (!inScope(u.from))
             continue;
         const n = g.byId.get(u.from);
-        qs.push({ kind: "Unknown dependency", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from) });
+        qs.push({ kind: "Unknown dependency", category: "technical", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from) });
     }
     // Apps are optional, so only an app that is on the map raises questions: who uses it, and what it is built from.
     for (const a of g.ofType("app")) {
@@ -340,9 +341,9 @@ export function questions(g, within) {
             continue;
         const m = membersOf(g, a.id);
         if (!m.useCases.length)
-            qs.push({ kind: "Nobody uses", about: a.id, text: `Who uses ${a.title}, and what do they do in it?` });
+            qs.push({ kind: "Nobody uses", category: "business", about: a.id, text: `Who uses ${a.title}, and what do they do in it?` });
         if (!m.code.length && g.ofType("implementation").length)
-            qs.push({ kind: "Nothing built", about: a.id, text: `What is ${a.title} built from: which repos or services?` });
+            qs.push({ kind: "Nothing built", category: "technical", about: a.id, text: `What is ${a.title} built from: which repos or services?` });
     }
     // Servers are optional too. Once a map has any, an app with nowhere to run is a question, and so is an empty server.
     const servers = g.ofType("server");
@@ -351,7 +352,7 @@ export function questions(g, within) {
             continue;
         const r = runningOn(g, s.id);
         if (!r.apps.length && !r.code.length && !r.databases.length)
-            qs.push({ kind: "Nothing runs here", about: s.id, text: `What runs on ${s.title}?` });
+            qs.push({ kind: "Nothing runs here", category: "technical", about: s.id, text: `What runs on ${s.title}?` });
     }
     if (servers.length) {
         for (const a of g.ofType("app")) {
@@ -359,7 +360,7 @@ export function questions(g, within) {
                 continue;
             if (membersOf(g, a.id).code.some((c) => serversOf(g, c.id).length))
                 continue;
-            qs.push({ kind: "Where it runs", about: a.id, text: `Which servers does ${a.title} run on?` });
+            qs.push({ kind: "Where it runs", category: "technical", about: a.id, text: `Which servers does ${a.title} run on?` });
         }
     }
     // Databases are optional the same way. Not every app has one, so only a database on the map raises questions:
@@ -369,9 +370,9 @@ export function questions(g, within) {
             continue;
         const u = usersOf(g, d.id);
         if (!u.apps.length && !u.code.length)
-            qs.push({ kind: "Nothing uses it", about: d.id, text: `Which apps or code use ${d.title}?` });
+            qs.push({ kind: "Nothing uses it", category: "technical", about: d.id, text: `Which apps or code use ${d.title}?` });
         if (servers.length && !u.servers.length)
-            qs.push({ kind: "Where it runs", about: d.id, text: `Which server does ${d.title} run on?` });
+            qs.push({ kind: "Where it runs", category: "technical", about: d.id, text: `Which server does ${d.title} run on?` });
     }
     return qs;
 }
@@ -389,6 +390,8 @@ export function serversText(g) {
             out.push(`  ${about.join(" · ")}`);
         if (fieldList(s, "hosts").length)
             out.push(`  Hosts: ${fieldList(s, "hosts").join(", ")}`);
+        if (fieldList(s, "also_called").length)
+            out.push(`  Also called: ${fieldList(s, "also_called").join(", ")}`);
         const r = runningOn(g, s.id);
         if (!r.apps.length && !r.code.length && !r.databases.length)
             out.push("  Nothing recorded runs here.");
@@ -431,27 +434,65 @@ export function databasesText(g) {
 /** Lists stay short by default so a big map doesn't fill an agent's context; 0 means no cap. */
 export const DEFAULT_LIMIT = 10;
 const capped = (list, limit) => limit > 0 && list.length > limit ? { shown: list.slice(0, limit), more: list.length - limit } : { shown: list, more: 0 };
-export function gapsText(g, limit = DEFAULT_LIMIT) {
-    const qs = questions(g);
-    if (!qs.length)
-        return "No open questions.";
-    const groups = new Map();
+/** The questions to put to one person or one side. A question routed to the person is theirs whichever side it is on. */
+export function askedOf(qs, { forPerson, category }) {
+    return qs.filter((q) => {
+        if (forPerson && q.routeTo)
+            return q.routeTo.toLowerCase() === forPerson.toLowerCase();
+        return !category || q.category === category;
+    });
+}
+/** Questions by who can answer them, then by kind. Sides and kinds with nothing in them are left out. */
+export function bySide(qs) {
+    return [...CATEGORIES, { id: undefined, label: UNSORTED_LABEL }]
+        .map((c) => ({ label: c.label, questions: qs.filter((q) => q.category === c.id) }))
+        .filter((s) => s.questions.length)
+        .map((s) => ({ ...s, kinds: KIND_ORDER.map((kind) => ({ kind, questions: s.questions.filter((q) => q.kind === kind) })).filter((k) => k.questions.length) }));
+}
+/** "rosa 12, priya 4, nobody named 9": who a side's questions go to, most first. */
+export function whoToAsk(qs) {
+    const n = new Map();
     for (const q of qs)
-        groups.set(q.kind, [...(groups.get(q.kind) ?? []), q]);
+        if (q.routeTo)
+            n.set(q.routeTo, (n.get(q.routeTo) ?? 0) + 1);
+    const people = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([who, k]) => `${who} ${k}`);
+    const open = qs.filter((q) => !q.routeTo).length;
+    return [...people, ...(open ? [`nobody named ${open}`] : [])].join(", ");
+}
+const UNSORTED_HELP = "Give each one `category: business` or `category: technical` in its file.";
+/** Said when a side was asked for and some questions have none, so they aren't dropped in silence. */
+const leftOut = (all, category) => {
+    const n = category ? all.filter((q) => !q.category).length : 0;
+    return n ? `${plural(n, "question isn't", "questions aren't")} sorted yet. ${UNSORTED_HELP}` : "";
+};
+export function gapsText(g, limit = DEFAULT_LIMIT, asking = {}) {
+    const all = questions(g);
+    const qs = askedOf(all, asking);
+    const note = leftOut(all, asking.category);
+    if (!qs.length)
+        return ["No open questions.", note].filter(Boolean).join(" ");
     const out = [];
-    for (const [kind, list] of groups) {
-        out.push(`${kind} (${list.length})`);
-        const { shown, more } = capped(list, limit);
-        for (const q of shown)
-            out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}`);
-        if (more)
-            out.push(`  …and ${more} more. --limit 0 shows all; --json lists every one.`);
+    for (const side of bySide(qs)) {
+        out.push(`${side.label.toUpperCase()} (${side.questions.length})`, `Ask: ${whoToAsk(side.questions)}`);
+        if (side.label === UNSORTED_LABEL)
+            out.push(UNSORTED_HELP);
         out.push("");
+        for (const { kind, questions: list } of side.kinds) {
+            out.push(`${kind} (${list.length})`);
+            const { shown, more } = capped(list, limit);
+            for (const q of shown)
+                out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}`);
+            if (more)
+                out.push(`  …and ${more} more. --limit 0 shows all; --json lists every one.`);
+            out.push("");
+        }
     }
+    if (note)
+        out.push(note);
     return out.join("\n").trimEnd();
 }
 /** An interview agenda on a topic: what to confirm, what to correct, and what nobody has written down. */
-export function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
+export function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, category) {
     let within;
     let heading = `Interview agenda: ${g.repo.config.name}`;
     if (topic) {
@@ -479,44 +520,27 @@ export function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT) {
             within.add(r.id);
         heading = `Interview agenda: ${topic}`;
     }
-    let qs = questions(g, within);
-    if (forPerson)
-        qs = qs.filter((q) => !q.routeTo || q.routeTo.toLowerCase() === forPerson.toLowerCase());
-    const order = ["Known false", "Doesn't match", "Needs re-check", "Open question", "Nobody uses", "Nothing built", "Unreviewed", "From a document", "Inferred", "Single source", "Unenforced rule", "No rules", "Dark code", "Nothing implements", "No objective", "Nothing advances"];
-    const titles = {
-        "Known false": "Check what is recorded as false",
-        "Doesn't match": "Settle what someone found doesn't match the map",
-        "Needs re-check": "Re-check what may have changed",
-        "Open question": "Questions already asked and not answered",
-        Unreviewed: "Confirm or correct",
-        "From a document": "Double-check what came from documents, oldest first",
-        Inferred: "Settle what was read out of code and documents, best supported first",
-        "Single source": "Find a second source",
-        "Unenforced rule": "Find where rules are enforced",
-        "No rules": "Draw out the rules",
-        "Dark code": "Explain code nobody has tied to a person",
-        "Nothing implements": "Find what implements these",
-        "No objective": "Ask why",
-        "Nothing advances": "Connect objectives to work",
-        "Nobody uses": "Ask who uses it",
-        "Nothing built": "Ask what it is built from",
-    };
+    const all = questions(g, within);
+    const qs = askedOf(all, { forPerson, category });
     const out = [`# ${heading}`, ""];
     if (forPerson)
         out.push(`For: ${forPerson}`, "");
     out.push(`${plural(qs.length, "question", "questions")}. Record answers as proposed knowledge; someone other than you confirms it later.`, "");
-    for (const kind of order) {
-        const list = qs.filter((q) => q.kind === kind);
-        if (!list.length)
-            continue;
-        out.push(`## ${titles[kind]}`, "");
-        const { shown, more } = capped(list, limit);
-        for (const q of shown)
-            out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.about ? ` \`${q.about}\`` : ""}`);
-        if (more)
-            out.push(`- …and ${more} more. Work through these first; --limit 0 shows all.`);
-        out.push("");
+    for (const side of bySide(qs)) {
+        out.push(`## ${side.label}`, "", `Ask: ${whoToAsk(side.questions)}`, "");
+        for (const { kind, questions: list } of side.kinds) {
+            out.push(`### ${QUESTION_KINDS[kind].ask}`, "");
+            const { shown, more } = capped(list, limit);
+            for (const q of shown)
+                out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.about ? ` \`${q.about}\`` : ""}`);
+            if (more)
+                out.push(`- …and ${more} more. Work through these first; --limit 0 shows all.`);
+            out.push("");
+        }
     }
+    const note = leftOut(all, category);
+    if (note)
+        out.push(note);
     return out.join("\n").trimEnd() + "\n";
 }
 export const loadGraph = (repo) => new Graph(repo);
