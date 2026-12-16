@@ -3,7 +3,7 @@ type: server
 title: Old reports box
 status: proposed
 summary: A small machine under the stairs that used to send the weekly reports. Sam thinks it is still switched on.
-os: Windows 7
+os: Windows
 review:
   author: sam
   sources:

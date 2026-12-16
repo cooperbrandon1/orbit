@@ -46,7 +46,7 @@ Take only what the document states outright:
 - **Objectives:** what the business is trying to achieve, when the document says so.
 - **Apps** the document names as something people use, with the other names it gives them in `also_called`, and which use cases happen in them (`happens_in`). A system, portal, site or API people use is an app; a component only engineers name is code.
 - **Code and third parties** the document names, with `paths` only if it gives them.
-- **Servers** the document says an app or code runs on (a server inventory, a runbook, a deployment page), linked with `runs_on`, with `environment` when it says so. Leave out the versions of apps deployed there.
+- **Servers** the document says an app or code runs on (a server inventory, a runbook, a deployment page), linked with `runs_on`, with `environment` and `hosting` when it says so. Any name the document uses for one is fine; put the others in `also_called`. Leave out addresses, versions of operating systems and platforms, and the versions of apps deployed there: an inventory is full of them, and none belong on the map.
 - **Databases** the document says an app or code keeps its data in, linked with `uses`, and the server a database runs on (`runs_on`). One node per database; leave out tables.
 - **Values meant to change** (thresholds, prices, times someone can set) from an older document are a claim about the past: write them, and ask whether they still hold.
 - **Don't link a claim to a node a question is still asking about** ("is this the same cutoff?"): add the link when someone answers.
@@ -103,11 +103,12 @@ Every node you write or touch carries the document in `review.sources`. `orbit v
 
 `review.author` is the person the knowledge came from: the document's author, not you and not the person running the import. If you can't name one, leave it out and say so in the pull request; someone has to own a claim before it can be confirmed.
 
-Questions go in `gaps/<slug>.yaml`, written so the document's owner can answer without opening anything:
+Questions go in `gaps/<slug>.yaml`, written so the document's owner can answer without opening anything. `category` says who can: `business` for how people work and what should hold, `technical` for how it is built and where it runs. A question that needs both people is two questions.
 
 ```yaml
 id: gap:cutoff-clock
 question: The ordering wiki says the cutoff is in store local time; the preorder code compares against the server clock. Which is right?
+category: business
 status: open
 about: [rule:late-orders-move-to-next-bake]
 sources:

@@ -5,7 +5,7 @@ import {
   CORE_LINK_TYPES,
   CORE_NODE_TYPES,
   type Config,
-  GAP_KINDS,
+  CATEGORIES, GAP_KINDS,
   type Gap,
   type GapKind,
   type KNode,
@@ -227,15 +227,21 @@ export function loadFrom(src: FileSource, root: string): Repo {
       if (!GAP_KINDS.includes(kind as GapKind)) {
         problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question" or "report"; got "${kind}".` });
       }
+      const category = asString(g.category);
+      if (category && !CATEGORIES.some((c) => c.id === category)) {
+        problems.push({ level: "error", file, id, message: `A question's \`category\` is "business" (how people work) or "technical" (how it is built and where it runs); got "${category}".` });
+      }
       gaps.push({
         id,
         kind: kind === "report" ? "report" : "question",
+        category: CATEGORIES.find((c) => c.id === category)?.id,
         question,
         found: asString(g.found),
         route_to: asString(g.route_to),
         about: asStrings(g.about),
         raised_by: asString(g.raised_by),
         sources: asStrings(g.sources),
+        notes: asString(g.notes),
         status: asString(g.status) === "answered" ? "answered" : "open",
         file,
       });

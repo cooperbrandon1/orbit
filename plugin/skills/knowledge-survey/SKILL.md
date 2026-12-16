@@ -92,6 +92,8 @@ links:
     note: Grouped by store with late orders flagged, which reads like a store manager's weekly check. The recipient comes from config, so the code can't say who it is.
 ```
 
+**Drafting raises both kinds of question, so keep them apart.** Reading a route to guess who uses it turns up "who is this for?" and "which site is this?" together. The first goes to someone who knows the work, the second to someone who knows the system (Questions, below).
+
 A draft is not an answer to the question it covers. Keep the question ("Who reads the Monday spreadsheet?") open beside it: the guess helps the person answer, and doesn't replace them answering.
 
 ## Questions
@@ -101,6 +103,7 @@ One file per question in `gaps/<slug>.yaml`:
 ```yaml
 id: gap:orders-over-500-skip-screening
 question: Orders over 500 skip the fraud check. Is that a rule, a bug or a leftover, and who decided it?
+category: business      # business or technical: who can answer it
 status: open
 about: [implementation:risk-screening]
 sources: [code:shop/src/Risk.cs#ShouldScreen]
@@ -108,7 +111,22 @@ raised_by: sam
 route_to: rosa          # only when you know who would know
 ```
 
-Write questions a business person can answer without opening the code: say what the system does, in their words, then ask. Merge near-duplicates. Twenty good questions beat two hundred; if a slice raises more than about thirty, the slice was too big or the questions too small.
+**Put every question on a side**, by who can answer it:
+
+| `category` | It asks | Examples |
+|---|---|---|
+| `business` | how people work and what the business wants | Who reads the Monday spreadsheet, and what do they do next? What happens when a café changes a standing order after the cutoff? Is the 500 limit a rule or a leftover? |
+| `technical` | how it is built and where it runs | Which site serves the Price book? Which folder is `/legal`? Are these two repos one app? Which database does the `Orders` connection reach? Should these projects share a repo? |
+
+- **Ask one person one thing.** "What does the mailer send, where does it run, and who reads it?" needs two people, so write two questions, each `about` the same code.
+- **Business questions follow the person's work**, in order: who does this, what sets it off, what they do, what happens next, what happens when it goes wrong. Say what the system does in their words, then ask. No file names, class names or routes in the question: those go in `sources`.
+- **Technical questions name the thing**: the file, repo, site, address or job. Someone who knows the code should be able to answer without looking it up.
+- **Code that disagrees with a rule** is a business question when the open point is what should hold, and a technical one when it is what the code does.
+- When you can't tell who would know, pick the side the answer is about. Don't leave `category` out: `orbit validate` warns about any question it can't sort.
+
+If `orbit gaps` shows questions under "Not sorted yet" from an earlier survey, sort the ones about this slice while you are here.
+
+Merge near-duplicates. Twenty good questions beat two hundred; if a slice raises more than about thirty, the slice was too big or the questions too small.
 
 ## Record it
 
@@ -144,7 +162,7 @@ links:
     note: Called from CheckoutController.Pay before the charge.
 ```
 
-If the map has apps, propose `part_of` from each code node to the app it serves (`status: proposed`, `evidence: inferred`, a `note` saying what tied them: a project name, a deployment, a route prefix). Never create an app from code: what an app is called and what people use it for come from people. Don't write servers, databases, `runs_on` or `uses` links either: the same deployment config points at different machines and databases in each environment, so where something runs and keeps its data comes from people or documents. Code that opens a named connection gets a question: "`OrderRepository` opens the `Orders` connection. Which database is that, and what else uses it?" Never open a config file for its values (appsettings, web.config, .env, anything with a connection string): record the key name, never what it is set to. Code that looks like an app nobody has named gets a question: "`src/Portal/` serves pages to outside users under /trade. Is that an app people know by name?"
+If the map has apps, propose `part_of` from each code node to the app it serves (`status: proposed`, `evidence: inferred`, a `note` saying what tied them: a project name, a deployment, a route prefix). Never create an app from code: what an app is called and what people use it for come from people. Don't write servers, databases, `runs_on` or `uses` links either: the same deployment config points at different machines and databases in each environment, so where something runs and keeps its data comes from people or documents. Code that opens a named connection gets a technical question: "`OrderRepository` opens the `Orders` connection. Which database is that, and what else uses it?" Never open a config file for its values (appsettings, web.config, .env, anything with a connection string): record the key name, never what it is set to. Code that looks like an app nobody has named gets a business question: "`src/Portal/` serves pages to outside users under /trade. Is that an app people know by name?"
 
 ## Hand it over
 
@@ -156,6 +174,6 @@ If the map has apps, propose `part_of` from each code node to the app it serves 
    - They don't know: leave it. `orbit gaps` and `orbit agenda` keep asking, routed to whoever wrote the calling code.
    Calls nothing on the map serves are dependencies nobody has recorded. Ask what serves them; if nobody here knows, they stay on the agenda too.
 3. Run `orbit survey` again and show the difference: what is now on the map, what is still dark, how many questions were raised.
-4. Summarize for the person, business first: which use cases and rules now have code tied to them, which still have none, what the code does that nobody has explained. In draft mode, list the drafts last and on their own, as guesses.
+4. Summarize for the person, business first: which use cases and rules now have code tied to them, which still have none, what the code does that nobody has explained. List the questions under two headings, Business and Technical, each grouped by who to ask. In draft mode, list the drafts last and on their own, as guesses.
 5. Branch `knowledge/survey-<repo>-<slice>`, commit, and open a pull request titled "Survey: <repo> <slice>". Say in the description that every link is a reading of the code and needs someone who knows the area. In draft mode, say too that the personas, use cases, rules and concepts in it are Inferred: approving the pull request records the guesses, it doesn't make them true.
-6. Offer the next step: `orbit agenda <knowledge-dir>` now carries the questions and the drafts, and a knowledge-interview with whoever knows the area is how they get answered. The answers, in that person's words, are where use cases and rules come from; a draft is only something to answer against.
+6. Offer the next step: `orbit agenda <knowledge-dir> --category business` carries the drafts and the questions for someone who knows the work, `--category technical` the ones for someone who knows the system, and `--for <username>` narrows either to one person. A knowledge-interview is how they get answered. `orbit agenda` on its own carries both, and a knowledge-interview with whoever knows the area is how they get answered. The answers, in that person's words, are where use cases and rules come from; a draft is only something to answer against.

@@ -40,7 +40,7 @@ Answer from the map, show how far each claim can be believed, and say plainly wh
 
 Say "The knowledge map doesn't cover this." Don't fill the gap from general knowledge or from reading code and presenting it as recorded knowledge. You can add what the code shows, labeled as your own reading.
 
-Then offer one of: record the question as a gap file (`gaps/<slug>.yaml` with `question`, `status: open`, `route_to` if you know who would know, and `about`), or run a knowledge-interview with someone who knows.
+Then offer one of: record the question as a gap file (`gaps/<slug>.yaml` with `question`, `category`, `status: open`, `route_to` if you know who would know, and `about`), or run a knowledge-interview with someone who knows.
 
 ## While you work: when the map is wrong, or someone corrects you
 
@@ -53,6 +53,7 @@ You are often the first to see that the map has fallen behind. Record it so the 
 id: gap:<slug>
 kind: report
 question: <the one thing a person has to settle>
+category: <business: how people work and what should hold. technical: how it is built and where it runs>
 found: <what you actually saw, with the specific value>
 status: open
 about: [<node id>]

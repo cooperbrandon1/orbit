@@ -22,7 +22,7 @@ Anything that disagrees (two documents, a document and the code) becomes a quest
 
 ## What stays out
 
-Everything on the map passes through an AI model. Check your AI policy and data classification first. Secrets, connection strings, personal data and security details never go on the map, and addresses and versions of servers are optional: names and links say what runs where. See [What stays out of a map](docs/model.md#what-stays-out-of-a-map).
+Everything on the map passes through an AI model. Check your AI policy and data classification first. Secrets, connection strings, personal data and security details never go on the map. A server needs only a name, which can be an alias: names and links say what runs where. `orbit validate` refuses network addresses and anything that looks like a credential. See [What stays out of a map](docs/model.md#what-stays-out-of-a-map).
 
 ## Does it help?
 
@@ -68,7 +68,7 @@ The plugin carries its own copy of the CLI; it needs only Node.js 20 or later. U
 
 `orbit viz` writes one HTML file with three views:
 
-- **Home** opens first: a page per node with its why sentences and sources, and a "To confirm" page with every open question.
+- **Home** opens first: a page per node with its why sentences and sources, and a "To confirm" page with every open question, business and technical apart, filtered by who to ask.
 - **System** is the blast radius: each server is a ring with its apps, with databases and third parties outside. Pick anything and its footprint lights up; **Also show** adds use cases, servers, calls, databases or shared code. **If it goes down** (or **If it breaks**, for shared code) shows everything that stops with it, in red.
 - **Path** draws one thing's chain from objectives and people through use cases and apps to code and servers.
 

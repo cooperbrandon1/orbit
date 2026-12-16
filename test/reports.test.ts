@@ -69,14 +69,14 @@ test("context puts reports right after known false, and not among open questions
   assert.ok(!contextMarkdown(new Graph(withReport(report({ status: "answered" }))), ["use_case:checkout"]).includes("Reported as not matching"));
 });
 
-test("gaps and the agenda list reports before anything the map's shape suggests", () => {
+test("gaps and the agenda list reports first on their side", () => {
   const g = new Graph(withReport(report()));
   const qs = questions(g);
   assert.equal(qs[0].kind, "Doesn't match");
   assert.equal(qs[0].routeTo, "ana");
   assert.ok(!qs[0].text.includes("Ask ana"), "who to ask is carried separately");
   const agenda = agendaMarkdown(g, undefined);
-  assert.equal(agenda.match(/^## .*$/m)![0], "## Settle what someone found doesn't match the map");
+  assert.equal(agenda.match(/^### .*$/m)![0], "### Settle what someone found doesn't match the map");
 });
 
 test("something a person said while working is their word, not a dated document", () => {

@@ -36,7 +36,7 @@ Lead with what could go wrong, then what to confirm. Keep it short:
 2. **Known false nearby:** "X does not enforce Y", with the recorded reason. Then any open reports on the rules in play ("Reported as not matching" in `orbit context`).
 3. **Rules that apply:** title, trust word, one-line statement.
 4. **Who it reaches:** personas and objectives, and the code elsewhere that depends on it, with each link's trust word. An unreviewed or inferred link is a dependency to confirm with whoever owns that code before changing a route it calls.
-5. **Questions to settle before building**, each with who to ask (`owner` or `review.author`).
+5. **Questions to settle before building**, business ones first, then technical, each with who to ask (`owner` or `review.author`).
 
 Always show trust words. Treat Unreviewed knowledge as a lead, not a fact, and Inferred knowledge as a guess. If the map says nothing about part of the requirement, say so plainly rather than filling the gap from general knowledge.
 
@@ -51,6 +51,7 @@ You are often the first to see that the map has fallen behind. Record it so the 
 id: gap:<slug>
 kind: report
 question: <the one thing a person has to settle>
+category: <business: how people work and what should hold. technical: how it is built and where it runs>
 found: <what you actually saw, with the specific value>
 status: open
 about: [<node id>]

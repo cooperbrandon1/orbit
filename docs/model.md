@@ -26,14 +26,14 @@ Rules and concepts are not the bottom rung. Rules constrain use cases and are en
 | `app` | `summary` | `also_called` (the other names people use for it), `hosts` |
 | `implementation` | `summary` | `repo`, `paths` (globs, used by `orbit affected`), `library` (true for code that only runs inside what builds it in; see "Shared code"), `endpoints`, `calls`, `hosts` (see "Calls between repos") |
 | `integration` | `summary` | `endpoints`, `hosts` |
-| `server` | `summary` | `hosts` (host names and addresses), `os`, `platform`, `hosting`, `environment` (production, test…), `also_called` (other names people use) |
+| `server` | `summary` | `hosts` (names it is reached at), `os`, `platform`, `hosting`, `environment` (production, test…), `also_called` (other names people use) |
 | `database` | `summary` | `engine` (the product it runs on, like PostgreSQL), `environment`, `also_called` |
 
 Every node also has `id` (`<type>:<slug>`, matching the file `nodes/<type>/<slug>.yaml`), `title`, `status`, `review` and `links`. Free-form `notes` and `owner` are allowed anywhere.
 
 An app is what a user would name: eFile, the online shop, the driver app, an API outside developers call. People say app, system, site, portal or API for the same idea, so a node has one title and lists the other names in `also_called`, which search matches as well as the title. A name only engineers use (a service, a worker, a queue processor) is code that is `part_of` an app. Apps group use cases and code sideways: one app holds many use cases and many pieces of code, a use case can happen in several apps, and the why chain still runs from code straight to the use case it realizes, so apps never change coverage or the "why" sentences. A knowledge repo that says "System" can rename the type in its config (`types: [{ id: app, layer: implementation, label: System, plural: Systems, required: [summary] }]`); the map, its Home pages and the CLI use that word. Apps are optional.
 
-A server is a machine or hosting service that apps and code run on: a VM, a box in an office, a cloud web host. Code and apps `runs_on` it. The link points down, so a server sits under what runs on it: its "why" sentences read up through the code ("Office server runs Nightly cleanup job, which delivers …"), `orbit trace` from a server reaches the people a patch or an outage would touch, and `orbit servers` lists every server with the apps and code on it. An app counts as on a server when it runs there itself or when code that belongs to it does. Link the app when nobody has mapped its code yet. Servers come from people and documents, never from a survey: the same deployment config points at different machines in each environment. A repo that says "Host" or "Machine" can rename the type in its config. Servers are optional; once a map has one, `orbit gaps` asks where each app runs and what runs on each server. What a server is: `hosts` lists its host names and addresses (`web-01.bakery.example`, `10.0.4.12`); `os` its operating system and version ("Ubuntu 22.04"); `platform` what it runs apps on, a line or a list ("nginx 1.24", "Node 20"); `hosting` where it lives and who provides it ("Rented VM, CloudCo"); `environment` which one it serves. These are the server's own, not what is deployed to it: the version of an app on a server changes with every deploy, and the deploy pipeline already knows it. A server's `hosts` count for the code and apps that run on it, so `orbit calls` can tie a request to the server it reaches (see "Calls between repos").
+A server is a machine or hosting service that apps and code run on: a VM, a box in an office, a cloud web host. Code and apps `runs_on` it. The link points down, so a server sits under what runs on it: its "why" sentences read up through the code ("Office server runs Nightly cleanup job, which delivers …"), `orbit trace` from a server reaches the people a patch or an outage would touch, and `orbit servers` lists every server with the apps and code on it. An app counts as on a server when it runs there itself or when code that belongs to it does. Link the app when nobody has mapped its code yet. Servers come from people and documents, never from a survey: the same deployment config points at different machines in each environment. A repo that says "Host" or "Machine" can rename the type in its config. Servers are optional; once a map has one, `orbit gaps` asks where each app runs and what runs on each server. What a server is: any name will do for the title, a made-up one included, and `also_called` holds the rest; `hosts` lists names it is reached at (`web-01.bakery.example`), never a network address; `os` its operating system ("Linux"); `platform` what it runs apps on, a line or a list ("nginx", "Node"), both without versions; `hosting` where it lives and who provides it ("Rented VM, CloudCo"); `environment` which one it serves. These are the server's own, not what is deployed to it: the version of an app on a server changes with every deploy, and the deploy pipeline already knows it. A server's `hosts` count for the code and apps that run on it, so `orbit calls` can tie a request to the server it reaches (see "Calls between repos").
 
 A database is where apps and code keep their data: one node per logical database ("Orders database"), not per table and not per instance. The instance is a server, so one database server can hold many databases and a patch to it still reaches all of them. Apps and code `uses` a database, and a database `runs_on` a server. Like `runs_on`, `uses` points down: a database sits under everything that uses it, so its "why" sentences read up through the code ("Orders database is used by Preorder API, which delivers …"), `orbit trace` from a database reaches everyone a schema change or an outage would touch, and `orbit databases` lists each one with the apps that share it. An app counts as using a database when it uses it itself or when code that belongs to it does; link the app when nobody has mapped its code. Tables are not modeled: they change too often to keep current by hand. Databases come from people and documents, never from a survey: which database a connection reaches is set in config, per environment, and config files hold secrets (see "What stays out of a map"). Once a map has a database, `orbit gaps` asks what uses one nothing is linked to and, when the map has servers, where it runs. In System, a database sits outside the server rings beside the apps that share it; when it goes down, the code that uses it goes with it, so its apps lose that part, and an app linked to it directly goes down whole, since nobody has said which parts of it need it.
 
@@ -57,9 +57,13 @@ Orbit is filled in by talking to an AI model, and agents read the map for contex
 
 - Secrets: passwords, keys, tokens, connection strings, and the config files that hold them. A survey records config key names (`config:Orders:BaseUrl`), never values.
 - Personal data and anything a contract restricts.
-- Security details: network layouts, firewall rules, vulnerability and audit findings.
+- Security details: network addresses and layouts, firewall rules, versions of what a machine runs, missing patches, vulnerability and audit findings.
 
-Every field that identifies a machine is optional: `hosts`, `os`, `platform` and `hosting` on a server, `engine` on a database. If your policy counts addresses or versions as restricted, leave them out. Names and links are enough to answer what runs where, which apps share a database, and who a change or an outage reaches. Without `hosts`, `orbit calls` can't tie a request to the server it reaches; it asks instead. The skills don't ask for these fields, and when someone says one they check before writing it down.
+`orbit validate` checks the text of every node and question. A network address, or anything that looks like a password, key or connection string, is an error that names the field and never repeats the value. A version in a server's `os` or `platform` or a database's `engine` is a warning. It reads patterns, so it catches what is recognizable, not everything; it doesn't read `transcripts/` or `sessions/`.
+
+What is left is worth having: a server's name, what it is for, what runs on it, where it lives and which environment it serves. The name can be an alias the team agrees on, with no record of what it stands for. Names and links are enough to answer what runs where, which apps share a database, and who a change or an outage reaches. Every field that describes a machine is optional. Without `hosts`, `orbit calls` can't tie a request to the server it reaches; it asks instead.
+
+Commands about one node (`trace`, `context`, `blast`) take its id, its title or anything in `also_called`: `orbit blast "back office PC"`. When two nodes share a name, the command lists both and asks for the id.
 
 Rules and concepts are separate types on purpose. A concept says what a word means ("Order cutoff: a store's daily time after which new orders go to a later bake"). A rule says what must hold ("An order placed after cutoff goes to the following bake day"), why, and when it doesn't. Rules are what code enforces and what requirements conflict with; definitions rarely change.
 
@@ -167,6 +171,7 @@ An open question is a file in `gaps/`:
 ```yaml
 id: gap:holiday-cutoff
 question: Does the cutoff move earlier on holidays when a store closes early?
+category: business      # or technical: who can answer it
 status: open            # or answered
 route_to: rosa
 about: [rule:late-orders-move-to-next-bake]
@@ -174,9 +179,16 @@ raised_by: sam
 sources: [code:bakery-orders/src/Orders/Cutoff.cs#IsLate]   # optional: where the question came from
 ```
 
+`category` says who can answer:
+
+- **business**: how people work and what the business wants. Who reads the Monday report, what happens next, is that limit a rule.
+- **technical**: how it is built and where it runs. Which site serves which app, which folder an address points to, whether two repos are one app.
+
+Draft mode is where this matters most, since reading code to guess who uses it raises both at once. A question that needs both people is written as two. Left out, the side comes from what the question is about when that settles it: anything about a persona, objective, use case, rule or concept is business, and anything only about servers, databases and third parties is technical. Code and apps settle nothing, so a question about those alone is listed as "Not sorted yet" and `orbit validate` warns about it.
+
 A code survey raises questions: what the code does that the map cannot explain becomes a gap with the code it was seen in, for a person to answer. In draft mode it also writes Inferred drafts beside those questions; the questions stay open until someone answers them.
 
-`orbit gaps` adds the questions the map's shape raises: dark code, use cases nothing implements, objectives nothing advances, rules no code enforces, use cases with no rules or no objective, single-source and stale knowledge. `orbit agenda` turns them into an interview plan.
+`orbit gaps` sorts every question by side, business first, then by kind, and says who each side's questions go to. `--category` gives one side and `--for <person>` one person (theirs, and the ones nobody is named for). `orbit agenda` takes the same two, and Home's "To confirm" page is laid out the same way with a "Who to ask" filter. `orbit gaps` adds the questions the map's shape raises: dark code, use cases nothing implements, objectives nothing advances, rules no code enforces, use cases with no rules or no objective, single-source and stale knowledge. `orbit agenda` turns them into an interview plan.
 
 ### Reports
 
@@ -186,6 +198,7 @@ A report is a gap someone files when they find, during real work, that the map d
 id: gap:delivery-window-length
 kind: report                # default is question
 question: Is the promised window still two hours, or did it change to 90 minutes?
+category: business
 found: The order tracking page tells customers their delivery arrives within a 90-minute window.
 status: open
 about: [rule:promise-two-hour-windows]
@@ -194,7 +207,7 @@ route_to: rosa
 sources: [session:2026-11-20-tracking-page-copy]
 ```
 
-A report needs `found`, `about` and at least one source. It changes no status and no trust word: the node keeps what it says until a person decides. Until then `orbit context` shows it right after the known-false claims, and `orbit gaps` and `orbit agenda` list it first.
+A report needs `found`, `about` and at least one source. It changes no status and no trust word: the node keeps what it says until a person decides. Until then `orbit context` shows it right after the known-false claims, and `orbit gaps` and `orbit agenda` list it first on its side.
 
 Reports come from work (an agent sees the map and a page disagree, or a person corrects an agent) and from interviews: a speaker who disagrees with a node someone else stands behind is asked whether to raise it or leave the map as it is, and raising it writes a report routed to that person. A speaker correcting their own node just edits it. Nobody's disagreement records someone else's claim as known false.
 

@@ -140,7 +140,8 @@
   margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--rule);
   display: flex; align-items: baseline; gap: 8px;
 }
-#listview h2 .count { font: 400 12px/1 var(--mono); letter-spacing: 0; color: var(--ink-faint); }
+#listview h3 { font: 600 13px/1.2 var(--label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); display: flex; align-items: baseline; gap: 8px; }
+#listview h2 .count, #listview h3 .count { font: 400 12px/1 var(--mono); letter-spacing: 0; color: var(--ink-faint); }
 #listview section { display: flex; flex-direction: column; }
 #listview .head { display: flex; flex-direction: column; gap: 10px; }
 #listview .lead { font-size: 19px; line-height: 1.5; margin: 0; max-width: 64ch; }
@@ -236,6 +237,11 @@
 #listview .tally li { display: flex; align-items: baseline; gap: 6px; }
 #listview .tally b { font: 500 15px/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
 #listview .jump { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+#listview .side { gap: 28px; }
+#listview h2.sidehead { font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--ink); margin: 12px 0 0; padding: 0; border: 0; }
+#listview .jumpside { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 4px 14px; font-size: 14px; }
+#listview .jumpside .q-label { font-weight: 600; }
+@media (max-width: 720px) { #listview .jumpside { grid-template-columns: minmax(0, 1fr); } }
 #listview .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-dim); }
 #listview .filter select { font: 400 14px/1.2 var(--body); color: var(--ink); background: var(--field); border: 1px solid var(--rule-strong); border-radius: 5px; padding: 5px 8px; }
 #listview .notice { font-size: 14px; color: var(--ink-dim); background: var(--surface); border: 1px dashed var(--rule-strong); border-radius: 6px; padding: 10px 12px; margin: 0; }
@@ -457,7 +463,7 @@ function viewNode(p) {
 
   if (p.questions.length) {
     out.push(`<section><h2>Open questions<span class="count">${p.questions.length}</span></h2><ul class="qlist">${p.questions
-      .map((q) => `<li class="q"><p class="q-text">${esc(q.text)}</p><div class="q-meta"><span>${esc(q.kind)}</span>${q.routeTo ? `<span class="ask">ask ${esc(q.routeTo)}</span>` : ""}</div></li>`)
+      .map((q) => `<li class="q"><p class="q-text">${esc(q.text)}</p><div class="q-meta"><span>${esc(q.kind)}</span>${q.category ? `<span>${q.category === "business" ? "Business" : "Technical"}</span>` : ""}${q.routeTo ? `<span class="ask">ask ${esc(q.routeTo)}</span>` : ""}</div></li>`)
       .join("")}</ul></section>`);
   }
 
@@ -590,45 +596,36 @@ function viewHome() {
   </article>`;
 }
 
-const KIND_ORDER = ["Doesn't match", "Known false", "Open question", "Needs re-check", "Single source", "Unreviewed", "Inferred", "Dark code", "From a document", "Unenforced rule", "Nothing implements", "Nothing advances", "Nobody uses", "Nothing built", "No rules", "No objective"];
-const KIND_HELP = {
-  "Nobody uses": "Apps on the map with no use case: nobody has said who uses them, or for what.",
-  "Nothing built": "Apps with no code tied to them yet.",
-  "Doesn't match": "Someone found, during real work, that the map says something else. A person decides which is right.",
-  "From a document": "Recorded from a document, oldest first. Documents go out of date; check before relying on these.",
-  "Known false": "Recorded as wrong. Is that still the case?",
-  "Open question": "Questions someone has asked and nobody has answered.",
-  "Needs re-check": "Was confirmed; something changed since.",
-  "Single source": "Confirmed on one person's word. A second person would make these Reviewed.",
-  "Unreviewed": "Rules and objectives recorded but not yet checked. Confirm or correct.",
-  "Inferred": "Read out of code or documents, best supported first. Nobody has said these yet: is each one right, and why?",
-  "Dark code": "Code with no path to anyone it serves.",
-  "Unenforced rule": "Rules no code is recorded as enforcing.",
-  "Nothing implements": "Use cases with no code behind them.",
-  "Nothing advances": "Objectives no use case is tied to.",
-  "No rules": "Use cases with no recorded rules. Are there really none?",
-  "No objective": "Use cases with no recorded reason the business wants them.",
-};
-
+let askFilter = ""; // "" everyone, "?" questions with nobody named, else a person
 function viewReview() {
-  const groups = new Map();
-  for (const q of D.questions) groups.set(q.kind, [...(groups.get(q.kind) || []), q]);
-  const kinds = [...groups.keys()].sort((a, b) => (KIND_ORDER.indexOf(a) + 99) % 99 - (KIND_ORDER.indexOf(b) + 99) % 99);
-  const anchor = (k) => "k-" + k.toLowerCase().replace(/[^a-z]+/g, "-");
+  const people = [...new Set(D.questions.map((q) => q.routeTo).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const asks = (who) => D.questions.filter((q) => (who === "" ? true : who === "?" ? !q.routeTo : q.routeTo === who));
+  if (!asks(askFilter).length) askFilter = "";
+  const shown = asks(askFilter);
+  const option = (who, label) => (asks(who).length || !who ? `<option value="${esc(who)}"${who === askFilter ? " selected" : ""}>${esc(label)} (${asks(who).length})</option>` : "");
+  const anchor = (c, k) => `k-${c.id || "unsorted"}-${k.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+  const sides = D.categories
+    .map((c) => ({ ...c, qs: shown.filter((q) => q.category === c.id) }))
+    .filter((c) => c.qs.length)
+    .map((c) => ({ ...c, kinds: D.questionKinds.map((k) => ({ ...k, qs: c.qs.filter((q) => q.kind === k.kind) })).filter((k) => k.qs.length) }));
   return `<article class="page">
     <header class="head">
       <div class="l-eyebrow">To confirm</div>
       <h1>What we're least sure of</h1>
-      <p class="lead">${plural(D.questions.length, "question", "questions")} the map raises, most important first. Each one links to the page it's about; correct or confirm it there.</p>
-      <ul class="jump">${kinds.map((k) => `<li><a href="#list/review" data-jump="${anchor(k)}">${esc(k)}</a> <span class="ask">${groups.get(k).length}</span></li>`).join("")}</ul>
+      <p class="lead">${plural(D.questions.length, "question", "questions")} the map raises, sorted by who can answer. Each one links to the page it's about; correct or confirm it there.</p>
+      <div class="filter"><label for="ask-filter">Who to ask</label>
+        <select id="ask-filter">${option("", "Everyone")}${people.map((p) => option(p, p)).join("")}${option("?", "Nobody named")}</select></div>
+      ${sides.map((c) => `<div class="jumpside"><span class="q-label">${esc(c.label)}</span><ul class="jump">${c.kinds.map((k) => `<li><a href="#list/review" data-jump="${anchor(c, k.kind)}">${esc(k.kind)}</a> <span class="ask">${k.qs.length}</span></li>`).join("")}</ul></div>`).join("")}
     </header>
-    ${kinds
-      .map((k) => `<section id="${anchor(k)}"><h2>${esc(k)}<span class="count">${groups.get(k).length}</span></h2>
-        <p class="sub" style="margin-bottom:4px;font-size:15px">${esc(KIND_HELP[k] || "")}</p>
-        <ul class="qlist">${groups
-          .get(k)
+    ${sides
+      .map((c) => `<section class="side"><h2 class="sidehead">${esc(c.label)}<span class="count">${c.qs.length}</span></h2>
+        ${c.kinds
+          .map((k) => `<section id="${anchor(c, k.kind)}"><h3>${esc(k.kind)}<span class="count">${k.qs.length}</span></h3>
+        <p class="sub" style="margin-bottom:4px;font-size:15px">${esc(k.means)}</p>
+        <ul class="qlist">${k.qs
           .map((q) => `<li class="q"><p class="q-text">${esc(q.text)}</p><div class="q-meta">${q.about ? `<a href="#list/${slug(q.about.id)}">${mark(q.about.type)}${esc(q.about.title)}</a>${trust(q.about.trust)}` : ""}${q.routeTo ? `<span class="ask">ask ${esc(q.routeTo)}</span>` : ""}</div></li>`)
           .join("")}</ul></section>`)
+          .join("")}</section>`)
       .join("")}
   </article>`;
 }
@@ -994,6 +991,11 @@ view.addEventListener("click", (e) => {
 function redraw() { keepScroll = true; route(); }
 
 main.addEventListener("change", (e) => {
+  if (e.target.id === "ask-filter") {
+    askFilter = e.target.value;
+    redraw();
+    document.getElementById("ask-filter")?.focus();
+  }
   if (e.target.id === "trust-filter") {
     trustFilter = e.target.value;
     route();

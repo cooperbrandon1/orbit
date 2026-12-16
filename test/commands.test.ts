@@ -112,7 +112,7 @@ test("search ranks title matches first", () => {
 
 test("questions include recorded gaps and the ones the map's shape raises", () => {
   const qs = questions(fixtureGraph());
-  const kinds = new Set(qs.map((q) => q.kind));
+  const kinds = new Set<string>(qs.map((q) => q.kind));
   for (const k of ["Open question", "Known false", "Single source", "Dark code", "Nothing implements", "Nothing advances", "Unenforced rule"]) assert.ok(kinds.has(k), k);
   assert.ok(qs.some((q) => q.routeTo === "cy" && q.text.includes("gift wrap")));
 });

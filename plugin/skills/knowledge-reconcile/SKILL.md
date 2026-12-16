@@ -44,7 +44,7 @@ Cap it: at most five questions at a time, in the order `orbit similar` gives. A 
 - **"Same":** `orbit merge <dir> <old-id> <kept-id> --by <who answered>`. Keep the one with more links, or the reviewed one if only one is (merge refuses the other way round). Check that the kept title and summary still read right; if the person's answer added something ("same people, but they're always restaurants"), propose the wording change on the kept node.
 - **"Different":** `orbit distinct <dir> <a> <b> --reason "<their words>" --by <who answered>`. Use their words for the reason, short. If the difference shows a title is misleading, propose a clearer title too.
 - **A rule question answered:** make the edit their answer describes. A rule they say is wrong is theirs to mark, not yours: never change a node's status. Record their answer on the gap (who, the day, their words), leave the rule as it is, and give them the command to run themselves: `orbit reject <knowledge-dir> <rule-id> --by <them> --reason "<their words>"`. If the rule's author hasn't answered, say so in the pull request and leave it open for them. A rule that only applies to some orders gets `applies_when`. Mark the gap `status: answered` and add the answer to it.
-- **"Not sure":** leave both nodes alone and write a gap routed to whoever they say would know.
+- **"Not sure":** leave both nodes alone and write a gap routed to whoever they say would know, with its `category` (business or technical).
 
 Then `orbit validate <dir>` and fix every error.
 

@@ -1,7 +1,8 @@
 import { Graph, field, fieldList } from "./graph.js";
 import { coverage } from "./coverage.js";
 import { falseSentence, questions } from "./commands.js";
-import { LAYERS, TRUST_WORDS, type Edge, type KNode } from "./model.js";
+import { CATEGORIES, LAYERS, TRUST_WORDS, UNSORTED_LABEL, type Edge, type KNode } from "./model.js";
+import { QUESTION_KINDS } from "./category.js";
 import { gist } from "./scope.js";
 import { whySentences } from "./why.js";
 import { sourceView } from "./sources.js";
@@ -170,7 +171,7 @@ export function listData(g: Graph, generatedAt: string, calls?: CallsOption) {
       // null: nothing sits above this type, so there is no "why" to read back.
       whys: top ? null : whys.map((w) => ({ parts: w.parts, trust: w.trust })),
       morePaths: more,
-      questions: qs.filter((q) => q.about === n.id).map((q) => ({ kind: q.kind, text: q.text, routeTo: q.routeTo ?? null })),
+      questions: qs.filter((q) => q.about === n.id).map((q) => ({ kind: q.kind, category: q.category ?? null, text: q.text, routeTo: q.routeTo ?? null })),
     };
   };
 
@@ -179,6 +180,9 @@ export function listData(g: Graph, generatedAt: string, calls?: CallsOption) {
     name: g.repo.config.name,
     generatedAt,
     trustWords: TRUST_WORDS,
+    // Who can answer, in the order Home lists them, and what each kind of question means.
+    categories: [...CATEGORIES, { id: null, label: UNSORTED_LABEL }],
+    questionKinds: Object.entries(QUESTION_KINDS).map(([kind, k]) => ({ kind, means: k.means })),
     linkVerbs: Object.fromEntries(g.repo.config.links.map((l) => [l.id, l.verb])),
     calls: calls ? { mode: calls.mode } : null,
     layers: LAYERS,
@@ -207,6 +211,6 @@ export function listData(g: Graph, generatedAt: string, calls?: CallsOption) {
       sentence: falseSentence(g, x),
       note: x.note,
     })),
-    questions: qs.map((q) => ({ kind: q.kind, text: q.text, about: q.about && g.byId.has(q.about) ? ref(q.about) : null, routeTo: q.routeTo ?? null })),
+    questions: qs.map((q) => ({ kind: q.kind, category: q.category ?? null, text: q.text, about: q.about && g.byId.has(q.about) ? ref(q.about) : null, routeTo: q.routeTo ?? null })),
   };
 }
