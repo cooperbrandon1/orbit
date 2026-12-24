@@ -1,0 +1,19 @@
+id: gap:delivery-price
+question: What price is a delivery billed at?
+category: business
+status: open
+about:
+  - use_case:view-wholesale-invoice
+options:
+  - says: The tier it had that day, at what that tier costs now
+    more: Change a price, and old invoices change with it.
+    code:
+      - code:TradeDesk/invoices/view.asp
+    rule: A delivery is billed at the tier it had that day.
+  - says: The account's tier and prices when the month is billed
+    more: One tier for the whole month.
+    code:
+      - code:bakery-orders/src/Wholesale/Invoices/MonthlyInvoices.cs#RunAsync
+    rule: A month's deliveries are all billed at the tier and prices the account has when the month is billed.
+route_to: priya
+raised_by: sam

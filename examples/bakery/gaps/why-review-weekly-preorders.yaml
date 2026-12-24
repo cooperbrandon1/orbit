@@ -1,0 +1,13 @@
+id: gap:why-review-weekly-preorders
+kind: why
+question: Why send the weekly preorder report?
+guess: So whoever runs the stores can see last week's orders, and how many came in late.
+notes: The report goes store by store and marks the late ones.
+category: business
+status: open
+about:
+  - use_case:review-weekly-preorders
+route_to: rosa
+raised_by: sam
+sources:
+  - code:bakery-orders/src/Jobs/ReportMailer.cs#ExecuteAsync

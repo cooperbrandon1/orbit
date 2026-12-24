@@ -90,6 +90,8 @@ export function merge(root, fromId, intoId, opts = {}) {
             copy.note = l.note;
         if (l.evidence)
             copy.evidence = l.evidence;
+        if (l.at)
+            copy.at = l.at;
         links.add(doc.createNode(copy));
         have.add(keyOf(l.type, l.to));
     }

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { EXAMPLE, fixtureGraph } from "./helpers.js";
 import { agendaMarkdown } from "../src/commands.js";
 import { Graph } from "../src/graph.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { load } from "../src/load.js";
 import { rank, search, searchText, type Entry, type Ranked } from "../src/search.js";
 import { templatePath } from "../src/viz.js";
@@ -52,11 +52,11 @@ test("an agenda is only written for a topic the map has; otherwise it offers the
   assert.match(agendaMarkdown(fixtureGraph(), "zeppelin"), /^Nothing on the map matches "zeppelin"\. Otherwise start the interview from scratch/);
 });
 
-test("Home's search box ranks the way orbit search does", () => {
+test("the search box ranks the way orbit search does", () => {
   // The page can't import TypeScript, so it keeps its own copy of these lines. This runs that copy against rank.
-  const html = readFileSync(templatePath("list.html"), "utf8");
+  const html = readFileSync(templatePath("pages.html"), "utf8");
   const page = new Function(`${html.slice(html.indexOf("// ---- rank"), html.indexOf("// ---- end of rank"))}\nreturn rank;`)() as (e: Entry[], q: string, limit?: number) => Ranked[];
-  const entries = listData(bakery(), "2026-12-24").pages.map((p): Entry => ({ id: p.id, title: p.title, names: p.names, body: `${p.lead} ${p.summary ?? ""}` }));
+  const entries = pagesData(bakery(), "2026-12-24").pages.map((p): Entry => ({ id: p.id, title: p.title, names: p.names, body: `${p.lead} ${p.summary ?? ""}` }));
   for (const q of ["cutoff", "how does a wholesale buyer change an order after the cutoff", "charging cards", "POS", "café prices", "inc_dates.asp", "who is it for", "zeppelin", ""])
     assert.deepEqual(page(entries, q, 25), rank(entries, q, 25), q);
 });

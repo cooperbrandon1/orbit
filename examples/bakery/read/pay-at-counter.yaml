@@ -1,0 +1,35 @@
+of: use_case:pay-at-counter
+read: 2026-12-24
+steps:
+  - id: ring-it-up
+    title: Ring it up
+    system: Works out the tax and what's due.
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+      - code:bakery-orders/src/Pos/Basket.cs
+    calls:
+      - integration:taxcalc
+  - id: pay
+    title: Pay
+    person: Pays by card, cash, gift card or points, in any mix.
+    system: Goes ahead once it covers what's due.
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+      - code:bakery-orders/src/Pos/Basket.cs
+      - code:bakery-orders/src/GiftCards/GiftCardService.cs#RedeemAsync
+      - code:bakery-orders/src/Loyalty/Service/LoyaltyService.cs#SpendAsync
+    calls:
+      - integration:paygate
+    changes:
+      - orders-db.loyalty_accounts
+  - id: sale-is-saved
+    title: The sale is saved
+    system: Saves what was sold and how it was paid, and adds points if there's an email on the sale.
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+      - code:bakery-orders/src/Loyalty/Service/LoyaltyService.cs#EarnAsync
+      - code:bakery-orders/src/Loyalty/Service/PointsRules.cs#Earned
+    changes:
+      - orders-db.sales
+      - orders-db.sale_tenders
+      - orders-db.loyalty_accounts

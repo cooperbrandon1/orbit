@@ -29,9 +29,14 @@ export const nodeLeaks = (n) => found([
     ...Object.entries(n.fields).filter(([k]) => k !== "paths"),
     ["review.sources", n.review.sources],
     ["review.bypass", n.review.bypass],
-    ["links", n.links.map((l) => l.note)],
+    ["links", n.links.map((l) => [l.note, l.at])],
 ]);
-export const gapLeaks = (x) => found([["question", x.question], ["found", x.found], ["notes", x.notes], ["sources", x.sources]]);
+export const gapLeaks = (x) => found([["question", x.question], ["found", x.found], ["options", x.options.map(({ says, more, said_by, rule }) => [says, more, said_by, rule])], ["guess", x.guess], ["answer", [x.answer?.says, x.answer?.why]], ["notes", x.notes], ["sources", x.sources]]);
+/** The words in a reading. Its `code` is left out for the reason `paths` is. */
+export const readingLeaks = (r) => {
+    const { code, ...words } = Object.fromEntries((Array.isArray(r.steps) ? r.steps : []).flatMap((s) => Object.entries(s ?? {})).reduce((all, [k, v]) => all.set(k, [...(all.get(k) ?? []), v]), new Map()));
+    return found([...Object.entries(words), ["traffic", r.traffic]]);
+};
 export const leakMessage = ({ field, leak }) => leak === "address"
     ? `\`${field}\` holds a network address. Leave it out: a name, even one the team made up, is enough to say what runs where.`
     : `\`${field}\` looks like it holds a password, key or connection string. Take it out. If it has been committed or shared, change it too: it stays in git's history.`;

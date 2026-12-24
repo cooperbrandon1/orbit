@@ -1,5 +1,4 @@
 import { field, fieldList } from "./graph.js";
-import { TRUST_WORDS } from "./model.js";
 import { appsOf } from "./apps.js";
 import { serversOf } from "./servers.js";
 // Calls between code that live in different repos. Each side is a code fact a survey can point at in its own
@@ -299,7 +298,7 @@ export function callsText(g, r) {
     if (r.linked.length) {
         out.push(`Already on the map (${r.linked.length}):`);
         for (const l of r.linked)
-            out.push(`  ${t(l.from)} ${l.call.route.text} -> ${t(l.to)} (${l.status === "confirmed" ? TRUST_WORDS.reviewed : TRUST_WORDS.unreviewed} link)`);
+            out.push(`  ${t(l.from)} ${l.call.route.text} -> ${t(l.to)}`);
         out.push("");
     }
     if (r.rejected)

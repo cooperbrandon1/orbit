@@ -6,19 +6,20 @@ See it on a fictional bakery chain: [the example map](https://cooperbrandon1.git
 
 ## What it does
 
-- **Links what a team knows into one map.** Every piece of code traces up to the use case it delivers, who that serves and the objective it advances, with the rules that apply beside it. Ask why something exists and the map answers in a sentence: "TradeDesk/orders delivers Place a standing order, which advances Grow wholesale and catering." Code that traces to nothing shows up as dark. Every claim carries who stands behind it (Reviewed, Single source, Unreviewed, Inferred, Needs re-check), and what turned out to be false stays on the map, marked Known false, so nobody builds on it again.
+- **Reads what the software does.** An agent goes through an app's code and writes down what people can do in it, step by step, with the files each step runs and the tables it reads and changes. Nobody has to describe that or sign it off. When the code changes, `orbit drift` says what to read again.
+- **Asks people only what the code can't settle.** Where the code goes against what somebody said, or two apps do the same thing differently, there is one question with both sides, and a person picks. Where nobody has said why the business wants something, the map guesses and a person says yes or puts it right. Everything nobody asks about stays the way it is.
+- **Links it all to why it exists.** Every piece of code traces up to what it is run for, who that serves and the objective it advances. Code nobody's work leads to shows up as dark.
 - **Shows the blast radius.** Pick a server, a database, an app or an include several apps share, and the map lights everything a change or an outage reaches: the apps, what people do in them, and who. For a legacy rewrite it lists the code other apps build in and the order to move it.
-- **Says who stands behind every claim.** People settle what the business means, in a sentence or a pull request, and someone other than the author confirms it. Agents only record what the code proves (code, includes, imports, dependencies), and `orbit survey --strict` fails when a file or function the map names is no longer in the code. When an agent's work shows the map is wrong, it files a report on that spot for a person to settle; it never edits the knowledge itself.
+- **Gives agents both halves.** An agent building the new version of an app is told what the old one does, what nobody has decided yet and must not be guessed, and what the old code does that somebody decided is wrong. Each thing people said carries who said it (Reviewed, Single source, Unreviewed, Inferred, Needs re-check, Known false).
 
 ## How knowledge gets in
 
-- **People talk.** The interview skill lets someone who knows the business talk, writes down what they said, and turns it into proposed knowledge for someone else to confirm.
+- **Code.** The survey skill reads an app a use case at a time, then reads its own sentences back against the files. `orbit survey --strict` fails when a file, function or table it names isn't in the code, and `--schema` finds code that saves into columns the database dropped. What builds what in (classic ASP includes, JS and TS imports, project references) is read straight from the code's own lines, with no model.
+- **People talk.** The interview skill goes through what is waiting on somebody, then lets them talk, writes down what they said and turns it into proposed knowledge for someone else to confirm. They can also pick on the map's page and send what they picked.
 - **Documents.** The import skill records what existing documents state, each claim citing the document and the day it was last edited.
-- **Code.** The survey skill reads a repo against the map: what builds what in (classic ASP includes, JS and TS imports, project references) is read straight from the code's own lines, with no model and no file content printed. Code is tied to knowledge that already exists. Everything else becomes a question, because code can't say what the business wants.
-- **Starting blind.** For a system nobody wrote down, the survey and import skills have a draft mode: they read personas, use cases and rules out of the code and documents, each marked **Inferred** with the places it was read from, so people have something to react to. A guess stays a guess until someone who knows says it in their own words; it never counts toward coverage, and an agent reading the map is told to treat it as one.
 - **Work.** Corrections and mismatches found while working are recorded as the person's word or as a report, never as fact.
 
-Anything that disagrees (two documents, a document and the code) becomes a question for a person.
+Anything that disagrees (two apps, two documents, a document and the code) becomes a question for a person.
 
 ## What stays out
 
@@ -56,9 +57,9 @@ The plugin carries its own copy of the CLI; it needs only Node.js 20 or later. U
 
 | Skill | Use it to |
 |---|---|
-| knowledge-interview | Talk about what you know; it becomes proposed knowledge for someone else to confirm. |
+| knowledge-survey | Read an app: what people do in it, the rules it follows, and what there is to decide. |
+| knowledge-interview | Answer what is waiting on you, and talk about what you know. |
 | knowledge-import | Bring in what documents already say, with their dates. |
-| knowledge-survey | Add a folder of code to the map. |
 | knowledge-check | Check a requirement or a change against the rules before building. |
 | knowledge-rewrite | Build the new version of an old app from the map, one use case at a time. |
 | knowledge-answer | Ask the map a question; every claim comes with who stands behind it. |
@@ -67,18 +68,22 @@ The plugin carries its own copy of the CLI; it needs only Node.js 20 or later. U
 
 ## The map
 
-`orbit viz` writes one HTML file with three views:
+`orbit viz` writes one HTML file that opens one level at a time:
 
-- **Home** opens first: a page per node with its why sentences and sources, and a "To confirm" page with every open question, business and technical apart, filtered by who to ask.
-- **System** is the blast radius: each server is a ring with its apps, with databases and third parties outside. Pick anything and its footprint lights up; **Also show** adds use cases, servers, calls, databases or shared code. **If it goes down** (or **If it breaks**, for shared code) shows everything that stops with it, in red.
-- **Path** draws one thing's chain from objectives and people through use cases and apps to code and servers.
+- **People** comes first, with a tile for each kind of person your software serves. A tile opens into their journeys, in order, through whatever apps they cross. Each stop opens into what the software does there, drawn step by step with the code each one runs and the data it touches; then what there is to decide about it, what it should do and why.
+- **Apps** is the same knowledge from the other side: who uses each app and for what, what it is built from, and who knows how it works.
+- **Questions** has everything to decide, by who it is for, each with both sides and a button to pick one. What you pick stays in your browser until you copy it and send it.
+- **System** draws what runs where. Pick anything to light up what it touches. **If it goes down** (or **If it breaks**, for shared code) shows everything that stops with it, in red.
+
+`orbit viz --results <file>` adds what your automated tests last said about each use case ([the file](docs/commands.md#test-results)). Everything else on the map has a page too, with its sources and why it exists, a search away.
 
 ## A knowledge repo
 
 ```
 orbit.config.yaml   name, extra types, and which repo each web address points to
 nodes/<type>/<slug>.yaml
-gaps/<slug>.yaml    open questions, and reports that the map doesn't match
+read/<use case>.yaml  what the code does, as last read. Written by the survey, never by hand
+gaps/<slug>.yaml    what to decide, guesses at why, questions, and their answers
 transcripts/        what was said in interviews
 ```
 

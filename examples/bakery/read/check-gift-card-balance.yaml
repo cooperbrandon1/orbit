@@ -1,0 +1,21 @@
+of: use_case:check-gift-card-balance
+read: 2026-12-24
+steps:
+  - id: ask-online
+    app: app:online-shop
+    title: Ask what's left
+    person: Gives the card's number.
+    system: Asks PayGate for the balance.
+    code:
+      - code:bakery-orders/src/GiftCards/GiftCardService.cs#BalanceAsync
+    calls:
+      - integration:paygate
+  - id: ask-at-the-till
+    app: app:store-till
+    title: Ask what's left
+    person: Gives the card's number.
+    system: Asks PayGate for the balance.
+    code:
+      - code:bakery-orders/src/GiftCards/GiftCardService.cs#BalanceAsync
+    calls:
+      - integration:paygate

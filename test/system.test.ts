@@ -168,7 +168,7 @@ test("the page lights a pick the same way lit does, for every pick and every set
   const g = new Graph(await load(EXAMPLE));
   const view = systemView(g);
   const picks = picksAll(g, view);
-  const page = new Function("SYS", "byId", "T", `${src}\nreturn { nextTo, shownFor };`)(
+  const page = new Function("DATA", "byId", "T", `${src}\nreturn { nextTo, shownFor };`)(
     { picks: Object.fromEntries(picks), showDefault: SHOW_DEFAULT },
     g.byId,
     () => ({ plural: "Apps" }),

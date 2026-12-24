@@ -1,0 +1,22 @@
+of: use_case:count-end-of-day-stock
+read: 2026-12-24
+steps:
+  - id: count
+    title: Count what's left
+    person: Types how many of each item are left.
+    system: Asks the stock service how many there should be.
+    code:
+      - code:bakery-orders/src/Inventory/Count/CloseCount.cs
+      - code:bakery-orders/src/Inventory/Count/StockLookup.cs
+    calls:
+      - Stock service
+  - id: see-the-difference
+    title: See the difference
+    system: Saves the count under its sales day, beside what was expected.
+    code:
+      - code:bakery-orders/src/Inventory/Count/CloseCount.cs
+      - code:bakery-orders/src/Inventory/Count/CountDay.cs
+    reads:
+      - orders-db.stores
+    changes:
+      - orders-db.stock_counts

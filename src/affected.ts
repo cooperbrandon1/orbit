@@ -2,12 +2,14 @@ import { execFileSync } from "node:child_process";
 import { Graph, field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
 import type { KNode } from "./model.js";
-import { falseSentence, trustWord } from "./commands.js";
+import { falseSentence, sidesText, trustWord, wrongSentence } from "./commands.js";
 import { callsBetween } from "./calls.js";
-import { stepsTouched, touchedLine, type StepTouched } from "./steps.js";
+import { refOf, stepsTouched, touchedLine, type StepTouched } from "./steps.js";
+import { decisions, isOpen, wrongs, type Decision, type Wrong } from "./decisions.js";
 import { dataReach, dataReachLine, type DataReach } from "./data.js";
 import { laterThan, type Hop } from "./sequence.js";
 import { appsOf } from "./apps.js";
+import { rulesOn } from "./scope.js";
 
 export interface Affected {
   files: string[];
@@ -19,9 +21,9 @@ export interface Affected {
   delivered: KNode[];
   /**
    * Code that depends on the changed code, directly or through other code: the blast radius. Each with what it
-   * depends on, the requests it makes there when they are recorded, and whether the link has been reviewed.
+   * depends on, and the requests it makes there when they are recorded.
    */
-  dependents: { node: KNode; on: KNode; calls: string[]; reviewed: boolean; inferred: boolean }[];
+  dependents: { node: KNode; on: KNode; calls: string[] }[];
   /** Steps of a use case whose own files changed. */
   steps: StepTouched[];
   /** Use cases that start from what the changed ones leave, in any app. */
@@ -32,9 +34,13 @@ export interface Affected {
   reached: KNode[];
   personas: KNode[];
   objectives: KNode[];
-  /** Rules the changed code enforces, plus rules on the use cases it delivers. */
+  /** Rules the changed code follows or takes a side on, and the ones on what it delivers that no code is known to follow. */
   governedBy: KNode[];
   contradictions: { from: string; to: string; type: string; note?: string }[];
+  /** Things nobody has decided that the changed files are one side of. */
+  toDecide: Decision[];
+  /** What the changed files do, that somebody decided is wrong. */
+  wrong: Wrong[];
 }
 
 /** Files changed between a base ref and HEAD in a code repository, or in one folder of a bigger one. */
@@ -73,7 +79,7 @@ export function affected(g: Graph, files: string[], repoName?: string): Affected
         seen.add(e.from);
         next.push(e.from);
         const node = g.byId.get(e.from)!, on = g.byId.get(id)!;
-        dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text), reviewed: e.status === "confirmed", inferred: e.evidence === "inferred" });
+        dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text) });
       }
     }
     frontier = next;
@@ -87,12 +93,10 @@ export function affected(g: Graph, files: string[], repoName?: string): Affected
   const changed = new Set([...deliveredIds, ...steps.map((s) => s.useCase.id)]);
   const later = [...new Map([...changed].flatMap((id) => laterThan(g, id)).filter((h) => !changed.has(h.node.id)).map((h) => [h.node.id, h])).values()];
   const reached = nodes((n) => n.type === "use_case" && !deliveredIds.has(n.id));
-  const governed = new Map<string, KNode>();
-  for (const e of g.edges) {
-    if (!g.live(e)) continue;
-    if (e.type === "enforces" && ids.has(e.from)) governed.set(e.to, g.byId.get(e.to)!);
-    if (e.type === "constrains" && deliveredIds.has(e.to)) governed.set(e.from, g.byId.get(e.from)!);
-  }
+  const isChanged = (ref: string) => {
+    const r = refOf(ref);
+    return !!r && (!repoName || r.repo === repoName) && files.includes(r.path);
+  };
   return {
     files,
     code,
@@ -105,19 +109,24 @@ export function affected(g: Graph, files: string[], repoName?: string): Affected
     reached,
     personas: nodes((n) => n.type === "persona"),
     objectives: nodes((n) => n.type === "objective"),
-    governedBy: [...governed.values()].sort((a, b) => a.title.localeCompare(b.title)),
+    governedBy: [...rulesOn(g, ids, deliveredIds).here].map((id) => g.byId.get(id)!).sort((a, b) => a.title.localeCompare(b.title)),
     contradictions: g.edges.filter((e) => e.status === "contradicted" && (ids.has(e.from) || ids.has(e.to))),
+    toDecide: decisions(g).filter((d) => isOpen(d) && d.sides.some((s) => s.code.some((c) => isChanged(c.ref)))),
+    wrong: wrongs(g).filter((w) => !!w.ref && isChanged(w.ref)),
   };
 }
 
-/** "Order tracking page (shop-web) on Preorder API: GET /preorders/{id}/status. Unreviewed link, inferred." */
+/** "Order tracking page (shop-web) on Preorder API: GET /preorders/{id}/status." */
 function dependentLine(d: Affected["dependents"][number]): string {
   const repo = field(d.node, "repo"), onRepo = field(d.on, "repo");
   const where = repo && repo !== onRepo ? ` (${repo})` : "";
   const calls = d.calls.length ? `: ${d.calls.join(", ")}` : "";
-  const trust = d.reviewed ? "Reviewed link" : `Unreviewed link${d.inferred ? ", inferred" : ""}`;
-  return `${d.node.title}${where} on ${d.on.title}${calls}. ${trust}.`;
+  return `${d.node.title}${where} on ${d.on.title}${calls}.`;
 }
+
+/** "When does a change start? After the next cutoff (Rosa said so on …), or straight away (the Trade desk does this)? Ask rosa." */
+const decideLine = (d: Decision): string =>
+  `${d.gap.question} ${sidesText(d)}${d.gap.route_to ? ` Ask ${d.gap.route_to}.` : ""}`;
 
 /** "Confirm a delivery (Unreviewed), in Driver app, after Follow a delivery route" */
 function laterLine(g: Graph, h: Hop, trust: (n: KNode) => string): string {
@@ -128,9 +137,11 @@ function laterLine(g: Graph, h: Hop, trust: (n: KNode) => string): string {
 export function affectedText(g: Graph, a: Affected): string {
   if (!a.code.length && !a.steps.length) return `None of the ${a.files.length} changed files is on the map.`;
   const out: string[] = [];
-  const t = (n: KNode) => `${n.title} (${trustWord(g, n.id)})`;
-  if (a.contradictions.length) {
+  const t = (n: KNode) => (g.trust(n.id) === "read" ? n.title : `${n.title} (${trustWord(g, n.id)})`);
+  if (a.toDecide.length) out.push("NOBODY HAS DECIDED, ask before merging:", ...a.toDecide.map((d) => `  ${decideLine(d)}`), "");
+  if (a.contradictions.length || a.wrong.length) {
     out.push("KNOWN FALSE, check before merging:");
+    for (const w of a.wrong) out.push(`  ${wrongSentence(g, w).replace(/`/g, "")}`);
     for (const e of a.contradictions) out.push(`  ${falseSentence(g, e)}. ${e.note ?? ""}`);
     out.push("");
   }
@@ -160,8 +171,10 @@ export function affectedMarkdown(g: Graph, a: Affected): string {
     return out.join("\n") + "\n";
   }
   const t = (n: KNode) => `${n.title} · _${trustWord(g, n.id)}_`;
-  if (a.contradictions.length) {
+  if (a.toDecide.length) out.push("> [!WARNING]", "> **Nobody has decided what this code should do.** Ask before merging:", ...a.toDecide.map((d) => `> - ${decideLine(d)}`), "");
+  if (a.contradictions.length || a.wrong.length) {
     out.push("> [!WARNING]", "> **Known false claims touch this code.** Check these before merging:");
+    for (const w of a.wrong) out.push(`> - ${wrongSentence(g, w)}`);
     for (const e of a.contradictions) out.push(`> - ${falseSentence(g, e)}. ${e.note ?? ""}`);
     out.push("");
   }

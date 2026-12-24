@@ -1,8 +1,13 @@
 id: gap:holiday-cutoff
 question: Does the cutoff move earlier on holidays when a store closes early?
 category: business
-status: open
+status: answered
 about:
   - rule:late-orders-move-to-next-bake
+answer:
+  says: No. A store has one cutoff for every day of the year.
+  on: 2026-12-24
+  code:
+    - code:bakery-orders/src/Orders/Preorders/CutoffPolicy.cs#CutoffFor
 route_to: rosa
 raised_by: sam

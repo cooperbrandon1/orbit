@@ -1,0 +1,19 @@
+of: use_case:look-up-customer
+read: 2026-12-24
+steps:
+  - id: search
+    title: Search by email
+    person: Types the customer's email, and a phone number to narrow it.
+    system: Won't search by phone number alone.
+    code:
+      - code:bakery-orders/src/Support/Customers/CustomerQuery.cs
+  - id: see-who-it-is
+    title: See who it is
+    system: Shows their orders, newest first, and the points they can spend.
+    code:
+      - code:bakery-orders/src/Support/Customers/CustomerLookup.cs
+      - code:bakery-orders/src/Loyalty/Service/LoyaltyService.cs#GetAccountAsync
+    reads:
+      - orders-db.customers
+      - orders-db.preorders
+      - orders-db.loyalty_accounts

@@ -1,0 +1,21 @@
+of: use_case:mark-item-sold-out
+read: 2026-12-24
+steps:
+  - id: compare
+    title: Compare orders with the plan
+    system: Checks each item's preorders against what's planned for the day.
+    code:
+      - code:bakery-orders/src/Inventory/SoldOut/SoldOutSync.cs
+      - code:bakery-orders/src/Inventory/SoldOut/SoldOutRule.cs
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#ItemPlansAsync
+    reads:
+      - orders-db.bake_plans
+      - orders-db.preorders
+      - orders-db.preorder_lines
+  - id: take-it-off
+    title: Take it off sale
+    system: Once preorders reach the plan, marks the item unavailable for that store and day.
+    code:
+      - code:bakery-orders/src/Inventory/SoldOut/SoldOutSync.cs
+    changes:
+      - orders-db.item_availability

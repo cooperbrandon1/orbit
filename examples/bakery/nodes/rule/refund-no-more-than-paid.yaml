@@ -1,0 +1,13 @@
+id: rule:refund-no-more-than-paid
+type: rule
+title: Refund no more than was paid
+statement: Support can't refund more than was paid.
+# Read out of the code. Nobody has said why, so a new version keeps it as it is.
+review:
+  author: sam
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Support/Refunds/RefundDecision.cs#Decide
+links:
+  - to: use_case:refund-order
+    type: constrains

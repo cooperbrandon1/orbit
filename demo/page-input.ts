@@ -70,7 +70,7 @@ export function pageInput(x: Gathered): PageInput {
       name: g.repo.config.name,
       types: x.types.map((t) => ({ id: t.id, plural: t.plural, layer: t.layer, n: g.nodes.filter((n) => n.type === t.id).length })),
       links: g.edges.length,
-      yamlTitle: "examples/bakery/nodes/implementation/legacy-cutoff-check.yaml",
+      yamlTitle: "examples/bakery/gaps/cutoff-clock.yaml",
       yaml: x.yaml.trimEnd(),
       why: { of: g.byId.get("implementation:trade-desk-orders")?.title ?? "", text: why?.text ?? "", trust: why ? TRUST_WORDS[why.trust] : "" },
     },

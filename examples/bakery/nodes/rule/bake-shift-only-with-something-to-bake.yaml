@@ -1,0 +1,13 @@
+id: rule:bake-shift-only-with-something-to-bake
+type: rule
+title: No bake shift with nothing to bake
+statement: There's only a bake shift when something is planned.
+# Read out of the code. Nobody has said why, so a new version keeps it as it is.
+review:
+  author: sam
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Staff/Planning/ShiftPlan.cs#ForDay
+links:
+  - to: use_case:schedule-staff
+    type: constrains

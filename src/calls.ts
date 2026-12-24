@@ -1,5 +1,5 @@
 import { Graph, field, fieldList } from "./graph.js";
-import { TRUST_WORDS, type Edge, type KNode } from "./model.js";
+import type { Edge, KNode } from "./model.js";
 import { appsOf } from "./apps.js";
 import { serversOf } from "./servers.js";
 
@@ -324,7 +324,7 @@ export function callsText(g: Graph, r: CallsReport): string {
   }
   if (r.linked.length) {
     out.push(`Already on the map (${r.linked.length}):`);
-    for (const l of r.linked) out.push(`  ${t(l.from)} ${l.call.route.text} -> ${t(l.to)} (${l.status === "confirmed" ? TRUST_WORDS.reviewed : TRUST_WORDS.unreviewed} link)`);
+    for (const l of r.linked) out.push(`  ${t(l.from)} ${l.call.route.text} -> ${t(l.to)}`);
     out.push("");
   }
   if (r.rejected) out.push(`${r.rejected} match${r.rejected === 1 ? "" : "es"} someone said was wrong, not asked again.`);

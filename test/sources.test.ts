@@ -5,7 +5,7 @@ import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { sourceView } from "../src/sources.js";
 import { validate } from "../src/validate.js";
-import { mapData } from "../src/viz.js";
+import { pagesData } from "../src/pages.js";
 
 test("a document recorded by its web address gets a link, opened at its page", () => {
   const s = sourceView("doc:https://example.com/guides/ordering-guide.pdf#page=12@2025-03-01");
@@ -35,10 +35,9 @@ test("interviews, work sessions and code read as plain words", () => {
   assert.deepEqual([code.kind, code.label, code.section], ["code", "bakery-orders/src/Cutoff.cs", "AssignBakeDay"]);
 });
 
-test("the map carries each node's sources, so the side panel can show where it came from", () => {
-  const d = mapData(new Graph(load(EXAMPLE)));
-  const rule = d.nodes.find((n) => n.id === "rule:promise-two-hour-windows")! as { sources?: { href?: string }[] };
-  assert.equal(rule.sources?.[0].href, "https://example.com/bakery/driver-handbook.pdf#page=4");
+test("each page carries where it came from, with a link to the document", () => {
+  const rule = pagesData(new Graph(load(EXAMPLE)), "").pages.find((p) => p.id === "rule:promise-two-hour-windows")!;
+  assert.deepEqual(rule.backers, [{ doc: { label: "driver-handbook.pdf (example.com)", section: "page 4", date: "2023-02-14", href: "https://example.com/bakery/driver-handbook.pdf#page=4" } }]);
 });
 
 test("validate warns about business knowledge that doesn't say where it came from", () => {

@@ -1,0 +1,22 @@
+of: use_case:earn-loyalty-points
+read: 2026-12-24
+nothing_in:
+  - app:online-shop
+steps:
+  - id: give-an-email
+    app: app:store-till
+    title: Give an email at the till
+    person: Gives the email address their points are kept under.
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+      - code:bakery-orders/src/Loyalty/Service/LoyaltyAccount.cs
+  - id: get-points
+    app: app:store-till
+    title: Get points
+    system: Adds a point for each whole dollar paid after discounts. Gift cards earn none.
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+      - code:bakery-orders/src/Loyalty/Service/LoyaltyService.cs#EarnAsync
+      - code:bakery-orders/src/Loyalty/Service/PointsRules.cs#Earned
+    changes:
+      - orders-db.loyalty_accounts

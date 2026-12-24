@@ -1,0 +1,105 @@
+of: use_case:place-standing-order
+read: 2026-12-24
+steps:
+  - id: set-up
+    app: app:trade-desk
+    title: Set up the order
+    person: Picks a bread, how many loaves a week and a delivery day, and saves.
+    system: Shows the account's tier and prices, saves the order and starts it the next day.
+    code:
+      - code:TradeDesk/orders/standing.asp
+      - code:TradeDesk/inc/inc_pricing.asp#fnGetTier
+      - code:Includes/inc_dates.asp#GetNextBakeDay
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblProducts
+      - trade-desk-db.tblPrices
+      - trade-desk-db.tblTiers
+      - trade-desk-db.tblDeliveries
+    changes:
+      - trade-desk-db.tblStandingOrders
+    at:
+      - /tradedesk/orders/standing.asp
+  - id: see-it-saved
+    app: app:trade-desk
+    title: See that it was saved
+    person: Reads back the bread, the quantity, the day and when it starts.
+    code:
+      - code:TradeDesk/orders/confirm.asp
+      - code:Includes/inc_dates.asp#FormatShortDate
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblStandingOrders
+      - trade-desk-db.tblProducts
+    at:
+      - /tradedesk/orders/confirm.asp
+  - id: change-or-pause
+    app: app:trade-desk
+    title: Change or pause it
+    when: something about it has to change
+    person: Changes the delivery day or the note, or ticks Paused.
+    system: Saves the change straight away.
+    code:
+      - code:TradeDesk/orders/edit.asp
+      - code:Includes/inc_validation.asp#StripTags
+      - code:Includes/inc_dates.asp#FormatShortDate
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblProducts
+    changes:
+      - trade-desk-db.tblStandingOrders
+    at:
+      - /tradedesk/orders/edit.asp
+  - id: set-up-in-portal
+    app: app:wholesale-portal
+    title: Set up or change the order
+    person: Picks the breads, the quantities and the delivery days.
+    system: Shows prices at the account's tier. Saves a new version that starts after the next cutoff, on a day the store bakes.
+    code:
+      - code:bakery-orders/src/Wholesale/Portal/StandingOrders.cs#ChangeAsync
+      - code:bakery-orders/src/Wholesale/Portal/StandingOrderChange.cs#EffectiveFrom
+      - code:bakery-orders/src/Wholesale/Portal/PortalPrices.cs#ForAccountAsync
+      - code:bakery-orders/src/Wholesale/Portal/AccountTier.cs#From
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#ScheduleAsync
+    reads:
+      - orders-db.price_tiers
+      - orders-db.tier_prices
+      - orders-db.preorders
+      - orders-db.preorder_lines
+      - orders-db.stores
+      - orders-db.store_closed_dates
+    changes:
+      - orders-db.standing_orders
+  - id: week-is-ordered
+    app: app:wholesale-portal
+    title: Get each week's bread ordered
+    system: Once a week, places the coming week as preorders, one for each delivery day, billed to the account.
+    code:
+      - code:bakery-orders/src/Wholesale/Portal/StandingOrders.cs#PlaceNextWeekAsync
+      - code:bakery-orders/src/Wholesale/Portal/StandingOrderChange.cs#ByVersion
+      - code:bakery-orders/src/Wholesale/Portal/Orders/StandingOrderClient.cs#PlaceWeek
+      - code:bakery-orders/src/Orders/Api/PreordersController.cs
+      - code:bakery-orders/src/Orders/Preorders/PreorderService.cs#PlaceAsync
+      - code:bakery-orders/src/Orders/Data/OrderRepository.cs#InsertAsync
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#ScheduleAsync
+    reads:
+      - orders-db.standing_orders
+      - orders-db.stores
+      - orders-db.store_closed_dates
+      - orders-db.products
+    changes:
+      - orders-db.preorders
+      - orders-db.preorder_lines
+traffic:
+  - source: Web server logs, office server
+    from: 2026-11-01
+    to: 2026-11-30
+    counted: sessions
+    app: app:trade-desk
+    steps:
+      set-up: 212
+      see-it-saved: 164
+      change-or-pause: 97
+    arrives_from:
+      Trade desk sign-in: 171
+      A saved link: 41

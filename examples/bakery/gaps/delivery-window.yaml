@@ -1,0 +1,17 @@
+id: gap:delivery-window
+question: How long is a delivery window?
+category: business
+status: open
+about:
+  - rule:promise-two-hour-windows
+options:
+  - says: Two hours
+    code:
+      - code:bakery-orders/src/Delivery/Routing/DeliveryWindow.cs
+  - says: 90 minutes
+    more: This is what customers are told.
+    code:
+      - code:bakery-web/src/Web/Tracking/TrackingCopy.ts#TRACKING_COPY
+    rule: Deliveries are promised as a 90-minute window, never an exact time.
+route_to: rosa
+raised_by: sam

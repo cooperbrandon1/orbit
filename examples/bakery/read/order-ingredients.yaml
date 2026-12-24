@@ -1,0 +1,21 @@
+of: use_case:order-ingredients
+read: 2026-12-24
+steps:
+  - id: work-it-out
+    title: Work out what's needed
+    system: Tops each ingredient up to its level for the next three bake days, less what's on hand.
+    code:
+      - code:bakery-orders/src/Production/Ingredients/IngredientOrdering.cs
+      - code:bakery-orders/src/Production/Ingredients/ParOrder.cs
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#ScheduleAsync
+    reads:
+      - orders-db.ingredient_stock
+      - orders-db.stores
+      - orders-db.store_closed_dates
+  - id: send-it
+    title: Send the order
+    system: Sends it to FlourCo for the next bake day.
+    code:
+      - code:bakery-orders/src/Production/Ingredients/IngredientOrdering.cs
+    calls:
+      - integration:flourco

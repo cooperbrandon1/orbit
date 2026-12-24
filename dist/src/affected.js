@@ -1,12 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
-import { falseSentence, trustWord } from "./commands.js";
+import { falseSentence, sidesText, trustWord, wrongSentence } from "./commands.js";
 import { callsBetween } from "./calls.js";
-import { stepsTouched, touchedLine } from "./steps.js";
+import { refOf, stepsTouched, touchedLine } from "./steps.js";
+import { decisions, isOpen, wrongs } from "./decisions.js";
 import { dataReach, dataReachLine } from "./data.js";
 import { laterThan } from "./sequence.js";
 import { appsOf } from "./apps.js";
+import { rulesOn } from "./scope.js";
 /** Files changed between a base ref and HEAD in a code repository, or in one folder of a bigger one. */
 export function changedFiles(codeDir, base) {
     const out = execFileSync("git", ["-C", codeDir, "diff", "--relative", "--name-only", `${base}...HEAD`], { encoding: "utf8" });
@@ -46,7 +48,7 @@ export function affected(g, files, repoName) {
                 seen.add(e.from);
                 next.push(e.from);
                 const node = g.byId.get(e.from), on = g.byId.get(id);
-                dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text), reviewed: e.status === "confirmed", inferred: e.evidence === "inferred" });
+                dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text) });
             }
         }
         frontier = next;
@@ -57,15 +59,10 @@ export function affected(g, files, repoName) {
     const changed = new Set([...deliveredIds, ...steps.map((s) => s.useCase.id)]);
     const later = [...new Map([...changed].flatMap((id) => laterThan(g, id)).filter((h) => !changed.has(h.node.id)).map((h) => [h.node.id, h])).values()];
     const reached = nodes((n) => n.type === "use_case" && !deliveredIds.has(n.id));
-    const governed = new Map();
-    for (const e of g.edges) {
-        if (!g.live(e))
-            continue;
-        if (e.type === "enforces" && ids.has(e.from))
-            governed.set(e.to, g.byId.get(e.to));
-        if (e.type === "constrains" && deliveredIds.has(e.to))
-            governed.set(e.from, g.byId.get(e.from));
-    }
+    const isChanged = (ref) => {
+        const r = refOf(ref);
+        return !!r && (!repoName || r.repo === repoName) && files.includes(r.path);
+    };
     return {
         files,
         code,
@@ -78,18 +75,21 @@ export function affected(g, files, repoName) {
         reached,
         personas: nodes((n) => n.type === "persona"),
         objectives: nodes((n) => n.type === "objective"),
-        governedBy: [...governed.values()].sort((a, b) => a.title.localeCompare(b.title)),
+        governedBy: [...rulesOn(g, ids, deliveredIds).here].map((id) => g.byId.get(id)).sort((a, b) => a.title.localeCompare(b.title)),
         contradictions: g.edges.filter((e) => e.status === "contradicted" && (ids.has(e.from) || ids.has(e.to))),
+        toDecide: decisions(g).filter((d) => isOpen(d) && d.sides.some((s) => s.code.some((c) => isChanged(c.ref)))),
+        wrong: wrongs(g).filter((w) => !!w.ref && isChanged(w.ref)),
     };
 }
-/** "Order tracking page (shop-web) on Preorder API: GET /preorders/{id}/status. Unreviewed link, inferred." */
+/** "Order tracking page (shop-web) on Preorder API: GET /preorders/{id}/status." */
 function dependentLine(d) {
     const repo = field(d.node, "repo"), onRepo = field(d.on, "repo");
     const where = repo && repo !== onRepo ? ` (${repo})` : "";
     const calls = d.calls.length ? `: ${d.calls.join(", ")}` : "";
-    const trust = d.reviewed ? "Reviewed link" : `Unreviewed link${d.inferred ? ", inferred" : ""}`;
-    return `${d.node.title}${where} on ${d.on.title}${calls}. ${trust}.`;
+    return `${d.node.title}${where} on ${d.on.title}${calls}.`;
 }
+/** "When does a change start? After the next cutoff (Rosa said so on …), or straight away (the Trade desk does this)? Ask rosa." */
+const decideLine = (d) => `${d.gap.question} ${sidesText(d)}${d.gap.route_to ? ` Ask ${d.gap.route_to}.` : ""}`;
 /** "Confirm a delivery (Unreviewed), in Driver app, after Follow a delivery route" */
 function laterLine(g, h, trust) {
     const where = appsOf(g, h.node.id).map((x) => x.title).join(", ");
@@ -99,9 +99,13 @@ export function affectedText(g, a) {
     if (!a.code.length && !a.steps.length)
         return `None of the ${a.files.length} changed files is on the map.`;
     const out = [];
-    const t = (n) => `${n.title} (${trustWord(g, n.id)})`;
-    if (a.contradictions.length) {
+    const t = (n) => (g.trust(n.id) === "read" ? n.title : `${n.title} (${trustWord(g, n.id)})`);
+    if (a.toDecide.length)
+        out.push("NOBODY HAS DECIDED, ask before merging:", ...a.toDecide.map((d) => `  ${decideLine(d)}`), "");
+    if (a.contradictions.length || a.wrong.length) {
         out.push("KNOWN FALSE, check before merging:");
+        for (const w of a.wrong)
+            out.push(`  ${wrongSentence(g, w).replace(/`/g, "")}`);
         for (const e of a.contradictions)
             out.push(`  ${falseSentence(g, e)}. ${e.note ?? ""}`);
         out.push("");
@@ -143,8 +147,12 @@ export function affectedMarkdown(g, a) {
         return out.join("\n") + "\n";
     }
     const t = (n) => `${n.title} · _${trustWord(g, n.id)}_`;
-    if (a.contradictions.length) {
+    if (a.toDecide.length)
+        out.push("> [!WARNING]", "> **Nobody has decided what this code should do.** Ask before merging:", ...a.toDecide.map((d) => `> - ${decideLine(d)}`), "");
+    if (a.contradictions.length || a.wrong.length) {
         out.push("> [!WARNING]", "> **Known false claims touch this code.** Check these before merging:");
+        for (const w of a.wrong)
+            out.push(`> - ${wrongSentence(g, w)}`);
         for (const e of a.contradictions)
             out.push(`> - ${falseSentence(g, e)}. ${e.note ?? ""}`);
         out.push("");

@@ -1,23 +1,19 @@
 id: implementation:customer-lookup
 type: implementation
 title: Customer lookup
-status: proposed
-summary: Support search across customers, orders and loyalty accounts.
+summary: Finds a customer by verified email. A phone number only narrows the search. Shows their orders, newest first, and the points they can spend.
 repo: bakery-orders
 paths:
   - src/Support/Customers/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:look-up-customer
-    type: realizes
-    status: proposed
   - to: rule:identify-by-verified-email
     type: enforces
-    status: proposed
+    note: Won't search without an email. A phone number only narrows it.
+    at:
+      - src/Support/Customers/CustomerQuery.cs
   - to: implementation:loyalty-service
     type: depends_on
-    status: proposed
   - to: app:store-till
     type: part_of
-    status: proposed

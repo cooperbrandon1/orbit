@@ -41,7 +41,7 @@ test("the page builds from the example with every trust word and no gaps", () =>
       graph: g,
       types: CORE_NODE_TYPES,
       why: whySentences,
-      yaml: read("examples/bakery/nodes/implementation/legacy-cutoff-check.yaml"),
+      yaml: read("examples/bakery/gaps/cutoff-clock.yaml"),
       modelDoc: read("docs/model.md"),
       cutoff: json("demo/wholesale-cutoff/runs/scores-with-docs.json"),
       rewrite: json("demo/rewrite-trade-desk/runs/scores.json"),
@@ -49,7 +49,7 @@ test("the page builds from the example with every trust word and no gaps", () =>
       checks: CHECKS,
     }),
   );
-  assert.equal(trustTable(read("docs/model.md")).length, 6);
+  assert.equal(trustTable(read("docs/model.md")).length, 7);
   assert.ok(!/undefined|NaN/.test(html), "Something on the page came out empty");
   assert.ok(html.includes("TradeDesk/orders delivers Place a standing order"));
 });

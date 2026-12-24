@@ -1,0 +1,21 @@
+id: gap:tier-counts
+question: "What sets an account's price tier: what was delivered, or what it ordered?"
+notes: The rule says eight weeks' volume. It doesn't say which.
+category: business
+status: open
+about:
+  - rule:tier-from-eight-week-volume
+options:
+  - says: What was delivered
+    code:
+      - code:TradeDesk/inc/inc_pricing.asp#fnGetTier
+    rule: An account's price tier comes from its average weekly deliveries over the last eight weeks.
+  - says: What it ordered
+    code:
+      - code:bakery-orders/src/Wholesale/Portal/PortalPrices.cs#ForAccountAsync
+      - code:bakery-orders/src/Wholesale/Invoices/MonthlyInvoices.cs#RunAsync
+      - code:bakery-orders/src/Finance/MonthEnd/MonthTotals.cs#From
+      - code:Bakery.Common/src/Bakery.Common/PriceTierCalculator.vb#GetTierForAccount
+    rule: An account's price tier comes from its average weekly orders over the last eight weeks.
+route_to: priya
+raised_by: sam

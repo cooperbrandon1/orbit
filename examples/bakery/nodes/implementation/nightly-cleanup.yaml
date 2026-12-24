@@ -1,15 +1,13 @@
 id: implementation:nightly-cleanup
 type: implementation
 title: Nightly cleanup job
-status: proposed
-summary: Deletes some order records every night. Nobody currently on the team knows which or why.
+summary: Every night, deletes cancelled orders whose bake day was more than 30 days ago.
 repo: bakery-orders
 paths:
   - src/Jobs/NightlyCleanup.cs
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
   - to: server:office-server
     type: runs_on
-    status: proposed
     note: Sam found it in the office server's scheduled tasks.

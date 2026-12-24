@@ -1,0 +1,13 @@
+id: gap:why-set-store-cutoff
+kind: why
+question: Why does each store set its own cutoff?
+guess: Stores start baking at different times, so each one has to stop taking orders at its own.
+notes: Each store has its own cutoff, and its own time to start baking.
+category: business
+status: open
+about:
+  - use_case:set-store-cutoff
+route_to: rosa
+raised_by: sam
+sources:
+  - code:bakery-orders/src/Stores/StoreSettingsService.cs#SetCutoffAsync

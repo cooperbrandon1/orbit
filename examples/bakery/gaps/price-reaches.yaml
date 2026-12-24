@@ -1,0 +1,19 @@
+id: gap:price-reaches
+question: When finance changes a price, who should it reach?
+category: business
+status: open
+about:
+  - use_case:set-wholesale-prices
+options:
+  - says: Every invoice and order
+    said_by:
+      - priya@2026-10-16
+    rule: A price changed once is used on every invoice and order.
+  - says: Only the Trade desk
+    more: The Wholesale portal has its own copy of the prices and tiers, and the Month-end export its own copy of the tiers. Nothing in the code updates either.
+    code:
+      - code:PriceBook/admin/prices.asp
+      - code:PriceBook/admin/tiers.asp
+    rule: Prices set in the Price book are for the Trade desk only.
+route_to: priya
+raised_by: sam

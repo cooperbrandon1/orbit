@@ -1,0 +1,27 @@
+of: use_case:schedule-staff
+read: 2026-12-24
+steps:
+  - id: build-the-week
+    app: app:back-office
+    title: Build next week
+    system: Adds a bake shift on days with something to bake, and a counter shift on days the store opens.
+    code:
+      - code:bakery-orders/src/Staff/WeeklySchedule.cs
+      - code:bakery-orders/src/Staff/Planning/ShiftPlan.cs
+      - code:bakery-orders/src/Staff/Planning/ShiftSizer.cs
+      - code:bakery-orders/src/Stores/StoreSettingsService.cs#GetAsync
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#CapacityAsync
+    reads:
+      - orders-db.stores
+      - orders-db.store_closed_dates
+      - orders-db.bake_plans
+      - orders-db.preorders
+      - orders-db.preorder_lines
+  - id: publish-it
+    app: app:back-office
+    title: Publish it
+    system: Sends the week to Shiftly, where staff pick up their shifts.
+    code:
+      - code:bakery-orders/src/Staff/WeeklySchedule.cs
+    calls:
+      - integration:shiftly

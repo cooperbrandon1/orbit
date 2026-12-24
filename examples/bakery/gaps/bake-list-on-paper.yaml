@@ -1,0 +1,12 @@
+id: gap:bake-list-on-paper
+kind: report
+question: What does the code do here, and which is right?
+found: They print the list the night before and work from paper.
+category: business
+status: open
+about:
+  - use_case:plan-daily-bake
+  - app:back-office
+raised_by: dana
+sources:
+  - session:2026-12-23-from-the-page

@@ -1,6 +1,7 @@
 import { appsOf } from "./apps.js";
 import { databasesOf } from "./databases.js";
-import { falseSentence, trustWord } from "./commands.js";
+import { falseSentence, trustWord, wrongSentence } from "./commands.js";
+import { wrongs } from "./decisions.js";
 // Shared code: a library (`library: true`) built into the code of two or more apps. A library never runs on its own:
 // an include file, a class library, a COM component. It runs inside whatever depends on it, so the apps that build it
 // in are the apps whose code reaches it through `depends_on`, passing only through other libraries. Code another app
@@ -135,6 +136,7 @@ export function sharedCode(g) {
             calls: deps.filter((n) => !isLibrary(n)).sort(byTitle),
             databases: databasesOf(g, id),
             knownFalse: g.edgesOf(id).filter((e) => e.from === id && e.status === "contradicted"),
+            wrong: wrongs(g).filter((w) => w.ref && w.code.id === id),
             ...orders.get(id),
         });
     }
@@ -166,6 +168,8 @@ export function sharedText(g) {
             out.push(`  Calls: ${names(s.calls)}`);
         if (s.databases.length)
             out.push(`  Keeps data in: ${names(s.databases)}`);
+        for (const w of s.wrong)
+            out.push(`  Known false: ${wrongSentence(g, w).replace(/`/g, "")}`);
         for (const e of s.knownFalse)
             out.push(`  Known false: ${falseSentence(g, e).replace(/\.$/, "")}.${e.note ? ` ${e.note}` : ""}`);
         out.push("");

@@ -3,7 +3,6 @@ import { TRUST_WORDS } from "./model.js";
 import { appsOf } from "./apps.js";
 import { databasesOf } from "./databases.js";
 import { appsBuilding, isLibrary, librariesOf } from "./shared.js";
-import { linkTrust } from "./why.js";
 // Which code reads and writes the same business data. `reads` and `writes` go from an app or code to the concept the
 // data is about ("Standing order"), not to a table. Two apps on one database may share nothing in it, and two apps
 // that write the same kind of data may each keep their own copy, so everything here is grouped by the database the
@@ -12,7 +11,7 @@ const DATA_LINKS = new Set(["reads", "writes"]);
 const byTitle = (a, b) => a.title.localeCompare(b.title);
 const unique = (xs) => [...new Map(xs.map((x) => [x.id, x])).values()].sort(byTitle);
 /** The libraries a piece of code builds in, through other libraries too. */
-function librariesIn(g, id) {
+export function librariesIn(g, id) {
     const seen = new Set([id]);
     const queue = [id];
     for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
@@ -105,11 +104,8 @@ export function dataReach(g, ids) {
 const names = (xs) => xs.map((x) => x.title).join(", ");
 /** "TradeDesk/orders (Trade desk)": the code and whose it is. */
 export const touchName = (t) => (t.node.type === "app" || !t.apps.length || names(t.apps) === t.node.title ? t.node.title : `${t.node.title} (${names(t.apps)})`);
-/** "Price book pages (Price book) reads Wholesale price tier. Unreviewed link, inferred." */
-export function dataReachLine(d, t) {
-    const trust = `${TRUST_WORDS[linkTrust(t.link.status)]} link${t.link.evidence === "inferred" ? ", inferred" : ""}`;
-    return `${touchName(t)} ${t.writes ? "also writes" : "reads"} ${d.concept.title}. ${trust}.${t.unsure ? " Whether it is the same database isn't recorded." : ""}`;
-}
+/** "Price book pages (Price book) reads Wholesale price tier." */
+export const dataReachLine = (d, t) => `${touchName(t)} ${t.writes ? "also writes" : "reads"} ${d.concept.title}.${t.unsure ? " Whether it is the same database isn't recorded." : ""}`;
 /** For the CLI: who reads and writes each kind of data, one concept or all of them. */
 export function dataText(g, conceptId) {
     const all = sharedData(g).filter((d) => !conceptId || d.concept.id === conceptId);

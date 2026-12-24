@@ -1,19 +1,12 @@
 id: implementation:report-mailer
 type: implementation
 title: Report mailer
-status: proposed
-summary: Emails a spreadsheet somewhere every Monday at 6 a.m. Nobody on the team knows who reads it.
+summary: Every Monday at 6 a.m., emails a spreadsheet of the last seven days' preorders, store by store. Marks the late ones, by the server's clock. Sends it to one address, kept in a setting.
 repo: bakery-orders
 paths:
   - src/Jobs/ReportMailer.cs
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
   - to: integration:mailpost
     type: depends_on
-    status: proposed
-  - to: use_case:review-weekly-preorders
-    type: realizes
-    status: proposed
-    evidence: inferred
-    note: SendAsync mails a CSV of the last seven days' preorders per store, with a late flag, every Monday at 6 a.m.

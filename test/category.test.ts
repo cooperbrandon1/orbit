@@ -4,14 +4,13 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 import { EXAMPLE, memRepo, persona } from "./helpers.js";
-import { KIND_ORDER } from "../src/category.js";
+import { KIND_ORDER, isWaiting } from "../src/category.js";
 import { agendaMarkdown, askedOf, bySide, gapsText, questions, whoToAsk } from "../src/commands.js";
 import { Graph } from "../src/graph.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { load } from "../src/load.js";
 import { named } from "../src/names.js";
 import { validate } from "../src/validate.js";
-import { mapData } from "../src/viz.js";
 
 const CLI = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const bakery = () => new Graph(load(EXAMPLE));
@@ -46,8 +45,8 @@ test("every question the bakery raises is sorted, none is lost, and the two side
   assert.deepEqual(sides.map((s) => s.label), ["Business questions", "Technical questions"]);
   assert.equal(sides.flatMap((s) => s.kinds.flatMap((k) => k.questions)).length, qs.length);
   const of = (kind: string) => new Set(qs.filter((q) => q.kind === kind).map((q) => q.category));
-  for (const k of ["No rules", "No objective", "Inferred", "Doesn't match"]) assert.deepEqual([...of(k)], ["business"], k);
-  for (const k of ["Where it runs", "Nothing built", "Possible connection", "Unknown dependency", "Dark code", "Known false"]) assert.deepEqual([...of(k)], ["technical"], k);
+  for (const k of ["To decide", "Why", "No rules", "No objective", "Inferred", "Doesn't match"]) assert.deepEqual([...of(k)], ["business"], k);
+  for (const k of ["Where it runs", "Nothing built", "Possible connection", "Unknown dependency", "Dark code"]) assert.deepEqual([...of(k)], ["technical"], k);
   assert.deepEqual([...of("Open question")].sort(), ["business", "technical"]);
 });
 
@@ -75,13 +74,16 @@ test("asking for one side says how many questions aren't sorted yet", () => {
   assert.match(gapsText(new Graph(repo), 0), /NOT SORTED YET \(1\)/);
 });
 
-test("Home and the map carry the side, and Home explains every kind", () => {
+test("the pages and `orbit gaps` hold only what somebody is waiting on, and explain every kind they show", () => {
   const g = bakery();
-  const home = listData(g, "2026-12-16");
-  assert.deepEqual(home.categories.map((c) => c.id), ["business", "technical", null]);
-  assert.deepEqual(home.questionKinds.map((k) => k.kind), KIND_ORDER);
-  assert.ok(home.questions.every((q) => q.category));
-  assert.equal(mapData(g).gaps.find((x) => x.id === "gap:trade-desk-shared-folder")!.category, "technical");
+  const d = pagesData(g, "2026-12-16"), all = questions(g), now = all.filter((q) => isWaiting(q.kind));
+  assert.equal(d.asks.length + d.decisions.filter((x) => !x.answer).length + d.reasons.filter((x) => !x.answer).length, now.length);
+  assert.ok(d.asks.every((q) => q.means && KIND_ORDER.includes(q.kind)));
+  assert.deepEqual([...new Set(all.filter((q) => !isWaiting(q.kind)).map((q) => q.kind))].sort(), ["From a document", "Inferred", "No objective", "No rules", "Nothing advances", "Single source", "Unreviewed"]);
+  // The rest is worth asking somebody who is already sitting down to talk, and the command says where to find it.
+  assert.match(gapsText(g, 0), new RegExp(`${all.length - now.length} more things are worth asking somebody who is sitting down to talk: \`orbit agenda\``));
+  assert.equal(d.asks.find((q) => /\/legal/.test(q.ask))!.recorded, true);
+  assert.equal(d.asks.find((q) => q.kind === "Dark code")!.recorded, false);
 });
 
 test("a node is found by its id, its title or any other name, and a shared name finds both", () => {

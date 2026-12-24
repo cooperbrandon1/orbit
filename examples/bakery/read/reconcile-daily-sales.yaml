@@ -1,0 +1,29 @@
+of: use_case:reconcile-daily-sales
+read: 2026-12-24
+steps:
+  - id: add-up-the-day
+    title: Add up each store's day
+    system: Takes the sales day that just closed, 3 a.m. to 3 a.m. store time.
+    code:
+      - code:bakery-orders/src/Finance/Reconcile/SalesReconciliationJob.cs
+      - code:bakery-orders/src/Finance/Reconcile/SalesDay.cs
+    reads:
+      - orders-db.stores
+      - orders-db.sales
+      - orders-db.sale_tenders
+      - orders-db.preorders
+  - id: match-it
+    title: Match it to what was paid
+    system: Compares the card takings with what PayGate settled.
+    code:
+      - code:bakery-orders/src/Finance/Reconcile/SalesReconciliationJob.cs
+      - code:bakery-orders/src/Finance/Reconcile/Reconciliation.cs
+    calls:
+      - integration:paygate
+  - id: post-it
+    title: Send it to accounting
+    system: Posts sales, gift cards and any difference as one journal.
+    code:
+      - code:bakery-orders/src/Finance/Reconcile/SalesReconciliationJob.cs
+    calls:
+      - integration:ledgerly

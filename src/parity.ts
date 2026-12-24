@@ -1,5 +1,7 @@
 import { Graph, field } from "./graph.js";
 import { TRUST_WORDS, type Edge, type KNode } from "./model.js";
+import { sidesText, wrongSentence } from "./commands.js";
+import { decisions, isOpen, wrongs, type Decision, type Wrong } from "./decisions.js";
 
 /**
  * What one system does for the business that another does not yet: for a rewrite or a replacement.
@@ -9,8 +11,6 @@ export interface ParityRow {
   node: KNode;
   from: KNode[];
   to: KNode[];
-  /** False when every link from the target system's code to this node is still unreviewed. */
-  toReviewed: boolean;
 }
 
 export interface Parity {
@@ -23,7 +23,11 @@ export interface Parity {
   missing: ParityRow[];
   /** Only the new system does it. */
   added: ParityRow[];
-  /** The old system looks like it does this and is recorded as not doing it. Decide before carrying it over. */
+  /** Things nobody has decided that the old system's code is one side of. */
+  toDecide: Decision[];
+  /** What the old system does that somebody decided is wrong. */
+  wrong: Wrong[];
+  /** The old system looks like it does this and is recorded as not doing it. */
   knownFalse: { edge: Edge; code: KNode; node: KNode }[];
   /** Third parties the old system depends on and the new one does not. */
   thirdParties: KNode[];
@@ -34,9 +38,9 @@ export function parity(g: Graph, from: string, to: string): Parity {
   const isBuilt = (n: KNode) => g.nodeTypes.get(n.type)?.layer === "implementation";
   const repoOf = (id: string) => field(g.byId.get(id)!, "repo");
   const repos = [...new Set(g.ofType("implementation").map((n) => field(n, "repo")).filter((r): r is string => !!r))].sort();
-  const rows = new Map<string, ParityRow & { toEdges: Edge[] }>();
+  const rows = new Map<string, ParityRow>();
   const row = (id: string) => {
-    if (!rows.has(id)) rows.set(id, { node: g.byId.get(id)!, from: [], to: [], toReviewed: false, toEdges: [] });
+    if (!rows.has(id)) rows.set(id, { node: g.byId.get(id)!, from: [], to: [] });
     return rows.get(id)!;
   };
   const knownFalse: Parity["knownFalse"] = [];
@@ -58,13 +62,11 @@ export function parity(g: Graph, from: string, to: string): Parity {
     }
     const r = row(e.to);
     if (repo === from && !r.from.includes(code)) r.from.push(code);
-    if (repo === to) {
-      if (!r.to.includes(code)) r.to.push(code);
-      r.toEdges.push(e);
-    }
+    if (repo === to && !r.to.includes(code)) r.to.push(code);
   }
   const order = (a: ParityRow, b: ParityRow) => a.node.type.localeCompare(b.node.type) || a.node.title.localeCompare(b.node.title);
-  const all = [...rows.values()].map(({ toEdges, ...r }) => ({ ...r, toReviewed: toEdges.some((e) => e.status === "confirmed") })).sort(order);
+  const all = [...rows.values()].sort(order);
+  const inFrom = (ref: string | undefined) => !!ref?.startsWith(`code:${from}/`);
   return {
     from,
     to,
@@ -72,6 +74,8 @@ export function parity(g: Graph, from: string, to: string): Parity {
     carried: all.filter((r) => r.from.length && r.to.length),
     missing: all.filter((r) => r.from.length && !r.to.length),
     added: all.filter((r) => !r.from.length && r.to.length),
+    toDecide: decisions(g).filter((d) => isOpen(d) && d.sides.some((s) => s.option.code.some(inFrom))),
+    wrong: wrongs(g).filter((w) => inFrom(w.ref)),
     knownFalse,
     thirdParties: [...deps.from].filter((id) => !deps.to.has(id)).map((id) => g.byId.get(id)!).sort((a, b) => a.title.localeCompare(b.title)),
   };
@@ -88,8 +92,14 @@ export function parityText(g: Graph, p: Parity): string {
   // A rewrite starts here, before any of the new code is on the map. So does a misspelled name.
   if (!p.repos.includes(p.to)) out.push(`No code on the map has \`repo: ${p.to}\` yet. If it should, check the spelling. ${repos}`);
   out.push("");
-  if (p.knownFalse.length) {
-    out.push(`Known false in ${p.from}. Decide what the new system should do before copying the old behavior:`);
+  if (p.toDecide.length) {
+    out.push(`Nobody has decided (${p.toDecide.length}). Ask before you build the screen each one is on:`);
+    for (const d of p.toDecide) out.push(`  ${d.gap.question} ${sidesText(d)}${d.gap.route_to ? `  [ask ${d.gap.route_to}]` : ""}`);
+    out.push("");
+  }
+  if (p.wrong.length || p.knownFalse.length) {
+    out.push(`Known false in ${p.from}. The new system shouldn't copy these:`);
+    for (const w of p.wrong) out.push(`  ${wrongSentence(g, w).replace(/`/g, "")}`);
     for (const k of p.knownFalse) out.push(`  ${k.code.title} does not ${verb(k.edge)} ${k.node.title}. ${k.edge.note ?? ""}`);
     out.push("");
   }
@@ -101,7 +111,7 @@ export function parityText(g: Graph, p: Parity): string {
   if (p.thirdParties.length) out.push(`Third parties ${p.from} depends on and ${p.to} does not: ${names(p.thirdParties)}`, "");
   if (p.carried.length) {
     out.push(`Carried over (${p.carried.length}):`);
-    for (const r of p.carried) out.push(`  ${t(r.node)}: ${names(r.from)} → ${names(r.to)}${r.toReviewed ? "" : "  [claimed, not reviewed]"}`);
+    for (const r of p.carried) out.push(`  ${t(r.node)}: ${names(r.from)} → ${names(r.to)}`);
     out.push("");
   }
   if (p.added.length) {
@@ -109,6 +119,6 @@ export function parityText(g: Graph, p: Parity): string {
     for (const r of p.added) out.push(`  ${t(r.node)}: ${names(r.to)}`);
     out.push("");
   }
-  out.push(`This compares what the map records, not the code itself: knowledge nobody has written down about ${p.from} is not counted.`);
+  out.push(`This compares what the map records, not the two systems. A test that passes on both is what shows they do the same.`);
   return out.join("\n").trimEnd();
 }

@@ -3,7 +3,7 @@ import { Graph, field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
 import { TRUST_WORDS, type KNode } from "./model.js";
 import { checkedAt } from "./sources.js";
-import { stepsTouched, touchedLine, type StepTouched } from "./steps.js";
+import { refOf, stepLabel, stepsOf, stepsTouched, touchedLine, type StepTouched } from "./steps.js";
 
 /**
  * Code that isn't what it was when the knowledge about it was last checked. Derived from the code repo's git
@@ -29,7 +29,21 @@ export interface DriftRow {
   steps: StepTouched[];
 }
 
+/** A use case whose code isn't what it was when it was read. */
+export interface ReadAgain {
+  useCase: KNode;
+  /** The day it was read, and the commit when that was recorded. */
+  on: string;
+  at?: string;
+  files: string[];
+  steps: StepTouched[];
+}
+
 export interface Drift {
+  /** Use cases to read again. */
+  again: ReadAgain[];
+  /** Readings of this repo that were compared. */
+  readings: number;
   changed: DriftRow[];
   /** Code with paths and no `review.verified_at`, confirmed first: there is no day to look from, so it was not compared. */
   undated: KNode[];
@@ -94,7 +108,17 @@ export function changedSince(codeDir: string, commit: string): Since | undefined
   return { files, commits: [], elsewhere: [...new Set(refs.filter((r) => r && !r.endsWith("/HEAD")).map((r) => r.replace(/^origin\//, "")))] };
 }
 
-export function drift(g: Graph, commitsFor: (since: string) => Commit[], repoName?: string, sinceCommit: (commit: string) => Since | undefined = () => undefined): Drift {
+/** The same day or commit is asked about for many use cases, and each answer is a run of git. */
+function once<T>(fn: (key: string) => T): (key: string) => T {
+  const had = new Map<string, T>();
+  return (key) => {
+    if (!had.has(key)) had.set(key, fn(key));
+    return had.get(key)!;
+  };
+}
+
+export function drift(g: Graph, commitsIn: (since: string) => Commit[], repoName?: string, sinceIn: (commit: string) => Since | undefined = () => undefined): Drift {
+  const commitsFor = once(commitsIn), sinceCommit = once(sinceIn);
   const dated: { node: KNode; since: string; at?: string; globs: string[] }[] = [];
   const undated: KNode[] = [];
   for (const n of g.ofType("implementation")) {
@@ -123,23 +147,41 @@ export function drift(g: Graph, commitsFor: (since: string) => Commit[], repoNam
     const hits = commits.filter((c) => c.date > d.since && c.files.some((f) => matchesAny(f, d.globs)));
     if (hits.length) row(d, [...new Set(hits.flatMap((c) => c.files.filter((f) => matchesAny(f, d.globs))))].sort(), hits);
   }
-  const read = new Map([...new Set(dated.flatMap((d) => d.at ?? []))].map((c) => [c, sinceCommit(c)]));
   for (const d of dated) {
     if (!d.at) continue;
-    const since = read.get(d.at);
+    const since = sinceCommit(d.at);
     if (!since) unknown.push({ node: d.node, at: d.at });
     else {
       const files = since.files.filter((f) => matchesAny(f, d.globs)).sort();
       if (files.length) row(d, files, since.commits.filter((c) => c.files.some((f) => files.includes(f))), since.elsewhere);
     }
   }
+  const again: ReadAgain[] = [];
+  let readings = 0;
+  for (const u of g.ofType("use_case")) {
+    const r = u.reading;
+    if (!r) continue;
+    const places = stepsOf(u).filter((s) => s.read).flatMap((s) => s.code).map(refOf).filter((p) => !!p && (!repoName || p.repo === repoName));
+    const files = [...new Set(places.map((p) => p!.path))];
+    if (!files.length) continue;
+    const repos = [...new Set(places.map((p) => p!.repo))], at = r.commits[repos[0]];
+    const since = at ? sinceCommit(at) : undefined;
+    if (at && !since) {
+      unknown.push({ node: u, at });
+      continue;
+    }
+    readings++;
+    const moved = since ? since.files : r.on ? commitsFor(r.on).filter((c) => c.date > r.on).flatMap((c) => c.files) : [];
+    const hit = files.filter((f) => moved.includes(f)).sort();
+    if (hit.length) again.push({ useCase: u, on: r.on, ...(at ? { at } : {}), files: hit, steps: stepsTouched(g, hit, repoName).filter((s) => s.useCase === u) });
+  }
   const first = (n: KNode) => (n.status === "confirmed" ? 0 : 1);
   changed.sort((a, b) => first(a.node) - first(b.node) || b.commits - a.commits || a.node.title.localeCompare(b.node.title));
-  return { changed, undated: undated.sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title)), unknown, checked: dated.length - unknown.length };
+  return { again: again.sort((a, b) => b.files.length - a.files.length || a.useCase.title.localeCompare(b.useCase.title)), readings, changed, undated: undated.sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title)), unknown, checked: dated.length - unknown.length };
 }
 
 export function driftText(g: Graph, d: Drift): string {
-  const t = (n: KNode) => `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`;
+  const t = (n: KNode) => (g.trust(n.id) === "read" ? n.title : `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`);
   const some = (names: string[]) => `${names.slice(0, 10).join(", ")}${names.length > 10 ? `, and ${names.length - 10} more` : ""}`;
   const row = (r: DriftRow, how: string) =>
     [
@@ -152,7 +194,12 @@ export function driftText(g: Graph, d: Drift): string {
   const elsewhere = d.changed.filter((r) => r.elsewhere);
   const since = d.changed.filter((r) => !r.elsewhere);
   const out: string[] = [];
+  if (d.again.length) {
+    out.push(`Read these again: the code isn't what it was when they were read (${d.again.length} of ${d.readings}):`);
+    for (const r of d.again) out.push([`${r.useCase.title}  ${r.useCase.id}`, `  read ${r.on}${r.at ? ` at ${r.at}` : ""}; changed since: ${some(r.files)}`, ...r.steps.map((s) => `  ${s.app ? `${s.app.title}: ` : ""}${stepLabel(s.step)}`)].join("\n"));
+  } else if (d.readings) out.push(`No use case has to be read again: none of the code behind them has changed (${d.readings} compared).`);
   if (!d.checked) {
+    if (d.readings && !d.unknown.length) return out.join("\n\n");
     out.push(d.unknown.length
       ? "Nothing was compared."
       : d.undated.length

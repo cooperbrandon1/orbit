@@ -3,6 +3,7 @@ import type { KNode } from "./model.js";
 /**
  * Where a claim came from, read from `review.sources`. Sources are plain strings with a kind in front:
  * `interview:<session>`, `session:<YYYY-MM-DD>-<slug>` (a person said it while working with an agent),
+ * `answer:<question>@<YYYY-MM-DD>` (they decided it when they were asked),
  * `code:<repo>/<path>#<symbol>`, `survey:<date>-<repo>`, and for a document a person stands behind,
  * `doc:<where>#<section>@<YYYY-MM-DD>`, the date being the day the document was last edited.
  */
@@ -15,7 +16,10 @@ export interface DocOrigin {
 const DATED = /@(\d{4}-\d{2}-\d{2})$/;
 
 /** Sources where a person said the claim themselves, as opposed to a page they once wrote. */
-export const isSpoken = (s: string) => s.startsWith("interview:") || s.startsWith("session:");
+export const isSpoken = (s: string) => s.startsWith("interview:") || s.startsWith("session:") || s.startsWith("answer:");
+
+/** The day somebody said it, when a spoken source carries one: `interview:2026-10-14-rosa`, `answer:cutoff-clock@2026-12-24`. */
+export const spokenOn = (n: KNode): string | undefined => (n.review.sources ?? []).filter(isSpoken).map((s) => s.match(/\d{4}-\d{2}-\d{2}/)?.[0]).find((d) => !!d);
 
 /**
  * Set when unreviewed knowledge rests on documents alone: nobody has said it (in an interview or while working
@@ -65,7 +69,7 @@ export const docNote = (o: DocOrigin): string => (o.date ? `from a document last
 
 /** One `review.sources` entry, read for people: what kind of source, a label, and a link when it has one. */
 export interface SourceView {
-  kind: "document" | "interview" | "session" | "code" | "survey" | "other";
+  kind: "document" | "interview" | "session" | "answer" | "code" | "survey" | "other";
   label: string;
   /** Part of the document: a heading, or "page 12". */
   section?: string;
@@ -112,6 +116,10 @@ export function sourceView(raw: string): SourceView {
   if (kind === "session") {
     const d = rest.match(/^(\d{4}-\d{2}-\d{2})-?(.*)$/);
     return { kind: "session", label: d?.[2] ? `Said while working: ${d[2].replace(/-/g, " ")}` : "Said while working", date: d?.[1], raw };
+  }
+  if (kind === "answer") {
+    const [question, date] = rest.split("@");
+    return { kind: "answer", label: `Decided: ${question.replace(/-/g, " ")}`, ...(date ? { date } : {}), raw };
   }
   if (kind === "code") {
     const [path, symbol] = rest.split("#");

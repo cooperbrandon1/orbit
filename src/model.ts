@@ -7,12 +7,14 @@ export type Evidence = "stated" | "observed" | "inferred";
 export type Up = "forward" | "reverse" | "none";
 
 /**
- * How far a claim can be believed. Shown everywhere as the six trust words. Inferred is the weakest that is still
- * followed: an agent read it out of code or documents, and no person has said it yet.
+ * How far a claim can be believed. `read` is for the code itself and what it does: true of the commit that was read, and
+ * nobody has to say it is. The other six are for what people say. Inferred is the weakest that is still followed: an
+ * agent worked it out from code or documents, and no person has said it yet.
  */
-export type Trust = "reviewed" | "single-source" | "unreviewed" | "inferred" | "needs-recheck" | "known-false";
+export type Trust = "read" | "reviewed" | "single-source" | "unreviewed" | "inferred" | "needs-recheck" | "known-false";
 
 export const TRUST_WORDS: Record<Trust, string> = {
+  read: "Read from the code",
   reviewed: "Reviewed",
   "single-source": "Single source",
   unreviewed: "Unreviewed",
@@ -22,7 +24,7 @@ export const TRUST_WORDS: Record<Trust, string> = {
 };
 
 /** Weakest first. A sentence or a path is only as trusted as its weakest hop. */
-export const TRUST_ORDER: Trust[] = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
+export const TRUST_ORDER: Trust[] = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed", "read"];
 
 export const LAYERS: { id: Layer; label: string; question: string }[] = [
   { id: "objectives", label: "Objectives", question: "Why does the business want this?" },
@@ -119,6 +121,11 @@ export interface Link {
   note?: string;
   evidence?: Evidence;
   stamp?: Stamp;
+  /**
+   * On a link from code: the files of that code it is true of, `orders/standing.asp` or `src/Risk.cs#Load`, relative to
+   * the repo. Left out when it is true of all of them.
+   */
+  at?: string[];
 }
 
 export interface Review {
@@ -146,7 +153,28 @@ export interface KNode {
   links: Link[];
   /** Every other field in the file: summary, statement, definition, goal, measure, rationale, repo, paths… */
   fields: Record<string, unknown>;
+  /** What was read from the code about how a use case is done, from `read/`. */
+  reading?: Reading;
   /** Path relative to the knowledge root. */
+  file: string;
+}
+
+/**
+ * How one use case is done, read from the code, the logs and the database: one file in `read/`. A survey writes the
+ * file again whenever the code is read, so it holds nothing a person said.
+ */
+export interface Reading {
+  /** The use case it is about. */
+  of: string;
+  /** The day the code was read. */
+  on: string;
+  /** Repo name → the commit that was read. */
+  commits: Record<string, string>;
+  /** Apps whose code was read and doesn't do this, though somebody says people do it there. */
+  nothing_in: string[];
+  /** As written in the file; src/steps.ts reads them. */
+  steps: unknown;
+  traffic: unknown;
   file: string;
 }
 
@@ -154,9 +182,11 @@ export interface KNode {
  * question: something nobody has answered yet.
  * report: someone found, during real work, that the map doesn't match what is true. It changes no status:
  * a person reads it and decides.
+ * why: why the business wants a use case, with a `guess` when Orbit has one. A question with a `guess` is one of these
+ * whether it says so or not.
  */
-export type GapKind = "question" | "report";
-export const GAP_KINDS: GapKind[] = ["question", "report"];
+export type GapKind = "question" | "report" | "why";
+export const GAP_KINDS: GapKind[] = ["question", "report", "why"];
 
 /**
  * Who can answer a question. business: how people work and what the business wants (who reads this, what happens
@@ -167,6 +197,42 @@ export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "business", label: "Business questions" },
   { id: "technical", label: "Technical questions" },
 ];
+/**
+ * One side of something to decide. Where the code goes against what somebody said, or two places do the same thing
+ * differently, each way is an option, with who says it and what does it.
+ */
+export interface Option {
+  /** The answer, in a few words: "After the next cutoff". */
+  says: string;
+  /** One more sentence, when the few words aren't enough. */
+  more?: string;
+  /**
+   * Who said it: a person, with the day when it is known (`rosa@2026-10-14`), or a document (`doc:…`). Left out when the
+   * rule the question is about already says it: the rule knows who said it.
+   */
+  said_by: string[];
+  /** Code that does it this way: `code:<repo>/<path>#<symbol>`. */
+  code: string[];
+  /** What the rule says once this is picked. Left out when the rule already says it, or when picking it makes no rule. */
+  rule?: string;
+}
+
+/** What a person said when they were asked, or what the code turned out to say. */
+export interface Answer {
+  /** Which option, counting from 1. */
+  option?: number;
+  /** In their own words, or the guess they agreed with. */
+  says?: string;
+  /** They said yes to Orbit's guess as it was written. People say yes to a plausible draft, so it shows as that. */
+  agreed?: boolean;
+  why?: string;
+  /** Who answered. Left out when reading the code answered it. */
+  by?: string;
+  on: string;
+  /** The code that answered it, when no person had to. */
+  code: string[];
+}
+
 /** Recorded questions nobody has put on a side, and what they are about doesn't settle it. */
 export const UNSORTED_LABEL = "Not sorted yet";
 
@@ -177,6 +243,11 @@ export interface Gap {
   question: string;
   /** For a report: what was actually found, in plain words. */
   found?: string;
+  /** The sides to pick from, when it is something to decide. */
+  options: Option[];
+  /** Why the business wants what it is about, as far as Orbit can guess. A person says yes or puts it right. */
+  guess?: string;
+  answer?: Answer;
   route_to?: string;
   about: string[];
   raised_by?: string;
@@ -204,20 +275,26 @@ export interface Edge extends Link {
   up: Up;
 }
 
+/** Whether a question is why the business wants something. */
+export const isWhy = (x: Pick<Gap, "kind" | "guess">): boolean => x.kind === "why" || !!x.guess;
+
 /** True for knowledge an agent read out of code or documents that no person has said yet, whatever its status. */
 export const isInferred = (n: { review: Review }) => n.review.evidence === "inferred";
 
-export function trustOf(n: { status: Status; review: Review }): Trust {
-  switch (n.status) {
-    case "contradicted":
-      return "known-false";
-    case "stale":
-      return "needs-recheck";
-    case "confirmed":
-      return n.review.bypass ? "single-source" : "reviewed";
-    default:
-      return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
-  }
+/** The code itself and the third parties it calls. Read from the code, so nobody writes them down or signs them off. */
+export const isRead = (type: string | undefined): boolean => type === "implementation" || type === "integration";
+
+/** `answer:<question>@<day>`: a person decided it when they were asked. */
+export const isDecided = (source: string): boolean => source.startsWith("answer:");
+
+export function trustOf(n: { type?: string; status: Status; review: Review }): Trust {
+  if (n.status === "contradicted") return "known-false";
+  if (n.status === "stale") return "needs-recheck";
+  if (isRead(n.type)) return "read";
+  if (n.status === "confirmed") return n.review.bypass ? "single-source" : "reviewed";
+  if (n.review.evidence === "inferred") return "inferred";
+  // Somebody was asked and picked it, so one person vouches for it.
+  return n.review.sources?.some(isDecided) ? "single-source" : "unreviewed";
 }
 
 /** What a server is, beyond its summary: its operating system, what it runs apps on, and where it is hosted. */

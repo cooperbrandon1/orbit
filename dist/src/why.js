@@ -1,9 +1,10 @@
 import { Graph } from "./graph.js";
-import { TRUST_ORDER } from "./model.js";
+import { TRUST_ORDER, isRead } from "./model.js";
 // Why a node exists, in words: each path up to an objective or persona read back as one sentence, carrying
-// the weakest trust word along the way. Shown in the map's side panel.
-const weakest = (ts) => ts.reduce((a, b) => (TRUST_ORDER.indexOf(b) < TRUST_ORDER.indexOf(a) ? b : a), "reviewed");
-export const linkTrust = (s) => (s === "confirmed" ? "reviewed" : s === "stale" ? "needs-recheck" : s === "contradicted" ? "known-false" : "unreviewed");
+// the weakest trust word along the way. Shown on each node's page.
+const weakest = (ts) => ts.reduce((a, b) => (TRUST_ORDER.indexOf(b) < TRUST_ORDER.indexOf(a) ? b : a), "read");
+/** How far a link can be believed. One from code is read from the code, like the code itself. */
+export const linkTrust = (g, e) => e.status === "contradicted" ? "known-false" : e.status === "stale" ? "needs-recheck" : isRead(g.byId.get(e.from)?.type) ? "read" : e.status === "confirmed" ? "reviewed" : "unreviewed";
 /** "advance" -> "advances", "depend on" -> "depends on". */
 export function thirdPerson(verb) {
     const [first, ...rest] = verb.split(" ");
@@ -41,7 +42,7 @@ export function whySentences(g, id, limit = 3) {
                 parts.push(`${lead}${FROM_BELOW[e.type]} `, { id: hi });
             else
                 parts.push(`${lead}is what `, { id: hi }, ` ${verb}`);
-            trusts.push(linkTrust(e.status), g.trust(hi));
+            trusts.push(linkTrust(g, e), g.trust(hi));
         }
         parts.push(".");
         const text = parts.map((p) => (typeof p === "string" ? p : name(p.id))).join("");

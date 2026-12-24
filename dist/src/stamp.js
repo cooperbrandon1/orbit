@@ -3,8 +3,7 @@ import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import { load } from "./load.js";
 import { today } from "./today.js";
-import { isInferred } from "./model.js";
-import { stepsOf } from "./steps.js";
+import { isRead } from "./model.js";
 export class StampError extends Error {
 }
 /** Fields an override may set: the words of a claim. Code facts (`repo`, `paths`) are checked by CI, not by a call. */
@@ -34,16 +33,10 @@ export function applyCall(text, node, call, on, config, link) {
     const doc = parseDocument(text);
     const r = node.review;
     const stamp = { by, on };
+    if (isRead(node.type) && call.kind !== "reject")
+        throw new StampError(`${node.title} is code, and what it does is read from it. Nobody has to confirm that. If the map has it wrong, read the code again; if the code itself is wrong, that is something to decide.`);
     if (link)
         return applyToLink(doc, node, call, stamp, link);
-    if (call.kind === "confirm" && call.steps) {
-        if (node.status === "contradicted")
-            throw new StampError(`${node.title} is recorded as known false, so its steps are too.`);
-        if (isInferred(node))
-            throw new StampError(`Nobody has said ${node.title} yet, so its steps can't be right on their own. Vouch for it with an override, and give --steps there to cover both.`);
-        const ids = stampSteps(doc, node, call.steps, stamp);
-        return { text: doc.toString(FORMAT), message: `Confirm steps of ${node.id}${where(call.steps)}\n\n${ids.join(", ")}\n\nReviewed-by: ${by}\n`, notify: [] };
-    }
     switch (call.kind) {
         case "confirm": {
             if (node.status === "contradicted")
@@ -94,9 +87,7 @@ export function applyCall(text, node, call, on, config, link) {
             doc.deleteIn(["review", "evidence"]);
             doc.setIn(["review", "bypass"], call.reason.trim());
             doc.setIn(["review", "stamp"], doc.createNode(stamp, { flow: true }));
-            if (call.steps)
-                stampSteps(doc, node, call.steps, stamp);
-            const what = `${changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`}${call.steps ? ` and its steps${where(call.steps)}` : ""}`;
+            const what = changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`;
             return {
                 text: doc.toString(FORMAT),
                 message: `${what}\n\n${call.reason.trim()}\n\nOverridden-by: ${by}\n`,
@@ -120,27 +111,6 @@ export function applyCall(text, node, call, on, config, link) {
             };
         }
     }
-}
-const where = (steps) => (steps === "all" ? "" : ` in ${steps}`);
-/** Stamp the steps nobody has said are right yet, in one app or all of them. Returns their ids. */
-function stampSteps(doc, node, which, stamp) {
-    const steps = stepsOf(node);
-    if (!steps.length)
-        throw new StampError(`${node.title} has no steps.`);
-    const here = steps.filter((s) => which === "all" || s.app === which);
-    if (!here.length)
-        throw new StampError(`${node.title} has no steps in ${which}.`);
-    const open = here.filter((s) => s.inferred);
-    if (!open.length)
-        throw new StampError(`Nothing to confirm: every step${where(which)} was described or confirmed by a person already.`);
-    const seq = doc.get("steps", true);
-    for (const s of open) {
-        const item = isSeq(seq) ? seq.items[steps.indexOf(s)] : undefined;
-        if (!isMap(item))
-            throw new StampError(`Cannot find step ${s.id} in ${node.file}.`);
-        item.set("stamp", doc.createNode(stamp, { flow: true }));
-    }
-    return open.map((s) => s.id);
 }
 function applyToLink(doc, node, call, stamp, ref) {
     const at = node.links.findIndex((l) => l.type === ref.type && l.to === ref.to);

@@ -1,8 +1,13 @@
 id: gap:staff-meal-waste
 question: Do staff meals count against a store's waste budget?
 category: business
-status: open
+status: answered
 about:
   - rule:only-unsold-counts-as-overbake
+answer:
+  says: The code has no waste budget. Staff meals are logged and don't count as overbaked.
+  on: 2026-12-24
+  code:
+    - code:bakery-orders/src/Production/Waste/Waste.cs#Counts
 route_to: rosa
 raised_by: sam

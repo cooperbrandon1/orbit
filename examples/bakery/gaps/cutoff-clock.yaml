@@ -1,0 +1,23 @@
+id: gap:cutoff-clock
+question: Whose clock says an order is late?
+notes: The old helper was a shortcut for the first test environment, which ran in a single time zone. New cutoff logic goes through CutoffPolicy.AssignBakeDay.
+category: business
+status: answered
+about:
+  - rule:late-orders-move-to-next-bake
+options:
+  - says: The store's
+    code:
+      - code:bakery-orders/src/Orders/Preorders/CutoffPolicy.cs#AssignBakeDay
+  - says: The server's
+    more: The Monday report marks late orders by it.
+    code:
+      - code:bakery-orders/src/Legacy/CutoffCheck.cs#IsPastCutoff
+      - code:bakery-orders/src/Jobs/ReportMailer.cs#ExecuteAsync
+    rule: An order placed after its store's cutoff, by the server's clock, is assigned to the following bake day.
+answer:
+  option: 1
+  by: rosa
+  on: 2026-11-10
+route_to: rosa
+raised_by: sam

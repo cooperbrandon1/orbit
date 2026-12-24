@@ -504,14 +504,14 @@ footer p { max-width: 760px; }
 `;
 }
 
-/** The YAML shown on the page, keys picked out and the known-false link marked. */
+/** The YAML shown on the page, keys picked out and the answer marked. */
 function yamlHtml(yaml: string): string {
   return yaml
     .split("\n")
     .map((line) => {
       const m = line.match(/^(\s*-?\s*)([a-z_]+)(:)(.*)$/);
       const body = m ? `${esc(m[1])}<span class="k">${esc(m[2])}</span>${esc(m[3])}${esc(m[4])}` : esc(line);
-      return /status: contradicted/.test(line) ? `<span class="bad">${body}</span>` : body;
+      return /status: contradicted|status: answered/.test(line) ? `<span class="bad">${body}</span>` : body;
     })
     .join("\n");
 }

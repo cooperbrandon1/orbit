@@ -1,0 +1,23 @@
+{
+  "ran": "2026-12-23",
+  "results": [
+    { "use_case": "place-standing-order", "app": "trade-desk", "result": "passed" },
+    { "use_case": "view-wholesale-invoice", "app": "trade-desk", "result": "passed" },
+    { "use_case": "plan-daily-bake", "app": "recipe-book", "result": "passed" },
+    { "use_case": "place-preorder", "result": "passed" },
+    { "use_case": "track-order", "result": "passed" },
+    { "use_case": "cancel-order", "result": "failed", "step": "order-is-closed", "says": "Expected the order to read \"Cancelled\", and it still read \"Placed\"." },
+    { "use_case": "buy-gift-card", "result": "passed" },
+    { "use_case": "check-gift-card-balance", "app": "online-shop", "result": "passed" },
+    { "use_case": "pay-at-counter", "result": "passed" },
+    { "use_case": "earn-loyalty-points", "app": "store-till", "result": "passed" },
+    { "use_case": "redeem-loyalty-points", "app": "store-till", "result": "passed" },
+    { "use_case": "look-up-customer", "result": "passed" },
+    { "use_case": "refund-order", "result": "passed" },
+    { "use_case": "mark-item-sold-out", "result": "passed" },
+    { "use_case": "order-ingredients", "result": "passed" },
+    { "use_case": "set-wholesale-prices", "result": "passed" },
+    { "use_case": "reconcile-daily-sales", "result": "passed" },
+    { "use_case": "close-month", "result": "passed", "ran": "2026-12-01" }
+  ]
+}

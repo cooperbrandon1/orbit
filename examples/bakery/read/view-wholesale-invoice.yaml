@@ -1,0 +1,76 @@
+of: use_case:view-wholesale-invoice
+read: 2026-12-24
+steps:
+  - id: pick-a-month
+    app: app:trade-desk
+    title: Pick a month
+    person: Opens the list of invoices, one for each month.
+    system: Adds up the deliveries and loaves in each month.
+    code:
+      - code:TradeDesk/invoices/list.asp
+      - code:Includes/inc_dates.asp#GetBusinessDay
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblDeliveries
+    at:
+      - /tradedesk/invoices/list.asp
+  - id: read-it
+    app: app:trade-desk
+    title: Read what was delivered and what it cost
+    person: Goes through the month, a line for each delivery.
+    system: Prices each line at the tier it was delivered on, at what that tier costs now.
+    code:
+      - code:TradeDesk/invoices/view.asp
+      - code:TradeDesk/inc/inc_pricing.asp#fnGetTier
+      - code:Includes/inc_dates.asp#FormatMonth
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblDeliveries
+      - trade-desk-db.tblProducts
+      - trade-desk-db.tblPrices
+      - trade-desk-db.tblTiers
+    at:
+      - /tradedesk/invoices/view.asp
+  - id: email-it
+    app: app:trade-desk
+    title: Email it as a PDF
+    when: they want it by email
+    person: Asks for the invoice by email.
+    system: Sends the PDF to the account's invoice address, if it's ready.
+    code:
+      - code:TradeDesk/invoices/send.asp
+      - code:Includes/inc_mail.asp#SendMailWithAttachment
+      - code:Includes/inc_dates.asp#FormatMonth
+      - code:Includes/conn.asp
+    calls:
+      - integration:mailpost
+    reads:
+      - trade-desk-db.tblAccounts
+    at:
+      - /tradedesk/invoices/send.asp
+  - id: month-is-invoiced
+    app: app:wholesale-portal
+    title: The month gets invoiced
+    system: Once a month, adds up what was delivered and prices all of it at the account's tier at the end of the month.
+    code:
+      - code:bakery-orders/src/Wholesale/Invoices/MonthlyInvoices.cs#RunAsync
+      - code:bakery-orders/src/Wholesale/Invoices/PriceTier.cs#For
+      - code:bakery-orders/src/Wholesale/Invoices/InvoiceLines.cs#Build
+    reads:
+      - orders-db.wholesale_accounts
+      - orders-db.price_tiers
+      - orders-db.tier_prices
+      - orders-db.preorders
+      - orders-db.preorder_lines
+  - id: get-it-by-email
+    app: app:wholesale-portal
+    title: Get it by email
+    person: Follows the link to view or download it.
+    system: Files the invoice in Ledgerly and emails the total with a link.
+    code:
+      - code:bakery-orders/src/Wholesale/Invoices/MonthlyInvoices.cs#RunAsync
+    calls:
+      - integration:ledgerly
+      - integration:mailpost
+    reads:
+      - orders-db.wholesale_accounts

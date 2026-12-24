@@ -15,11 +15,11 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
 var __commonJS = (cb, mod) => function __require2() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
-var __copyProps = (to, from, except, desc) => {
-  if (from && typeof from === "object" || typeof from === "function") {
-    for (let key2 of __getOwnPropNames(from))
+var __copyProps = (to, from2, except, desc) => {
+  if (from2 && typeof from2 === "object" || typeof from2 === "function") {
+    for (let key2 of __getOwnPropNames(from2))
       if (!__hasOwnProp.call(to, key2) && key2 !== except)
-        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
+        __defProp(to, key2, { get: () => from2[key2], enumerable: !(desc = __getOwnPropDesc(from2, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -45,10 +45,10 @@ var require_identity = __commonJS({
     var NODE_TYPE = Symbol.for("yaml.node.type");
     var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
-    var isMap3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
+    var isMap4 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
     var isScalar3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
-    var isSeq3 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
+    var isSeq4 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
@@ -81,11 +81,11 @@ var require_identity = __commonJS({
     exports.isAlias = isAlias;
     exports.isCollection = isCollection;
     exports.isDocument = isDocument;
-    exports.isMap = isMap3;
+    exports.isMap = isMap4;
     exports.isNode = isNode;
     exports.isPair = isPair;
     exports.isScalar = isScalar3;
-    exports.isSeq = isSeq3;
+    exports.isSeq = isSeq4;
   }
 });
 
@@ -999,14 +999,14 @@ var require_foldFlowLines = __commonJS({
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
     var FOLD_QUOTED = "quoted";
-    function foldFlowLines(text, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
+    function foldFlowLines(text3, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
       if (!lineWidth || lineWidth < 0)
-        return text;
+        return text3;
       if (lineWidth < minContentWidth)
         minContentWidth = 0;
       const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
-      if (text.length <= endStep)
-        return text;
+      if (text3.length <= endStep)
+        return text3;
       const folds = [];
       const escapedFolds = {};
       let end = lineWidth - indent.length;
@@ -1023,14 +1023,14 @@ var require_foldFlowLines = __commonJS({
       let escStart = -1;
       let escEnd = -1;
       if (mode === FOLD_BLOCK) {
-        i = consumeMoreIndentedLines(text, i, indent.length);
+        i = consumeMoreIndentedLines(text3, i, indent.length);
         if (i !== -1)
           end = i + endStep;
       }
-      for (let ch; ch = text[i += 1]; ) {
+      for (let ch; ch = text3[i += 1]; ) {
         if (mode === FOLD_QUOTED && ch === "\\") {
           escStart = i;
-          switch (text[i + 1]) {
+          switch (text3[i + 1]) {
             case "x":
               i += 3;
               break;
@@ -1047,12 +1047,12 @@ var require_foldFlowLines = __commonJS({
         }
         if (ch === "\n") {
           if (mode === FOLD_BLOCK)
-            i = consumeMoreIndentedLines(text, i, indent.length);
+            i = consumeMoreIndentedLines(text3, i, indent.length);
           end = i + indent.length + endStep;
           split = void 0;
         } else {
           if (ch === " " && prev && prev !== " " && prev !== "\n" && prev !== "	") {
-            const next = text[i + 1];
+            const next = text3[i + 1];
             if (next && next !== " " && next !== "\n" && next !== "	")
               split = i;
           }
@@ -1064,12 +1064,12 @@ var require_foldFlowLines = __commonJS({
             } else if (mode === FOLD_QUOTED) {
               while (prev === " " || prev === "	") {
                 prev = ch;
-                ch = text[i += 1];
+                ch = text3[i += 1];
                 overflow = true;
               }
               const j = i > escEnd + 1 ? i - 2 : escStart - 1;
               if (escapedFolds[j])
-                return text;
+                return text3;
               folds.push(j);
               escapedFolds[j] = true;
               end = j + endStep;
@@ -1084,39 +1084,39 @@ var require_foldFlowLines = __commonJS({
       if (overflow && onOverflow)
         onOverflow();
       if (folds.length === 0)
-        return text;
+        return text3;
       if (onFold)
         onFold();
-      let res = text.slice(0, folds[0]);
+      let res = text3.slice(0, folds[0]);
       for (let i2 = 0; i2 < folds.length; ++i2) {
         const fold = folds[i2];
-        const end2 = folds[i2 + 1] || text.length;
+        const end2 = folds[i2 + 1] || text3.length;
         if (fold === 0)
           res = `
-${indent}${text.slice(0, end2)}`;
+${indent}${text3.slice(0, end2)}`;
         else {
           if (mode === FOLD_QUOTED && escapedFolds[fold])
-            res += `${text[fold]}\\`;
+            res += `${text3[fold]}\\`;
           res += `
-${indent}${text.slice(fold + 1, end2)}`;
+${indent}${text3.slice(fold + 1, end2)}`;
         }
       }
       return res;
     }
-    function consumeMoreIndentedLines(text, i, indent) {
+    function consumeMoreIndentedLines(text3, i, indent) {
       let end = i;
       let start = i + 1;
-      let ch = text[start];
+      let ch = text3[start];
       while (ch === " " || ch === "	") {
         if (i < start + indent) {
-          ch = text[++i];
+          ch = text3[++i];
         } else {
           do {
-            ch = text[++i];
+            ch = text3[++i];
           } while (ch && ch !== "\n");
           end = i;
           start = i + 1;
-          ch = text[start];
+          ch = text3[start];
         }
       }
       return end;
@@ -1502,7 +1502,7 @@ var require_stringify = __commonJS({
         props.push(doc.directives.tagString(tag));
       return props.join(" ");
     }
-    function stringify(item, ctx, onComment, onChompKeep) {
+    function stringify2(item, ctx, onComment, onChompKeep) {
       if (identity.isPair(item))
         return item.toString(ctx, onComment, onChompKeep);
       if (identity.isAlias(item)) {
@@ -1531,7 +1531,7 @@ var require_stringify = __commonJS({
 ${ctx.indent}${str4}`;
     }
     exports.createStringifyContext = createStringifyContext;
-    exports.stringify = stringify;
+    exports.stringify = stringify2;
   }
 });
 
@@ -1541,7 +1541,7 @@ var require_stringifyPair = __commonJS({
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
-    var stringify = require_stringify();
+    var stringify2 = require_stringify();
     var stringifyComment = require_stringifyComment();
     function stringifyPair({ key: key2, value }, ctx, onComment, onChompKeep) {
       const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
@@ -1563,7 +1563,7 @@ var require_stringifyPair = __commonJS({
       });
       let keyCommentDone = false;
       let chompKeep = false;
-      let str4 = stringify.stringify(key2, ctx, () => keyCommentDone = true, () => chompKeep = true);
+      let str4 = stringify2.stringify(key2, ctx, () => keyCommentDone = true, () => chompKeep = true);
       if (!explicitKey && !ctx.inFlow && str4.length > 1024) {
         if (simpleKeys)
           throw new Error("With simple keys, single line scalar must not span more than 1024 characters");
@@ -1615,7 +1615,7 @@ ${indent}:`;
         ctx.indent = ctx.indent.substring(2);
       }
       let valueCommentDone = false;
-      const valueStr = stringify.stringify(value, ctx, () => valueCommentDone = true, () => chompKeep = true);
+      const valueStr = stringify2.stringify(value, ctx, () => valueCommentDone = true, () => chompKeep = true);
       let ws = " ";
       if (keyComment || vsb || vcb) {
         ws = vsb ? "\n" : "";
@@ -1756,7 +1756,7 @@ var require_addPairToJSMap = __commonJS({
     "use strict";
     var log2 = require_log();
     var merge2 = require_merge();
-    var stringify = require_stringify();
+    var stringify2 = require_stringify();
     var identity = require_identity();
     var toJS = require_toJS();
     function addPairToJSMap(ctx, map, { key: key2, value }) {
@@ -1792,7 +1792,7 @@ var require_addPairToJSMap = __commonJS({
       if (typeof jsKey !== "object")
         return String(jsKey);
       if (identity.isNode(key2) && ctx?.doc) {
-        const strCtx = stringify.createStringifyContext(ctx.doc, {});
+        const strCtx = stringify2.createStringifyContext(ctx.doc, {});
         strCtx.anchors = /* @__PURE__ */ new Set();
         for (const node of ctx.anchors.keys())
           strCtx.anchors.add(node.anchor);
@@ -1859,12 +1859,12 @@ var require_stringifyCollection = __commonJS({
   "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var stringify = require_stringify();
+    var stringify2 = require_stringify();
     var stringifyComment = require_stringifyComment();
     function stringifyCollection(collection, ctx, options) {
       const flow = ctx.inFlow ?? collection.flow;
-      const stringify2 = flow ? stringifyFlowCollection : stringifyBlockCollection;
-      return stringify2(collection, ctx, options);
+      const stringify3 = flow ? stringifyFlowCollection : stringifyBlockCollection;
+      return stringify3(collection, ctx, options);
     }
     function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
       const { indent, options: { commentString } } = ctx;
@@ -1889,7 +1889,7 @@ var require_stringifyCollection = __commonJS({
           }
         }
         chompKeep = false;
-        let str5 = stringify.stringify(item, itemCtx, () => comment2 = null, () => chompKeep = true);
+        let str5 = stringify2.stringify(item, itemCtx, () => comment2 = null, () => chompKeep = true);
         if (comment2)
           str5 += stringifyComment.lineComment(str5, itemIndent, commentString(comment2));
         if (chompKeep && comment2)
@@ -1956,7 +1956,7 @@ ${indent}${line2}` : "\n";
         }
         if (comment)
           reqNewline = true;
-        let str4 = stringify.stringify(item, itemCtx, () => comment = null);
+        let str4 = stringify2.stringify(item, itemCtx, () => comment = null);
         reqNewline || (reqNewline = lines.length > linesAtValue || str4.includes("\n"));
         if (i < items.length - 1) {
           str4 += ",";
@@ -3122,9 +3122,9 @@ var require_timestamp = __commonJS({
         const match = str4.match(timestamp.test);
         if (!match)
           throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
-        const [, year, month, day, hour, minute, second] = match.map(Number);
+        const [, year, month, day2, hour, minute, second] = match.map(Number);
         const millisec = match[7] ? Number((match[7] + "00").substr(1, 3)) : 0;
-        let date = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
+        let date = Date.UTC(year, month - 1, day2, hour || 0, minute || 0, second || 0, millisec);
         const tz = match[8];
         if (tz && tz !== "Z") {
           let d = parseSexagesimal(tz, false);
@@ -3317,7 +3317,7 @@ var require_stringifyDocument = __commonJS({
   "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var stringify = require_stringify();
+    var stringify2 = require_stringify();
     var stringifyComment = require_stringifyComment();
     function stringifyDocument(doc, options) {
       const lines = [];
@@ -3332,7 +3332,7 @@ var require_stringifyDocument = __commonJS({
       }
       if (hasDirectives)
         lines.push("---");
-      const ctx = stringify.createStringifyContext(doc, options);
+      const ctx = stringify2.createStringifyContext(doc, options);
       const { commentString } = ctx.options;
       if (doc.commentBefore) {
         if (lines.length !== 1)
@@ -3354,7 +3354,7 @@ var require_stringifyDocument = __commonJS({
           contentComment = doc.contents.comment;
         }
         const onChompKeep = contentComment ? void 0 : () => chompKeep = true;
-        let body = stringify.stringify(doc.contents, ctx, () => contentComment = null, onChompKeep);
+        let body = stringify2.stringify(doc.contents, ctx, () => contentComment = null, onChompKeep);
         if (contentComment)
           body += stringifyComment.lineComment(body, "", commentString(contentComment));
         if ((body[0] === "|" || body[0] === ">") && lines[lines.length - 1] === "---") {
@@ -3362,7 +3362,7 @@ var require_stringifyDocument = __commonJS({
         } else
           lines.push(body);
       } else {
-        lines.push(stringify.stringify(doc.contents, ctx));
+        lines.push(stringify2.stringify(doc.contents, ctx));
       }
       if (doc.directives?.docEnd) {
         if (doc.comment) {
@@ -4193,9 +4193,9 @@ var require_resolve_flow_collection = __commonJS({
     var blockMsg = "Block collections are not allowed within flow collections";
     var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
     function resolveFlowCollection({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
-      const isMap3 = fc.start.source === "{";
-      const fcName = isMap3 ? "flow map" : "flow sequence";
-      const NodeClass = tag?.nodeClass ?? (isMap3 ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
+      const isMap4 = fc.start.source === "{";
+      const fcName = isMap4 ? "flow map" : "flow sequence";
+      const NodeClass = tag?.nodeClass ?? (isMap4 ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
       const coll = new NodeClass(ctx.schema);
       coll.flow = true;
       const atRoot = ctx.atRoot;
@@ -4231,7 +4231,7 @@ var require_resolve_flow_collection = __commonJS({
             offset = props.end;
             continue;
           }
-          if (!isMap3 && ctx.options.strict && utilContainsNewline.containsNewline(key2))
+          if (!isMap4 && ctx.options.strict && utilContainsNewline.containsNewline(key2))
             onError(
               key2,
               // checked by containsNewline()
@@ -4271,7 +4271,7 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap3 && !sep3 && !props.found) {
+        if (!isMap4 && !sep3 && !props.found) {
           const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep3, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
@@ -4294,7 +4294,7 @@ var require_resolve_flow_collection = __commonJS({
             startOnNewline: false
           });
           if (valueProps.found) {
-            if (!isMap3 && !props.found && ctx.options.strict) {
+            if (!isMap4 && !props.found && ctx.options.strict) {
               if (sep3)
                 for (const st of sep3) {
                   if (st === valueProps.found)
@@ -4326,7 +4326,7 @@ var require_resolve_flow_collection = __commonJS({
           const pair = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
             pair.srcToken = collItem;
-          if (isMap3) {
+          if (isMap4) {
             const map = coll;
             if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
               onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
@@ -4342,7 +4342,7 @@ var require_resolve_flow_collection = __commonJS({
           offset = valueNode ? valueNode.range[2] : valueProps.end;
         }
       }
-      const expectedEnd = isMap3 ? "}" : "]";
+      const expectedEnd = isMap4 ? "}" : "]";
       const [ce, ...ee] = fc.end;
       let cePos = offset;
       if (ce?.source === expectedEnd)
@@ -5498,7 +5498,7 @@ var require_cst_scalar = __commonJS({
 var require_cst_stringify = __commonJS({
   "node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
-    var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
+    var stringify2 = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
       switch (token.type) {
         case "block-scalar": {
@@ -5551,7 +5551,7 @@ var require_cst_stringify = __commonJS({
         res += stringifyToken(value);
       return res;
     }
-    exports.stringify = stringify;
+    exports.stringify = stringify2;
   }
 });
 
@@ -6317,21 +6317,21 @@ var require_line_counter = __commonJS({
         this.lineStarts = [];
         this.addNewLine = (offset) => this.lineStarts.push(offset);
         this.linePos = (offset) => {
-          let low = 0;
+          let low2 = 0;
           let high = this.lineStarts.length;
-          while (low < high) {
-            const mid = low + high >> 1;
+          while (low2 < high) {
+            const mid = low2 + high >> 1;
             if (this.lineStarts[mid] < offset)
-              low = mid + 1;
+              low2 = mid + 1;
             else
               high = mid;
           }
-          if (this.lineStarts[low] === offset)
-            return { line: low + 1, col: 1 };
-          if (low === 0)
+          if (this.lineStarts[low2] === offset)
+            return { line: low2 + 1, col: 1 };
+          if (low2 === 0)
             return { line: 0, col: offset };
-          const start = this.lineStarts[low - 1];
-          return { line: low, col: offset - start + 1 };
+          const start = this.lineStarts[low2 - 1];
+          return { line: low2, col: offset - start + 1 };
         };
       }
     };
@@ -7243,7 +7243,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument3(source, options = {}) {
+    function parseDocument4(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -7262,14 +7262,14 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse2(src, reviver, options) {
+    function parse4(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument3(src, options);
+      const doc = parseDocument4(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning) => log2.warn(doc.options.logLevel, warning));
@@ -7281,7 +7281,7 @@ var require_public_api = __commonJS({
       }
       return doc.toJS(Object.assign({ reviver: _reviver }, options));
     }
-    function stringify(value, replacer, options) {
+    function stringify2(value, replacer, options) {
       let _replacer = null;
       if (typeof replacer === "function" || Array.isArray(replacer)) {
         _replacer = replacer;
@@ -7303,10 +7303,10 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse2;
+    exports.parse = parse4;
     exports.parseAllDocuments = parseAllDocuments;
-    exports.parseDocument = parseDocument3;
-    exports.stringify = stringify;
+    exports.parseDocument = parseDocument4;
+    exports.stringify = stringify2;
   }
 });
 
@@ -7363,8 +7363,8 @@ var require_dist = __commonJS({
 });
 
 // dist/src/cli.js
-import { existsSync as existsSync4, mkdirSync as mkdirSync2, writeFileSync as writeFileSync4, readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
-import { dirname as dirname2, join as join7, resolve as resolve3 } from "node:path";
+import { existsSync as existsSync5, mkdirSync as mkdirSync3, writeFileSync as writeFileSync5, readFileSync as readFileSync6, statSync as statSync3 } from "node:fs";
+import { dirname as dirname3, join as join8, resolve as resolve3 } from "node:path";
 import { parseArgs } from "node:util";
 
 // dist/src/load.js
@@ -7374,6 +7374,7 @@ import { join, relative, sep } from "node:path";
 
 // dist/src/model.js
 var TRUST_WORDS = {
+  read: "Read from the code",
   reviewed: "Reviewed",
   "single-source": "Single source",
   unreviewed: "Unreviewed",
@@ -7381,7 +7382,7 @@ var TRUST_WORDS = {
   "needs-recheck": "Needs re-check",
   "known-false": "Known false"
 };
-var TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
+var TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed", "read"];
 var LAYERS = [
   { id: "objectives", label: "Objectives", question: "Why does the business want this?" },
   { id: "roles", label: "Roles", question: "Who needs it?" },
@@ -7435,24 +7436,28 @@ var CORE_LINK_TYPES = [
 ];
 var STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 var EVIDENCE = ["stated", "observed", "inferred"];
-var GAP_KINDS = ["question", "report"];
+var GAP_KINDS = ["question", "report", "why"];
 var CATEGORIES = [
   { id: "business", label: "Business questions" },
   { id: "technical", label: "Technical questions" }
 ];
 var UNSORTED_LABEL = "Not sorted yet";
+var isWhy = (x) => x.kind === "why" || !!x.guess;
 var isInferred = (n) => n.review.evidence === "inferred";
+var isRead = (type) => type === "implementation" || type === "integration";
+var isDecided = (source) => source.startsWith("answer:");
 function trustOf(n) {
-  switch (n.status) {
-    case "contradicted":
-      return "known-false";
-    case "stale":
-      return "needs-recheck";
-    case "confirmed":
-      return n.review.bypass ? "single-source" : "reviewed";
-    default:
-      return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
-  }
+  if (n.status === "contradicted")
+    return "known-false";
+  if (n.status === "stale")
+    return "needs-recheck";
+  if (isRead(n.type))
+    return "read";
+  if (n.status === "confirmed")
+    return n.review.bypass ? "single-source" : "reviewed";
+  if (n.review.evidence === "inferred")
+    return "inferred";
+  return n.review.sources?.some(isDecided) ? "single-source" : "unreviewed";
 }
 var SERVER_FIELDS = ["os", "platform", "hosting"];
 var DATABASE_FIELDS = ["engine"];
@@ -7495,8 +7500,11 @@ var NODE_FIELDS = [
   "distinct_from"
 ];
 var REVIEW_FIELDS = ["author", "reviewed_by", "sources", "bypass", "verified_at", "stamp", "evidence"];
-var LINK_FIELDS = ["to", "type", "status", "note", "evidence", "stamp"];
-var GAP_FIELDS = ["id", "kind", "category", "question", "found", "route_to", "about", "raised_by", "sources", "notes", "status"];
+var LINK_FIELDS = ["to", "type", "status", "note", "evidence", "stamp", "at"];
+var GAP_FIELDS = ["id", "kind", "category", "question", "found", "options", "guess", "answer", "route_to", "about", "raised_by", "sources", "notes", "status"];
+var OPTION_FIELDS = ["says", "more", "said_by", "code", "rule"];
+var ANSWER_FIELDS = ["option", "says", "agreed", "why", "by", "on", "code"];
+var READING_FIELDS = ["of", "read", "commits", "nothing_in", "steps", "traffic"];
 var HOLDS_BACK = /* @__PURE__ */ new Set(["status", "review", "links", "review.evidence", "links[].status", "links[].evidence", "steps[].evidence"]);
 var plain = (k) => k.replace(/([a-z])([A-Z])/g, "$1_$2").replace(/-/g, "_").toLowerCase();
 function slips(a, b) {
@@ -7535,7 +7543,12 @@ function unreadInNode(doc, extra = []) {
     ...links2.flatMap((l) => unreadIn(keysOf(l), LINK_FIELDS, "links[]."))
   ];
 }
-var unreadInGap = (doc) => unreadIn(keysOf(doc), GAP_FIELDS).map((u) => ({ ...u, holdsBack: false }));
+var unreadInGap = (doc) => [
+  ...unreadIn(keysOf(doc), GAP_FIELDS),
+  ...(Array.isArray(doc.options) ? doc.options : []).flatMap((o) => unreadIn(keysOf(o), OPTION_FIELDS, "options[].")),
+  ...unreadIn(keysOf(doc.answer), ANSWER_FIELDS, "answer.")
+].map((u) => ({ ...u, holdsBack: false }));
+var unreadInReading = (doc) => unreadIn(keysOf(doc), READING_FIELDS).map((u) => ({ ...u, holdsBack: false }));
 function unreadMessage(u, others) {
   const also = others ? ` It is in ${others} other file${others === 1 ? "" : "s"} too.` : "";
   if (u.holdsBack)
@@ -7571,13 +7584,25 @@ var diskSource = (root) => ({
 var isYaml = (p) => /\.ya?ml$/i.test(p);
 var asString = (v) => typeof v === "string" ? v : v == null ? void 0 : String(v);
 var asStrings = (v) => Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)];
-var asStamp = (v) => {
-  if (!v || typeof v !== "object" || Array.isArray(v))
-    return void 0;
-  const o = v;
-  const on = o.on instanceof Date ? o.on.toISOString().slice(0, 10) : asString(o.on);
-  return { by: asString(o.by) ?? "", on: on ?? "" };
-};
+var isRaw = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var asDay = (v) => v instanceof Date ? v.toISOString().slice(0, 10) : asString(v) ?? "";
+var asStamp = (v) => isRaw(v) ? { by: asString(v.by) ?? "", on: asDay(v.on) } : void 0;
+var asOptions = (v) => (Array.isArray(v) ? v.filter(isRaw) : []).map((o) => ({
+  says: asString(o.says) ?? "",
+  ...o.more == null ? {} : { more: asString(o.more) },
+  said_by: asStrings(o.said_by),
+  code: asStrings(o.code),
+  ...o.rule == null ? {} : { rule: asString(o.rule) }
+}));
+var asAnswer = (v) => isRaw(v) ? {
+  ...typeof v.option === "number" ? { option: v.option } : {},
+  ...v.says == null ? {} : { says: asString(v.says) },
+  ...v.agreed === true ? { agreed: true } : {},
+  ...v.why == null ? {} : { why: asString(v.why) },
+  ...v.by == null ? {} : { by: asString(v.by) },
+  on: asDay(v.on),
+  code: asStrings(v.code)
+} : void 0;
 var CONFIG = "orbit.config.yaml";
 function configLayer(type, named2, problems) {
   if (named2 === void 0)
@@ -7686,7 +7711,8 @@ function toNode(file, doc, problems) {
       status: asString(l?.status) ?? "proposed",
       note: asString(l?.note),
       evidence: asString(l?.evidence),
-      stamp: asStamp(l?.stamp)
+      stamp: asStamp(l?.stamp),
+      ...l?.at == null ? {} : { at: asStrings(l.at) }
     });
   }
   const fields = {};
@@ -7704,6 +7730,38 @@ function toNode(file, doc, problems) {
     fields,
     file
   };
+}
+function readReadings(src, nodes, unread, problems) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  for (const file of src.list("read").filter(isYaml)) {
+    const err = (message, id) => problems.push({ level: "error", file, ...id ? { id } : {}, message });
+    let doc;
+    try {
+      doc = (0, import_yaml.parse)(src.read(file));
+    } catch (e) {
+      err(`Cannot parse YAML: ${e.message.split("\n")[0]}`);
+      continue;
+    }
+    const of = isRaw(doc) ? asString(doc.of) : void 0;
+    if (!isRaw(doc) || !of) {
+      err("A reading needs `of`: the use case it is about, like `of: use_case:place-standing-order`.");
+      continue;
+    }
+    const n = byId.get(of);
+    if (n?.type !== "use_case") {
+      err(n ? `This is about ${of}, which isn't a use case. Only a use case has a reading.` : `This is about "${of}", which isn't on the map. If the use case was renamed or merged, rename this file and its \`of\` too.`);
+      continue;
+    }
+    if (n.reading) {
+      err(`${of} is already read in ${n.reading.file}. Keep the later of the two.`, of);
+      continue;
+    }
+    const commits = {};
+    for (const [repo, commit] of Object.entries(isRaw(doc.commits) ? doc.commits : {}))
+      commits[repo] = typeof commit === "string" ? commit : "";
+    n.reading = { of, on: asDay(doc.read), commits, nothing_in: asStrings(doc.nothing_in), steps: doc.steps, traffic: doc.traffic, file };
+    unread.push(...unreadInReading(doc).map((u) => ({ ...u, file, id: of, type: "reading" })));
+  }
 }
 function loadFrom(src, root) {
   const problems = [];
@@ -7729,6 +7787,7 @@ function loadFrom(src, root) {
     nodes.push(n);
     unread.push(...unreadInNode(doc, required).map((u) => ({ ...u, file, id: n.id, type: n.type })));
   }
+  readReadings(src, nodes, unread, problems);
   const gaps = [];
   for (const file of src.list("gaps").filter(isYaml)) {
     try {
@@ -7741,7 +7800,7 @@ function loadFrom(src, root) {
       }
       const kind = asString(g.kind) ?? "question";
       if (!GAP_KINDS.includes(kind)) {
-        problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question" or "report"; got "${kind}".` });
+        problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question", "report" or "why"; got "${kind}".` });
       }
       const category = asString(g.category);
       if (category && !CATEGORIES.some((c) => c.id === category)) {
@@ -7749,10 +7808,13 @@ function loadFrom(src, root) {
       }
       gaps.push({
         id,
-        kind: kind === "report" ? "report" : "question",
+        kind: GAP_KINDS.includes(kind) ? kind : "question",
         category: CATEGORIES.find((c) => c.id === category)?.id,
         question,
         found: asString(g.found),
+        options: asOptions(g.options),
+        guess: asString(g.guess),
+        answer: asAnswer(g.answer),
         route_to: asString(g.route_to),
         about: asStrings(g.about),
         raised_by: asString(g.raised_by),
@@ -7770,574 +7832,30 @@ function loadFrom(src, root) {
 }
 var load = (root) => loadFrom(diskSource(root), root);
 
-// dist/src/graph.js
-var Graph = class _Graph {
-  repo;
-  byId = /* @__PURE__ */ new Map();
-  edges = [];
-  linkTypes = /* @__PURE__ */ new Map();
-  nodeTypes = /* @__PURE__ */ new Map();
-  touching = /* @__PURE__ */ new Map();
-  constructor(repo) {
-    this.repo = repo;
-    for (const t of repo.config.types)
-      this.nodeTypes.set(t.id, t);
-    for (const l of repo.config.links)
-      this.linkTypes.set(l.id, l);
-    for (const n of repo.nodes)
-      if (!this.byId.has(n.id))
-        this.byId.set(n.id, n);
-    for (const n of repo.nodes) {
-      for (const l of n.links) {
-        if (!this.byId.has(l.to))
-          continue;
-        const def = this.linkTypes.get(l.type);
-        const e = { ...l, from: n.id, up: def?.up ?? "none" };
-        this.edges.push(e);
-        for (const id of [e.from, e.to]) {
-          if (!this.touching.has(id))
-            this.touching.set(id, []);
-          this.touching.get(id).push(e);
-        }
-      }
-    }
+// dist/src/glob.js
+function globToRegExp(glob) {
+  let re = "";
+  const g = glob.replace(/\\/g, "/").replace(/^\.\//, "");
+  for (let i = 0; i < g.length; i++) {
+    const c = g[i];
+    if (c === "*") {
+      if (g[i + 1] === "*") {
+        const slash = g[i + 2] === "/";
+        re += slash ? "(?:.*/)?" : ".*";
+        i += slash ? 2 : 1;
+      } else
+        re += "[^/]*";
+    } else if (c === "?")
+      re += "[^/]";
+    else
+      re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   }
-  get nodes() {
-    return [...this.byId.values()];
-  }
-  ofType(type) {
-    return this.nodes.filter((n) => n.type === type);
-  }
-  edgesOf(id) {
-    return this.touching.get(id) ?? [];
-  }
-  trust(id) {
-    return trustOf(this.byId.get(id));
-  }
-  label(type) {
-    return this.nodeTypes.get(type)?.label ?? type;
-  }
-  /** [lower, upper] ends of a link, or null for a sideways link. */
-  static upEnds(e) {
-    if (e.up === "forward")
-      return [e.from, e.to];
-    if (e.up === "reverse")
-      return [e.to, e.from];
-    return null;
-  }
-  /**
-   * True when a link can be followed from `id`: the link isn't known false and neither is the node at its other
-   * end. A path stops at something recorded as wrong, so nothing is justified through it. Starting at a known-false
-   * node still works, to show what it claimed.
-   */
-  follows(e, id) {
-    if (e.status === "contradicted")
-      return false;
-    const other = e.from === id ? e.to : e.from;
-    return this.byId.get(other)?.status !== "contradicted";
-  }
-  /** True when a link can be followed at all: neither it nor the node at either end is known false. */
-  live(e) {
-    return e.status !== "contradicted" && this.byId.get(e.from)?.status !== "contradicted" && this.byId.get(e.to)?.status !== "contradicted";
-  }
-  /**
-   * Neighbors one step toward the people (up) or toward the code (down). Known-false links, and links to
-   * known-false nodes, are never followed. `only` narrows the links followed, e.g. to confirmed ones.
-   */
-  neighbors(id, dir, only) {
-    const out = [];
-    for (const e of this.edgesOf(id)) {
-      if (!this.follows(e, id))
-        continue;
-      if (only && !only(e))
-        continue;
-      const ends = _Graph.upEnds(e);
-      if (!ends)
-        continue;
-      if (dir === "up" && ends[0] === id)
-        out.push(ends[1]);
-      if (dir === "down" && ends[1] === id)
-        out.push(ends[0]);
-    }
-    return out;
-  }
-  /** Breadth-first layers from a node: id -> distance and the nodes one step closer to the start. */
-  layers(start, dir, only) {
-    const info = /* @__PURE__ */ new Map([[start, { d: 0, parents: [] }]]);
-    let frontier = [start];
-    while (frontier.length) {
-      const next = [];
-      for (const id of frontier) {
-        const d = info.get(id).d;
-        for (const nb of this.neighbors(id, dir, only)) {
-          const inf = info.get(nb);
-          if (!inf) {
-            info.set(nb, { d: d + 1, parents: [id] });
-            next.push(nb);
-          } else if (inf.d === d + 1 && !inf.parents.includes(id))
-            inf.parents.push(id);
-        }
-      }
-      frontier = next;
-    }
-    info.delete(start);
-    return info;
-  }
-  reach(start, dir, only) {
-    return new Set(this.layers(start, dir, only).keys());
-  }
-  reachesType(start, type, only) {
-    for (const id of this.reach(start, "up", only))
-      if (this.byId.get(id)?.type === type)
-        return true;
-    return false;
-  }
-  /** Every path from a node up to a node with no further up-links (a persona or objective, normally). Shortest first. */
-  pathsUp(start, limit = 50) {
-    const out = [];
-    const cap = limit * 10;
-    const walk = (id, path) => {
-      if (out.length >= cap)
-        return;
-      const ups = this.neighbors(id, "up").filter((x) => !path.includes(x));
-      if (!ups.length) {
-        if (path.length > 1)
-          out.push(path);
-        return;
-      }
-      for (const u of ups)
-        walk(u, [...path, u]);
-    };
-    walk(start, [start]);
-    return out.map((p, i) => ({ p, i })).sort((a, b) => a.p.length - b.p.length || a.i - b.i).slice(0, limit).map((x) => x.p);
-  }
+  return new RegExp(`^${re}$`);
+}
+var matchesAny = (path, globs) => {
+  const p = path.replace(/\\/g, "/").replace(/^\.\//, "");
+  return globs.some((g) => globToRegExp(g).test(p) || globToRegExp(g.replace(/\/\*\*$/, "")).test(p));
 };
-var field = (n, key2) => {
-  const v = n.fields[key2];
-  return typeof v === "string" ? v : void 0;
-};
-var fieldList = (n, key2) => {
-  const v = n.fields[key2];
-  return Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : [];
-};
-
-// dist/src/merge.js
-var import_yaml2 = __toESM(require_dist(), 1);
-import { existsSync as existsSync2, readFileSync as readFileSync2, unlinkSync, writeFileSync } from "node:fs";
-import { join as join2 } from "node:path";
-
-// dist/src/today.js
-var today = (now = /* @__PURE__ */ new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
-
-// dist/src/scope.js
-var sortByTitle = (a, b) => a.title.localeCompare(b.title);
-function scopeOf(g, ids) {
-  const start = ids.map((id) => g.byId.get(id)).filter((n) => !!n);
-  const up = /* @__PURE__ */ new Set();
-  const down = /* @__PURE__ */ new Set();
-  for (const n of start) {
-    for (const id of g.reach(n.id, "up"))
-      up.add(id);
-    for (const id of g.reach(n.id, "down"))
-      down.add(id);
-  }
-  const nodesIn = (set, type) => [...set].map((id) => g.byId.get(id)).filter((n) => n && n.type === type).sort(sortByTitle);
-  const startIds = new Set(start.map((n) => n.id));
-  const all = /* @__PURE__ */ new Set([...startIds, ...up, ...down]);
-  const useCases = [.../* @__PURE__ */ new Set([...start.filter((n) => n.type === "use_case"), ...nodesIn(up, "use_case")])];
-  const rules = /* @__PURE__ */ new Map();
-  const addRule = (id) => {
-    const r = g.byId.get(id);
-    if (r?.type === "rule")
-      rules.set(id, r);
-  };
-  for (const n of start)
-    if (n.type === "rule")
-      addRule(n.id);
-  for (const e of g.edges) {
-    if (!g.live(e))
-      continue;
-    if (e.type === "enforces" && startIds.has(e.from))
-      addRule(e.to);
-    if (e.type === "constrains" && useCases.some((u) => u.id === e.to))
-      addRule(e.from);
-    if (e.type === "about" && startIds.has(e.to))
-      addRule(e.from);
-  }
-  const concepts = /* @__PURE__ */ new Map();
-  for (const e of g.edges) {
-    if (!g.live(e))
-      continue;
-    if (e.type === "about" && rules.has(e.from))
-      concepts.set(e.to, g.byId.get(e.to));
-    if (e.type === "implements" && startIds.has(e.from))
-      concepts.set(e.to, g.byId.get(e.to));
-  }
-  for (const n of start)
-    if (n.type === "concept")
-      concepts.set(n.id, n);
-  for (const r of rules.keys())
-    all.add(r);
-  const live5 = g.edges.filter((e) => g.live(e));
-  const dUse = new Set(start.filter((n) => n.type === "use_case").map((n) => n.id));
-  for (const e of live5)
-    if (startIds.has(e.from) && g.byId.get(e.to)?.type === "use_case" && (e.type === "realizes" || e.type === "constrains"))
-      dUse.add(e.to);
-  for (const id of [...dUse])
-    for (const x of g.reach(id, "up"))
-      if (g.byId.get(x)?.type === "use_case")
-        dUse.add(x);
-  const dRules = new Set(start.filter((n) => n.type === "rule").map((n) => n.id));
-  for (const e of live5) {
-    if (e.type === "enforces" && startIds.has(e.from))
-      dRules.add(e.to);
-    if (e.type === "constrains" && dUse.has(e.to))
-      dRules.add(e.from);
-    if (e.type === "about" && startIds.has(e.to))
-      dRules.add(e.from);
-  }
-  const dConcepts = new Set(start.filter((n) => n.type === "concept").map((n) => n.id));
-  for (const e of live5) {
-    if (e.type === "about" && dRules.has(e.from))
-      dConcepts.add(e.to);
-    if (e.type === "implements" && startIds.has(e.from))
-      dConcepts.add(e.to);
-  }
-  const dUp = /* @__PURE__ */ new Set();
-  for (const id of dUse)
-    for (const x of g.reach(id, "up"))
-      dUp.add(x);
-  const pick = (ids2) => [...ids2].map((id) => g.byId.get(id)).filter(Boolean).sort(sortByTitle);
-  return {
-    start,
-    up,
-    down,
-    rules: [...rules.values()].sort(sortByTitle),
-    concepts: [...concepts.values()].sort(sortByTitle),
-    useCases: useCases.sort(sortByTitle),
-    personas: nodesIn(up, "persona"),
-    objectives: nodesIn(up, "objective"),
-    contradictions: g.edges.filter((e) => e.status === "contradicted" && (all.has(e.from) || all.has(e.to))),
-    falseNodes: [
-      ...new Set(g.edges.filter((e) => e.status !== "contradicted" && (all.has(e.from) || all.has(e.to))).flatMap((e) => [e.from, e.to]).filter((id) => g.byId.get(id)?.status === "contradicted" && !startIds.has(id)))
-    ].map((id) => g.byId.get(id)).sort(sortByTitle),
-    direct: {
-      useCases: pick(dUse),
-      rules: pick(dRules).filter((n) => n.type === "rule"),
-      concepts: pick(dConcepts).filter((n) => n.type === "concept"),
-      personas: nodesIn(dUp, "persona"),
-      objectives: nodesIn(dUp, "objective")
-    }
-  };
-}
-var gist = (n) => field(n, "statement") ?? field(n, "definition") ?? field(n, "goal") ?? field(n, "summary") ?? field(n, "measure") ?? "";
-
-// dist/src/merge.js
-var str = (v) => typeof v === "string" ? v : v == null ? void 0 : String(v);
-var entries = (v) => Array.isArray(v) ? v.map((x) => typeof x === "string" ? { id: x } : x ?? {}) : [];
-var replacesOf = (n) => entries(n.fields.replaces).map((e) => ({ id: str(e.id) ?? "", title: str(e.title), text: str(e.text), by: str(e.by), on: str(e.on) }));
-var distinctOf = (n) => entries(n.fields.distinct_from).map((e) => ({ id: str(e.id) ?? "", reason: str(e.reason), by: str(e.by) }));
-function mergedInto(repo) {
-  const m = /* @__PURE__ */ new Map();
-  for (const n of repo.nodes)
-    for (const r of replacesOf(n))
-      if (r.id)
-        m.set(r.id, n.id);
-  return m;
-}
-var saidDistinct = (a, b) => distinctOf(a).some((d) => d.id === b.id) || distinctOf(b).some((d) => d.id === a.id);
-var MergeError = class extends Error {
-};
-var FORMAT = { lineWidth: 0, flowCollectionPadding: false };
-function readDoc(root, file) {
-  return (0, import_yaml2.parseDocument)(readFileSync2(join2(root, file), "utf8"));
-}
-function seqAt(doc, key2) {
-  const v = doc.get(key2, true);
-  if ((0, import_yaml2.isSeq)(v))
-    return v;
-  const seq = doc.createNode([]);
-  doc.set(key2, seq);
-  return seq;
-}
-var itemGet = (item, key2) => {
-  if (!(0, import_yaml2.isMap)(item))
-    return void 0;
-  const v = item.get(key2);
-  return (0, import_yaml2.isScalar)(v) ? str(v.value) : str(v);
-};
-function merge(root, fromId, intoId, opts = {}) {
-  const repo = load(root);
-  const byId = new Map(repo.nodes.map((n) => [n.id, n]));
-  const from = byId.get(fromId);
-  const into = byId.get(intoId);
-  if (fromId === intoId)
-    throw new MergeError("Those are the same id; there is nothing to merge.");
-  if (!from)
-    throw new MergeError(`No node "${fromId}".${mergedInto(repo).has(fromId) ? ` It was already merged into ${mergedInto(repo).get(fromId)}.` : ""}`);
-  if (!into)
-    throw new MergeError(`No node "${intoId}".`);
-  if (from.type !== into.type)
-    throw new MergeError(`${fromId} is a ${from.type} and ${intoId} is a ${into.type}. Only things of the same type can be the same thing.`);
-  if (from.status === "contradicted")
-    throw new MergeError(`${fromId} is recorded as known false. Merging it would lose that; link the two instead, or record the other one as known false too.`);
-  const reviewed = (n) => n.status === "confirmed";
-  if (reviewed(from) && !reviewed(into)) {
-    throw new MergeError(`${fromId} is ${TRUST_WORDS[trustOf(from)]} and ${intoId} is ${TRUST_WORDS[trustOf(into)]}. Keep the reviewed one: merge ${intoId} into ${fromId}.`);
-  }
-  if (!isInferred(from) && isInferred(into)) {
-    throw new MergeError(`${intoId} was inferred and ${fromId} is what a person stated. Keep the stated one: merge ${intoId} into ${fromId}.`);
-  }
-  if (saidDistinct(from, into)) {
-    const d = [...distinctOf(from), ...distinctOf(into)].find((x) => x.id === fromId || x.id === intoId);
-    throw new MergeError(`${d?.by ?? "Someone"} already said these are different${d?.reason ? `: ${d.reason}` : "."} Take that record off both nodes first if it was wrong.`);
-  }
-  const result = { changed: [], removed: [], notes: [] };
-  const keyOf = (type, to) => `${type}>${to}`;
-  const doc = readDoc(root, into.file);
-  const links2 = seqAt(doc, "links");
-  const have = new Set(links2.items.map((it) => keyOf(itemGet(it, "type"), itemGet(it, "to"))));
-  links2.items = links2.items.filter((it) => itemGet(it, "to") !== fromId);
-  const canHoldConfirmed = into.status === "confirmed" || into.status === "stale";
-  for (const l of from.links) {
-    if (l.to === intoId || have.has(keyOf(l.type, l.to)))
-      continue;
-    const copy = { to: l.to, type: l.type, status: l.status === "confirmed" && !canHoldConfirmed ? "proposed" : l.status };
-    if (l.note)
-      copy.note = l.note;
-    if (l.evidence)
-      copy.evidence = l.evidence;
-    links2.add(doc.createNode(copy));
-    have.add(keyOf(l.type, l.to));
-  }
-  if (!links2.items.length)
-    doc.delete("links");
-  const sources = from.review.sources ?? [];
-  if (sources.length) {
-    const existing = new Set(into.review.sources ?? []);
-    const add = sources.filter((s) => !existing.has(s));
-    if (add.length) {
-      const cur = doc.getIn(["review", "sources"], true);
-      if ((0, import_yaml2.isSeq)(cur))
-        for (const s of add)
-          cur.add(doc.createNode(s));
-      else
-        doc.setIn(["review", "sources"], doc.createNode([...existing, ...add]));
-    }
-  }
-  for (const f of ["steps", "traffic"]) {
-    if (from.fields[f] == null)
-      continue;
-    if (into.fields.steps == null)
-      doc.set(f, doc.createNode(from.fields[f]));
-    else if (f === "steps")
-      result.notes.push(`${into.title} kept its own steps. ${from.title} had steps too, in ${from.file} before this change; bring over any that are missing.`);
-  }
-  const replaces = seqAt(doc, "replaces");
-  const entry = { id: fromId, title: from.title };
-  const text = gist(from);
-  if (text)
-    entry.text = text;
-  if (opts.by)
-    entry.by = opts.by;
-  entry.on = opts.on ?? today();
-  replaces.add(doc.createNode(entry));
-  for (const r of replacesOf(from)) {
-    const e = { id: r.id };
-    for (const k of ["title", "text", "by", "on"])
-      if (r[k])
-        e[k] = r[k];
-    replaces.add(doc.createNode(e));
-  }
-  const intoDistinct = new Set(distinctOf(into).map((d) => d.id));
-  const carried = distinctOf(from).filter((d) => d.id !== intoId && !intoDistinct.has(d.id));
-  if (carried.length) {
-    const ds = seqAt(doc, "distinct_from");
-    for (const d of carried)
-      ds.add(doc.createNode(Object.fromEntries(Object.entries(d).filter(([, v]) => v))));
-  }
-  writeFileSync(join2(root, into.file), doc.toString(FORMAT));
-  result.changed.push(into.file);
-  if (into.status === "confirmed" && from.links.some((l) => l.to !== intoId && l.status !== "confirmed")) {
-    result.notes.push(`${into.title} is Reviewed; the links it took over from ${from.title} keep their own trust words.`);
-  }
-  for (const n of repo.nodes) {
-    if (n.id === fromId || n.id === intoId)
-      continue;
-    const pointsAt = n.links.some((l) => l.to === fromId);
-    const saysDistinct = distinctOf(n).some((d2) => d2.id === fromId);
-    if (!pointsAt && !saysDistinct)
-      continue;
-    const d = readDoc(root, n.file);
-    if (pointsAt) {
-      const ls = d.get("links", true);
-      const seen = /* @__PURE__ */ new Set();
-      ls.items = ls.items.filter((it) => {
-        if (itemGet(it, "to") === fromId)
-          it.set("to", intoId);
-        const k = keyOf(itemGet(it, "type"), itemGet(it, "to"));
-        if (seen.has(k))
-          return false;
-        seen.add(k);
-        return true;
-      });
-    }
-    if (saysDistinct) {
-      const ds = d.get("distinct_from", true);
-      const seen = /* @__PURE__ */ new Set();
-      ds.items = ds.items.filter((it) => {
-        if (itemGet(it, "id") === fromId)
-          it.set("id", intoId);
-        const id = itemGet(it, "id");
-        if (seen.has(id))
-          return false;
-        seen.add(id);
-        return true;
-      });
-    }
-    writeFileSync(join2(root, n.file), d.toString(FORMAT));
-    result.changed.push(n.file);
-  }
-  for (const g of repo.gaps) {
-    if (!g.about.includes(fromId))
-      continue;
-    const d = readDoc(root, g.file);
-    const about = d.get("about", true);
-    if ((0, import_yaml2.isSeq)(about)) {
-      const seen = /* @__PURE__ */ new Set();
-      about.items = about.items.filter((it) => {
-        const v = (0, import_yaml2.isScalar)(it) ? str(it.value) : str(it);
-        const id = v === fromId ? intoId : v;
-        if (seen.has(id))
-          return false;
-        seen.add(id);
-        if (v === fromId)
-          it.value = intoId;
-        return true;
-      });
-    } else
-      d.set("about", intoId);
-    writeFileSync(join2(root, g.file), d.toString(FORMAT));
-    result.changed.push(g.file);
-  }
-  const old = join2(root, from.file);
-  if (existsSync2(old))
-    unlinkSync(old);
-  result.removed.push(from.file);
-  return result;
-}
-function distinct(root, aId, bId, reason, by) {
-  const repo = load(root);
-  const byId = new Map(repo.nodes.map((n) => [n.id, n]));
-  const a = byId.get(aId);
-  const b = byId.get(bId);
-  if (aId === bId)
-    throw new MergeError("Those are the same id.");
-  if (!a)
-    throw new MergeError(`No node "${aId}".`);
-  if (!b)
-    throw new MergeError(`No node "${bId}".`);
-  if (!reason.trim())
-    throw new MergeError("Say how they differ, in the words of the person who answered. That reason is what stops the question coming back.");
-  const result = { changed: [], removed: [], notes: [] };
-  for (const [self, other] of [[a, b], [b, a]]) {
-    const doc = readDoc(root, self.file);
-    const ds = seqAt(doc, "distinct_from");
-    ds.items = ds.items.filter((it) => itemGet(it, "id") !== other.id);
-    const e = { id: other.id, reason: reason.trim() };
-    if (by)
-      e.by = by;
-    ds.add(doc.createNode(e));
-    writeFileSync(join2(root, self.file), doc.toString(FORMAT));
-    result.changed.push(self.file);
-  }
-  return result;
-}
-function writeText(r) {
-  const out = [...r.changed.map((f) => `changed  ${f}`), ...r.removed.map((f) => `removed  ${f}`)];
-  if (r.notes.length)
-    out.push("", ...r.notes);
-  return out.join("\n");
-}
-
-// dist/src/sources.js
-var DATED = /@(\d{4}-\d{2}-\d{2})$/;
-var isSpoken = (s) => s.startsWith("interview:") || s.startsWith("session:");
-function docOrigin(n) {
-  if (n.status !== "proposed" || n.review.evidence === "inferred")
-    return null;
-  const sources = n.review.sources ?? [];
-  const refs = sources.filter((s) => s.startsWith("doc:"));
-  if (!refs.length || sources.some(isSpoken))
-    return null;
-  const dates = refs.map((r) => r.match(DATED)?.[1]).filter((d) => !!d).sort();
-  return { refs, date: dates.at(-1) };
-}
-function inferredNote(n) {
-  if (n.review.evidence !== "inferred")
-    return null;
-  const sources = [...new Set(n.review.sources ?? [])];
-  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
-  const code = sources.some((s) => s.startsWith("code:") || s.startsWith("survey:"));
-  const parts = [docs === 1 ? "a document" : docs > 1 ? `${docs} documents` : "", code ? "code" : ""].filter(Boolean);
-  return parts.length ? `read from ${parts.join(" and ")}` : "read from sources nobody has named";
-}
-function corroboration(n) {
-  const sources = n.review.sources ?? [];
-  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
-  return docs + (sources.some((s) => s.startsWith("code:") || s.startsWith("survey:")) ? 1 : 0);
-}
-var VERIFIED_AT = /^\d{4}-\d{2}-\d{2}(?:@[0-9a-f]{7,40})?$/i;
-function checkedAt(n) {
-  const m = n.review.verified_at?.match(/^(\d{4}-\d{2}-\d{2})(?:@([0-9a-f]{7,40})$)?/i);
-  return m ? { day: m[1], ...m[2] ? { commit: m[2].toLowerCase() } : {} } : void 0;
-}
-var docNote = (o) => o.date ? `from a document last edited ${o.date}` : "from an undated document";
-var WEB = /^https?:\/\//i;
-function docView(raw) {
-  let rest = raw.slice("doc:".length);
-  const date = rest.match(DATED)?.[1];
-  if (date)
-    rest = rest.slice(0, -date.length - 1);
-  const cut = rest.lastIndexOf("#");
-  const where3 = cut >= 0 ? rest.slice(0, cut) : rest;
-  const frag = cut >= 0 ? rest.slice(cut + 1) : "";
-  const page = frag.match(/^page=(\d+)$/i)?.[1];
-  const section = page ? `page ${page}` : frag || void 0;
-  let label2 = where3;
-  let href;
-  if (WEB.test(where3)) {
-    href = frag ? `${where3}#${frag}` : where3;
-    try {
-      const u = new URL(where3);
-      const file = decodeURIComponent(u.pathname.split("/").filter(Boolean).at(-1) ?? "");
-      label2 = file ? `${file} (${u.hostname})` : u.hostname;
-    } catch {
-      href = void 0;
-    }
-  }
-  return { kind: "document", label: label2, section, date, href, raw };
-}
-function sourceView(raw) {
-  const [kind, ...more] = raw.split(":");
-  const rest = more.join(":");
-  if (kind === "doc")
-    return docView(raw);
-  if (kind === "interview")
-    return { kind: "interview", label: `Interview ${rest}`, raw };
-  if (kind === "session") {
-    const d = rest.match(/^(\d{4}-\d{2}-\d{2})-?(.*)$/);
-    return { kind: "session", label: d?.[2] ? `Said while working: ${d[2].replace(/-/g, " ")}` : "Said while working", date: d?.[1], raw };
-  }
-  if (kind === "code") {
-    const [path, symbol] = rest.split("#");
-    return { kind: "code", label: path, section: symbol || void 0, raw };
-  }
-  if (kind === "survey")
-    return { kind: "survey", label: `Code survey ${rest}`, raw };
-  return { kind: "other", label: raw, raw };
-}
-var NEEDS_SOURCE = /* @__PURE__ */ new Set(["objective", "persona", "use_case", "app", "server", "database", "rule", "concept"]);
 
 // dist/src/apps.js
 var APP_LINKS = /* @__PURE__ */ new Set(["happens_in", "part_of"]);
@@ -8347,8 +7865,8 @@ function appsOf(g, id) {
   return live(g, id).filter((e) => e.from === id).map((e) => g.byId.get(e.to)).filter(Boolean).sort(byTitle);
 }
 function membersOf(g, appId) {
-  const ends = live(g, appId).filter((e) => e.to === appId).map((e) => g.byId.get(e.from)).filter(Boolean).sort(byTitle);
-  return { useCases: ends.filter((n) => n.type === "use_case"), code: ends.filter((n) => n.type !== "use_case") };
+  const ends2 = live(g, appId).filter((e) => e.to === appId).map((e) => g.byId.get(e.from)).filter(Boolean).sort(byTitle);
+  return { useCases: ends2.filter((n) => n.type === "use_case"), code: ends2.filter((n) => n.type !== "use_case") };
 }
 var THROUGH = {
   use_case: ["implementation"],
@@ -8389,11 +7907,40 @@ function runningOn(g, serverId) {
   return { apps: [...apps.values()].sort(byTitle2), code, databases: here.filter((n) => n.type === "database").sort(byTitle2) };
 }
 
+// dist/src/databases.js
+var byTitle3 = (a, b) => a.title.localeCompare(b.title);
+var live3 = (g, id) => g.edgesOf(id).filter((e) => e.type === "uses" && g.follows(e, id));
+function databasesOf(g, id) {
+  const out = /* @__PURE__ */ new Map();
+  const own = (x) => live3(g, x).filter((e) => e.from === x).map((e) => g.byId.get(e.to)).filter((n) => !!n);
+  for (const d of own(id))
+    out.set(d.id, d);
+  if (g.byId.get(id)?.type === "app") {
+    for (const e of g.edgesOf(id))
+      if (e.type === "part_of" && e.to === id && g.follows(e, id))
+        for (const d of own(e.from))
+          out.set(d.id, d);
+  }
+  return [...out.values()].sort(byTitle3);
+}
+function usersOf(g, dbId) {
+  const here = live3(g, dbId).filter((e) => e.to === dbId).map((e) => g.byId.get(e.from)).filter(Boolean);
+  const code = here.filter((n) => n.type === "implementation").sort(byTitle3);
+  const apps = /* @__PURE__ */ new Map();
+  for (const n of here)
+    if (n.type === "app")
+      apps.set(n.id, n);
+  for (const c of code)
+    for (const a of isLibrary(c) ? appsBuilding(g, c.id) : appsOf(g, c.id))
+      apps.set(a.id, a);
+  return { apps: [...apps.values()].sort(byTitle3), code, servers: serversOf(g, dbId) };
+}
+
 // dist/src/calls.js
 var METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "*"];
 var PARAM = /^(\{[^}]*\}|:[A-Za-z_]\w*|\*|<[^>]*>)$/;
-function parseRoute(text) {
-  const m = /^\s*([A-Za-z*]+)\s+(\S+)\s*$/.exec(text);
+function parseRoute(text3) {
+  const m = /^\s*([A-Za-z*]+)\s+(\S+)\s*$/.exec(text3);
   if (!m)
     return void 0;
   const method = m[1].toUpperCase();
@@ -8413,17 +7960,17 @@ function parseRoute(text) {
   return { route: { method, segments, text: `${method} ${m[2]}` }, host };
 }
 var endpointsOf = (n) => fieldList(n, "endpoints").map((t) => parseRoute(t)?.route).filter((r) => !!r);
-var str2 = (v) => typeof v === "string" && v.trim() ? v.trim() : void 0;
+var str = (v) => typeof v === "string" && v.trim() ? v.trim() : void 0;
 function callsOf(n) {
   const v = n.fields.calls;
   const items = Array.isArray(v) ? v : [];
   const out = [];
   for (const it of items) {
     const rec = typeof it === "string" ? { call: it } : it ?? {};
-    const parsed = str2(rec.call) ? parseRoute(rec.call) : void 0;
+    const parsed = str(rec.call) ? parseRoute(rec.call) : void 0;
     if (!parsed)
       continue;
-    out.push({ route: parsed.route, at: str2(rec.at), host: str2(rec.host) ?? parsed.host });
+    out.push({ route: parsed.route, at: str(rec.at), host: str(rec.host) ?? parsed.host });
   }
   return out;
 }
@@ -8473,10 +8020,10 @@ function routeMatch(call, endpoint) {
   const extra = call.segments.length - endpoint.segments.length;
   if (extra < 0)
     return void 0;
-  const tail = call.segments.slice(extra);
-  if (!tail.every((s, i) => segMatch(s, endpoint.segments[i])))
+  const tail2 = call.segments.slice(extra);
+  if (!tail2.every((s, i) => segMatch(s, endpoint.segments[i])))
     return void 0;
-  const literal = tail.filter((s, i) => s !== "{}" && endpoint.segments[i] !== "{}");
+  const literal = tail2.filter((s, i) => s !== "{}" && endpoint.segments[i] !== "{}");
   if (extra && !literal.length)
     return void 0;
   return { dropped: call.segments.slice(0, extra), literal };
@@ -8496,7 +8043,7 @@ function hostsOf(g, n) {
   return out;
 }
 var namesOf = (g, n) => [n.title, field(n, "repo") ?? "", ...appsOf(g, n.id).flatMap((a) => [a.title, ...fieldList(a, "also_called")])].filter(Boolean);
-var dependsOn = (g, from, to) => g.edgesOf(from).find((e) => e.from === from && e.to === to && e.type === "depends_on");
+var dependsOn = (g, from2, to) => g.edgesOf(from2).find((e) => e.from === from2 && e.to === to && e.type === "depends_on");
 function matchCalls(g, limit = 20) {
   const servers = g.nodes.filter((n) => n.status !== "contradicted" && endpointsOf(n).length);
   const hostOwner = /* @__PURE__ */ new Map();
@@ -8633,7 +8180,7 @@ function callsText(g, r) {
   if (r.linked.length) {
     out.push(`Already on the map (${r.linked.length}):`);
     for (const l of r.linked)
-      out.push(`  ${t(l.from)} ${l.call.route.text} -> ${t(l.to)} (${l.status === "confirmed" ? TRUST_WORDS.reviewed : TRUST_WORDS.unreviewed} link)`);
+      out.push(`  ${t(l.from)} ${l.call.route.text} -> ${t(l.to)}`);
     out.push("");
   }
   if (r.rejected)
@@ -8651,86 +8198,377 @@ function proposedLink(g, c) {
   };
 }
 
-// dist/src/category.js
-var sorts = {
-  server: "technical",
-  database: "technical",
-  integration: "technical",
-  // "Who reads this report?" and "which repo is this in?" are both about code, so code and apps settle nothing.
-  implementation: void 0,
-  app: void 0
-};
-function nodeCategory(g, id) {
-  const type = g.byId.get(id)?.type ?? "";
-  return type !== "app" && g.nodeTypes.get(type)?.layer === "implementation" ? "technical" : "business";
+// dist/src/sources.js
+var DATED = /@(\d{4}-\d{2}-\d{2})$/;
+var isSpoken = (s) => s.startsWith("interview:") || s.startsWith("session:") || s.startsWith("answer:");
+var spokenOn = (n) => (n.review.sources ?? []).filter(isSpoken).map((s) => s.match(/\d{4}-\d{2}-\d{2}/)?.[0]).find((d) => !!d);
+function docOrigin(n) {
+  if (n.status !== "proposed" || n.review.evidence === "inferred")
+    return null;
+  const sources = n.review.sources ?? [];
+  const refs = sources.filter((s) => s.startsWith("doc:"));
+  if (!refs.length || sources.some(isSpoken))
+    return null;
+  const dates = refs.map((r) => r.match(DATED)?.[1]).filter((d) => !!d).sort();
+  return { refs, date: dates.at(-1) };
 }
-function gapCategory(g, gap) {
-  if (gap.category)
-    return gap.category;
-  const sides = gap.about.map((id) => {
-    const type = g.byId.get(id)?.type ?? "";
-    return g.nodeTypes.get(type)?.layer === "implementation" ? sorts[type] : g.byId.has(id) ? "business" : void 0;
-  });
-  if (sides.includes("business"))
-    return "business";
-  return sides.length && sides.every((s) => s === "technical") ? "technical" : void 0;
+function inferredNote(n) {
+  if (n.review.evidence !== "inferred")
+    return null;
+  const sources = [...new Set(n.review.sources ?? [])];
+  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
+  const code = sources.some((s) => s.startsWith("code:") || s.startsWith("survey:"));
+  const parts = [docs === 1 ? "a document" : docs > 1 ? `${docs} documents` : "", code ? "code" : ""].filter(Boolean);
+  return parts.length ? `read from ${parts.join(" and ")}` : "read from sources nobody has named";
 }
-var QUESTION_KINDS = {
-  "Doesn't match": { ask: "Settle what someone found doesn't match the map", means: "Someone found, during real work, that the map says something else. A person decides which is right." },
-  "Known false": { ask: "Check what is recorded as false", means: "Recorded as wrong. Is that still the case?" },
-  "Needs re-check": { ask: "Re-check what may have changed", means: "Was confirmed; something changed since." },
-  "Open question": { ask: "Questions already asked and not answered", means: "Questions someone has asked and nobody has answered." },
-  "Nobody uses": { ask: "Ask who uses it", means: "Apps on the map with no use case: nobody has said who uses them, or for what." },
-  Unreviewed: { ask: "Confirm or correct", means: "Rules, objectives and apps recorded but not yet checked. Confirm or correct." },
-  "From a document": { ask: "Double-check what came from documents, oldest first", means: "Recorded from a document, oldest first. Documents go out of date; check before relying on these." },
-  Inferred: { ask: "Settle what was read out of code and documents, best supported first", means: "Read out of code or documents, best supported first. Nobody has said these yet: is each one right, and why?" },
-  "Inferred steps": { ask: "Settle how it is done", means: "Steps read out of code or logs. Is this how people do it, and what is missing?" },
-  "Inferred order": { ask: "Settle what comes after what", means: "One use case read out of code as starting from what another leaves. Does it?" },
-  "Single source": { ask: "Find a second source", means: "Confirmed on one person's word. A second person would make these Reviewed." },
-  "No rules": { ask: "Draw out the rules", means: "Use cases with no recorded rules. Are there really none?" },
-  "No objective": { ask: "Ask why", means: "Use cases with no recorded reason the business wants them." },
-  "Nothing advances": { ask: "Connect objectives to work", means: "Objectives no use case is tied to." },
-  "Nothing built": { ask: "Ask what it is built from", means: "Apps with no code tied to them yet." },
-  "Where it runs": { ask: "Ask where it runs", means: "Apps and databases with no server recorded." },
-  "Nothing runs here": { ask: "Ask what runs here", means: "Servers with nothing recorded on them." },
-  "Nothing uses it": { ask: "Ask what uses it", means: "Databases no app or code is recorded using." },
-  "Nothing writes it": { ask: "Find what writes this data", means: "Data something reads and nothing on the map writes: code nobody has mapped, a component, or a person." },
-  "Possible connection": { ask: "Settle which code calls which", means: "Requests that look like they reach other code on the map. Do they?" },
-  "Unknown dependency": { ask: "Find what serves these requests", means: "Requests nothing on the map serves." },
-  "Dark code": { ask: "Explain code nobody has tied to a person", means: "Code with no path to anyone it serves." },
-  "Nothing implements": { ask: "Find what implements these", means: "Use cases with no code behind them." },
-  "Unenforced rule": { ask: "Find where rules are enforced", means: "Rules no code is recorded as enforcing." }
-};
-var KIND_ORDER = Object.keys(QUESTION_KINDS);
-
-// dist/src/glob.js
-function globToRegExp(glob) {
-  let re = "";
-  const g = glob.replace(/\\/g, "/").replace(/^\.\//, "");
-  for (let i = 0; i < g.length; i++) {
-    const c = g[i];
-    if (c === "*") {
-      if (g[i + 1] === "*") {
-        const slash = g[i + 2] === "/";
-        re += slash ? "(?:.*/)?" : ".*";
-        i += slash ? 2 : 1;
-      } else
-        re += "[^/]*";
-    } else if (c === "?")
-      re += "[^/]";
-    else
-      re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+function corroboration(n) {
+  const sources = n.review.sources ?? [];
+  const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
+  return docs + (sources.some((s) => s.startsWith("code:") || s.startsWith("survey:")) ? 1 : 0);
+}
+var VERIFIED_AT = /^\d{4}-\d{2}-\d{2}(?:@[0-9a-f]{7,40})?$/i;
+function checkedAt(n) {
+  const m = n.review.verified_at?.match(/^(\d{4}-\d{2}-\d{2})(?:@([0-9a-f]{7,40})$)?/i);
+  return m ? { day: m[1], ...m[2] ? { commit: m[2].toLowerCase() } : {} } : void 0;
+}
+var docNote = (o) => o.date ? `from a document last edited ${o.date}` : "from an undated document";
+var WEB = /^https?:\/\//i;
+function docView(raw) {
+  let rest = raw.slice("doc:".length);
+  const date = rest.match(DATED)?.[1];
+  if (date)
+    rest = rest.slice(0, -date.length - 1);
+  const cut = rest.lastIndexOf("#");
+  const where2 = cut >= 0 ? rest.slice(0, cut) : rest;
+  const frag = cut >= 0 ? rest.slice(cut + 1) : "";
+  const page = frag.match(/^page=(\d+)$/i)?.[1];
+  const section = page ? `page ${page}` : frag || void 0;
+  let label2 = where2;
+  let href;
+  if (WEB.test(where2)) {
+    href = frag ? `${where2}#${frag}` : where2;
+    try {
+      const u = new URL(where2);
+      const file = decodeURIComponent(u.pathname.split("/").filter(Boolean).at(-1) ?? "");
+      label2 = file ? `${file} (${u.hostname})` : u.hostname;
+    } catch {
+      href = void 0;
+    }
   }
-  return new RegExp(`^${re}$`);
+  return { kind: "document", label: label2, section, date, href, raw };
 }
-var matchesAny = (path, globs) => {
-  const p = path.replace(/\\/g, "/").replace(/^\.\//, "");
-  return globs.some((g) => globToRegExp(g).test(p) || globToRegExp(g.replace(/\/\*\*$/, "")).test(p));
+function sourceView(raw) {
+  const [kind, ...more] = raw.split(":");
+  const rest = more.join(":");
+  if (kind === "doc")
+    return docView(raw);
+  if (kind === "interview")
+    return { kind: "interview", label: `Interview ${rest}`, raw };
+  if (kind === "session") {
+    const d = rest.match(/^(\d{4}-\d{2}-\d{2})-?(.*)$/);
+    return { kind: "session", label: d?.[2] ? `Said while working: ${d[2].replace(/-/g, " ")}` : "Said while working", date: d?.[1], raw };
+  }
+  if (kind === "answer") {
+    const [question, date] = rest.split("@");
+    return { kind: "answer", label: `Decided: ${question.replace(/-/g, " ")}`, ...date ? { date } : {}, raw };
+  }
+  if (kind === "code") {
+    const [path, symbol] = rest.split("#");
+    return { kind: "code", label: path, section: symbol || void 0, raw };
+  }
+  if (kind === "survey")
+    return { kind: "survey", label: `Code survey ${rest}`, raw };
+  return { kind: "other", label: raw, raw };
+}
+var NEEDS_SOURCE = /* @__PURE__ */ new Set(["objective", "persona", "use_case", "app", "server", "database", "rule", "concept"]);
+
+// dist/src/decisions.js
+var unique = (xs) => [...new Set(xs)];
+var docBacker = (ref) => {
+  const { label: label2, section, date, href } = sourceView(ref);
+  return { doc: { label: label2, ...section ? { section } : {}, ...date ? { date } : {}, ...href ? { href } : {} } };
 };
+function backersOf(n) {
+  const doc = docOrigin(n);
+  if (doc)
+    return doc.refs.map(docBacker);
+  if (n.review.evidence === "inferred" || !n.review.author)
+    return [];
+  const on = spokenOn(n);
+  return [{ by: n.review.author, ...on ? { on } : {} }, ...(n.review.reviewed_by ?? []).filter((p) => p !== n.review.author).map((by) => ({ by }))];
+}
+var backerFrom = (s) => {
+  if (s.startsWith("doc:"))
+    return docBacker(s);
+  const m = s.match(/^(.*?)(?:@(\d{4}-\d{2}-\d{2}))?$/);
+  return { by: m[1], ...m[2] ? { on: m[2] } : {} };
+};
+var placeOf = (g, ref) => {
+  const r = refOf(ref);
+  return { ref, path: r ? `${r.repo}/${r.path}` : ref, node: nodeAt(g, ref) };
+};
+function namesOf2(g, places) {
+  const nodes = unique(places.map((p) => p.node).filter((n) => !!n));
+  const own = nodes.filter((n) => !isLibrary(n));
+  return unique((own.length ? own : nodes).flatMap((n) => {
+    const apps = isLibrary(n) ? appsBuilding(g, n.id) : appsOf(g, n.id);
+    return apps.length ? apps.map((a) => a.title) : [n.title];
+  }));
+}
+function decisionOf(g, gap) {
+  const rule = gap.about.map((id) => g.byId.get(id)).find((n) => n?.type === "rule") ?? null;
+  const picked = gap.status === "answered" && gap.answer?.option ? gap.answer.option - 1 : null;
+  const sides = gap.options.map((option, i) => {
+    const code = option.code.map((c) => placeOf(g, c));
+    const current = !!rule && option.rule === void 0;
+    return {
+      option,
+      current,
+      backers: option.said_by.length ? option.said_by.map(backerFrom) : current ? backersOf(rule) : [],
+      code,
+      names: namesOf2(g, code),
+      standing: picked === null ? "open" : i === picked ? "picked" : "lost"
+    };
+  });
+  return { gap, rule, sides, picked };
+}
+var cache = /* @__PURE__ */ new WeakMap();
+function decisions(g) {
+  let had = cache.get(g);
+  if (!had)
+    cache.set(g, had = g.repo.gaps.filter((x) => x.options.length).map((x) => decisionOf(g, x)));
+  return had;
+}
+var isOpen = (d) => d.picked === null && d.gap.status === "open";
+function questioned(d) {
+  const backed = d.sides.some((s) => s.backers.length);
+  return d.sides.filter((s) => !backed || !s.backers.length).flatMap((s) => s.code);
+}
+function comesUp(g, d) {
+  const apps = d.gap.about.filter((id) => g.byId.get(id)?.type === "app"), refs = questioned(d).map((p) => p.ref);
+  const out = [];
+  for (const u of g.ofType("use_case")) {
+    if (u.status === "contradicted")
+      continue;
+    const inApps = appsOf(g, u.id).map((a) => a.id);
+    const steps = stepsOf(u).filter((s) => {
+      const app = s.app ?? (inApps.length === 1 ? inApps[0] : void 0);
+      return (!apps.length || !app || apps.includes(app)) && s.code.some((c) => refs.some((r) => sameCode(c, r)));
+    });
+    for (const s of steps)
+      out.push({ useCase: u.id, app: s.app ?? null, step: s.id });
+    if (!steps.length && d.gap.about.includes(u.id))
+      for (const app of apps.length ? apps.filter((a) => inApps.includes(a)) : [null])
+        out.push({ useCase: u.id, app, step: null });
+  }
+  return out;
+}
+function wrongs(g) {
+  const out = [];
+  for (const d of decisions(g)) {
+    if (d.picked === null)
+      continue;
+    const won = d.sides[d.picked];
+    for (const s of d.sides.filter((x) => x.standing === "lost"))
+      for (const p of s.code)
+        if (p.node && !won.code.some((w) => sameCode(w.ref, p.ref)))
+          out.push({ code: p.node, ref: p.ref, does: s.option.says, rule: d.rule, should: won.option.says, asked: d.gap.question, ...d.gap.answer?.by ? { by: d.gap.answer.by } : {}, ...d.gap.answer?.on ? { on: d.gap.answer.on } : {} });
+  }
+  for (const e of g.edges)
+    if (e.status === "contradicted" && e.type === "enforces") {
+      const code = g.byId.get(e.from), rule = g.byId.get(e.to);
+      out.push({ code, does: e.note ?? "", rule, should: rule.title, ...e.stamp ? { by: e.stamp.by, on: e.stamp.on } : {} });
+    }
+  return out;
+}
+function doingAbout(g, rule) {
+  const out = /* @__PURE__ */ new Map();
+  for (const e of g.edgesOf(rule.id)) {
+    if (e.type !== "enforces" || e.to !== rule.id)
+      continue;
+    const code = g.byId.get(e.from), repo = code.fields.repo;
+    out.set(code.id, { code, path: e.at?.[0] && typeof repo === "string" ? `${repo}/${e.at[0].split("#")[0]}` : null, words: e.note ?? "", state: g.live(e) ? "same" : "wrong" });
+  }
+  for (const d of decisions(g).filter((x) => x.rule?.id === rule.id)) {
+    const backed = d.sides.some((s) => s.backers.length);
+    for (const [side, s] of d.sides.entries())
+      for (const p of s.code) {
+        if (!p.node)
+          continue;
+        const state = s.standing === "open" ? backed && s.backers.length ? "same" : "differs" : s.standing === "picked" ? "same" : "wrong";
+        if (isLibraryBeside(p, s.code)) {
+          if (state !== "same")
+            out.delete(p.node.id);
+          continue;
+        }
+        const had = out.get(p.node.id);
+        out.set(p.node.id, { code: p.node, path: p.path, words: state === "same" && had?.words ? had.words : `${s.option.says}.${s.option.more ? ` ${s.option.more}` : ""}`.replace(/\.\.$/, "."), state, on: { decision: d.gap.id, side } });
+      }
+  }
+  return [...out.values()].sort((a, b) => a.code.title.localeCompare(b.code.title));
+}
+var isLibraryBeside = (p, all) => isLibrary(p.node) && all.some((x) => x.node && !isLibrary(x.node));
+var reasonsFor = (g, id) => g.repo.gaps.filter((x) => isWhy(x) && (x.answer?.says || x.guess) && x.about.includes(id)).map((gap) => ({ gap, says: gap.answer?.says ?? gap.guess, ...gap.notes ? { from: gap.notes } : {}, ...gap.status === "answered" && gap.answer ? { answer: gap.answer } : {} }));
+function saidBy(n) {
+  if (isRead(n.type))
+    return "";
+  const [first, ...others] = backersOf(n);
+  if (!first)
+    return "";
+  const name2 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  if (first.doc)
+    return `${first.doc.label}${first.doc.section ? `, ${first.doc.section}` : ""}${first.doc.date ? `, last edited ${first.doc.date}` : ", undated"}`;
+  const agreed = others.map((x) => name2(x.by));
+  return `${name2(first.by)} said so${first.on ? ` on ${first.on}` : ""}${agreed.length ? `, and ${agreed.join(" and ")} agreed` : ""}`;
+}
+
+// dist/src/scope.js
+function rulesOn(g, code, useCases) {
+  const own = new Set(code), here = /* @__PURE__ */ new Set(), elsewhere = /* @__PURE__ */ new Map();
+  for (const id of [...own])
+    for (const x of g.reach(id, "down"))
+      if (isLibrary(g.byId.get(x)))
+        own.add(x);
+  const followers = /* @__PURE__ */ new Map();
+  const add = (rule, id) => followers.set(rule, (followers.get(rule) ?? /* @__PURE__ */ new Set()).add(id));
+  for (const e of g.edges)
+    if (e.type === "enforces" && g.live(e))
+      add(e.to, e.from);
+  for (const d of decisions(g))
+    if (d.rule) {
+      for (const s of d.sides)
+        for (const p of s.code)
+          if (p.node)
+            add(d.rule.id, p.node.id);
+    }
+  for (const [rule, ids] of followers)
+    if ([...ids].some((id) => own.has(id)))
+      here.add(rule);
+  for (const u of useCases) {
+    const runs = g.reach(u, "down");
+    for (const e of g.edgesOf(u)) {
+      if (e.type !== "constrains" || e.to !== u || !g.live(e) || here.has(e.from))
+        continue;
+      const there = [...followers.get(e.from) ?? []].filter((id) => runs.has(id));
+      if (there.length)
+        elsewhere.set(e.from, /* @__PURE__ */ new Set([...elsewhere.get(e.from) ?? [], ...there]));
+      else
+        here.add(e.from);
+    }
+  }
+  for (const id of here)
+    elsewhere.delete(id);
+  return { here, elsewhere };
+}
+var sortByTitle = (a, b) => a.title.localeCompare(b.title);
+function scopeOf(g, ids) {
+  const start = ids.map((id) => g.byId.get(id)).filter((n) => !!n);
+  const up = /* @__PURE__ */ new Set();
+  const down = /* @__PURE__ */ new Set();
+  for (const n of start) {
+    for (const id of g.reach(n.id, "up"))
+      up.add(id);
+    for (const id of g.reach(n.id, "down"))
+      down.add(id);
+  }
+  const nodesIn = (set, type) => [...set].map((id) => g.byId.get(id)).filter((n) => n && n.type === type).sort(sortByTitle);
+  const startIds = new Set(start.map((n) => n.id));
+  const all = /* @__PURE__ */ new Set([...startIds, ...up, ...down]);
+  const useCases = [.../* @__PURE__ */ new Set([...start.filter((n) => n.type === "use_case"), ...nodesIn(up, "use_case")])];
+  const rules = /* @__PURE__ */ new Map();
+  const addRule = (id) => {
+    const r = g.byId.get(id);
+    if (r?.type === "rule")
+      rules.set(id, r);
+  };
+  for (const n of start)
+    if (n.type === "rule")
+      addRule(n.id);
+  for (const e of g.edges) {
+    if (!g.live(e))
+      continue;
+    if (e.type === "enforces" && startIds.has(e.from))
+      addRule(e.to);
+    if (e.type === "constrains" && useCases.some((u) => u.id === e.to))
+      addRule(e.from);
+    if (e.type === "about" && startIds.has(e.to))
+      addRule(e.from);
+  }
+  const concepts = /* @__PURE__ */ new Map();
+  for (const e of g.edges) {
+    if (!g.live(e))
+      continue;
+    if (e.type === "about" && rules.has(e.from))
+      concepts.set(e.to, g.byId.get(e.to));
+    if (e.type === "implements" && startIds.has(e.from))
+      concepts.set(e.to, g.byId.get(e.to));
+  }
+  for (const n of start)
+    if (n.type === "concept")
+      concepts.set(n.id, n);
+  for (const r of rules.keys())
+    all.add(r);
+  const live5 = g.edges.filter((e) => g.live(e));
+  const dUse = new Set(start.filter((n) => n.type === "use_case").map((n) => n.id));
+  for (const e of live5)
+    if (startIds.has(e.from) && g.byId.get(e.to)?.type === "use_case" && (e.type === "realizes" || e.type === "constrains"))
+      dUse.add(e.to);
+  for (const id of [...dUse])
+    for (const x of g.reach(id, "up"))
+      if (g.byId.get(x)?.type === "use_case")
+        dUse.add(x);
+  const dRules = new Set(start.filter((n) => n.type === "rule").map((n) => n.id));
+  const code = start.filter((n) => n.type === "implementation").map((n) => n.id);
+  const asked = [...dUse].filter((id) => !code.length || startIds.has(id));
+  for (const e of live5) {
+    if (e.type === "constrains" && asked.includes(e.to))
+      dRules.add(e.from);
+    if (e.type === "about" && startIds.has(e.to))
+      dRules.add(e.from);
+  }
+  const on = rulesOn(g, code, code.length ? dUse : []);
+  for (const id of on.here)
+    dRules.add(id);
+  const dConcepts = new Set(start.filter((n) => n.type === "concept").map((n) => n.id));
+  for (const e of live5) {
+    if (e.type === "about" && dRules.has(e.from))
+      dConcepts.add(e.to);
+    if (e.type === "implements" && startIds.has(e.from))
+      dConcepts.add(e.to);
+  }
+  const dUp = /* @__PURE__ */ new Set();
+  for (const id of dUse)
+    for (const x of g.reach(id, "up"))
+      dUp.add(x);
+  const pick2 = (ids2) => [...ids2].map((id) => g.byId.get(id)).filter(Boolean).sort(sortByTitle);
+  return {
+    start,
+    up,
+    down,
+    rules: [...rules.values()].sort(sortByTitle),
+    concepts: [...concepts.values()].sort(sortByTitle),
+    useCases: useCases.sort(sortByTitle),
+    personas: nodesIn(up, "persona"),
+    objectives: nodesIn(up, "objective"),
+    contradictions: g.edges.filter((e) => e.status === "contradicted" && (all.has(e.from) || all.has(e.to))),
+    falseNodes: [
+      ...new Set(g.edges.filter((e) => e.status !== "contradicted" && (all.has(e.from) || all.has(e.to))).flatMap((e) => [e.from, e.to]).filter((id) => g.byId.get(id)?.status === "contradicted" && !startIds.has(id)))
+    ].map((id) => g.byId.get(id)).sort(sortByTitle),
+    direct: {
+      useCases: pick2(dUse),
+      rules: pick2(dRules).filter((n) => n.type === "rule"),
+      concepts: pick2(dConcepts).filter((n) => n.type === "concept"),
+      personas: nodesIn(dUp, "persona"),
+      objectives: nodesIn(dUp, "objective")
+    },
+    elsewhere: [...on.elsewhere].filter(([id]) => !dRules.has(id)).map(([id, by]) => ({ rule: g.byId.get(id), by: pick2(by) })).sort((a, b) => sortByTitle(a.rule, b.rule))
+  };
+}
+var gist = (n) => field(n, "statement") ?? field(n, "definition") ?? field(n, "goal") ?? field(n, "summary") ?? field(n, "measure") ?? "";
 
 // dist/src/search.js
 var FILLER2 = new Set("a about an and any are as at be been but by can could did do does during for from get gets had happen happens has have how i if in into is it its me my no not of on or our should so than that the their them then there these they this those to us was we were what when where which who whom whose why will with would you your".split(" "));
-var wordsIn = (text) => text.toLowerCase().normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+var wordsIn = (text3) => text3.toLowerCase().normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 function stem(w) {
   const verb = w.replace(/([^aeiou])(ing|ed)$/, "$1"), noun = w.replace(/(ies|es|e|y)$/, "");
   const s = verb !== w && verb.length > 2 && /[aeiouy]/.test(verb) ? verb : noun.length > 3 ? noun : w;
@@ -8742,7 +8580,7 @@ function rank(entries2, query, limit = 10) {
   const said = typed.filter((w) => !FILLER2.has(w));
   const words2 = said.length ? said : typed;
   const stems = words2.map(stem);
-  const best = (text, s) => Math.max(0, ...text.map((w) => meets(w, s)));
+  const best = (text3, s) => Math.max(0, ...text3.map((w) => meets(w, s)));
   const rows = entries2.map((e) => {
     const names2 = [e.title, ...e.names].map(wordsIn), body = wordsIn(e.body);
     return { e, got: stems.map((s) => Math.max(...names2.map((n) => best(n, s) * (meets(n[0] ?? "", s) === 1 ? 6 : 4)), best(body, s))) };
@@ -8774,11 +8612,11 @@ function searchText(g, query) {
 
 // dist/src/names.js
 var plain2 = (s) => s.trim().toLowerCase().replace(/^the\s+/, "").replace(/\s+/g, " ");
-function named(g, text) {
-  const exact = g.byId.get(text.trim());
+function named(g, text3) {
+  const exact = g.byId.get(text3.trim());
   if (exact)
     return [exact];
-  const want = plain2(text);
+  const want = plain2(text3);
   return want ? g.nodes.filter((n) => [n.title, ...fieldList(n, "also_called")].some((s) => plain2(s) === want)) : [];
 }
 var saidIn = (n) => [n.title, ...["summary", "goal", "measure", "statement", "rationale", "applies_when", "definition"].map((k) => field(n, k)), ...fieldList(n, "caveats"), ...stepsOf(n).flatMap((s) => [s.title, s.person, s.system])].filter(Boolean).join("\n");
@@ -8855,51 +8693,242 @@ function loops(g) {
   return out;
 }
 
+// dist/src/category.js
+var sorts = {
+  server: "technical",
+  database: "technical",
+  integration: "technical",
+  // "Who reads this report?" and "which repo is this in?" are both about code, so code and apps settle nothing.
+  implementation: void 0,
+  app: void 0
+};
+function nodeCategory(g, id) {
+  const type = g.byId.get(id)?.type ?? "";
+  return type !== "app" && g.nodeTypes.get(type)?.layer === "implementation" ? "technical" : "business";
+}
+function gapCategory(g, gap) {
+  if (gap.category)
+    return gap.category;
+  const sides = gap.about.map((id) => {
+    const type = g.byId.get(id)?.type ?? "";
+    return g.nodeTypes.get(type)?.layer === "implementation" ? sorts[type] : g.byId.has(id) ? "business" : void 0;
+  });
+  if (sides.includes("business"))
+    return "business";
+  return sides.length && sides.every((s) => s === "technical") ? "technical" : void 0;
+}
+var QUESTION_KINDS = {
+  "To decide": { ask: "Settle which is right", means: "The code goes against what somebody said, or two places do the same thing differently. Somebody picks." },
+  Why: { ask: "Check the guesses at why", means: "Nobody has said why the business wants these. Orbit guessed from the code: is that it?" },
+  "Doesn't match": { ask: "Settle what someone found doesn't match the map", means: "Someone found, during real work, that the map says something else. A person decides which is right." },
+  "Open question": { ask: "Questions already asked and not answered", means: "Questions someone has asked and nobody has answered." },
+  "Needs re-check": { ask: "Re-check what may have changed", means: "Somebody said it, and something has changed since." },
+  "Unenforced rule": { ask: "Ask who follows the rules no code follows", means: "Rules nothing in the code follows. Are they followed by hand, or not at all?" },
+  "Dark code": { ask: "Explain code nobody has tied to a person", means: "Code with no path to anyone it serves." },
+  "Nobody uses": { ask: "Ask who uses it", means: "Apps on the map with no use case: nobody has said who uses them, or for what." },
+  "Nothing implements": { ask: "Find the code behind these", means: "Use cases nobody has found the code for." },
+  "Nothing built": { ask: "Find the code for these apps", means: "Apps nobody has found the code for." },
+  "Unknown dependency": { ask: "Find what serves these requests", means: "Requests nothing on the map serves." },
+  "Possible connection": { ask: "Settle which code calls which", means: "Requests that look like they reach other code on the map. Do they?" },
+  "Nothing writes it": { ask: "Find what writes this data", means: "Data something reads and nothing on the map writes: code nobody has mapped, a component, or a person." },
+  "Where it runs": { ask: "Ask where it runs", means: "Apps and databases with no server recorded." },
+  "Nothing runs here": { ask: "Ask what runs here", means: "Servers with nothing recorded on them." },
+  "Nothing uses it": { ask: "Ask what uses it", means: "Databases no app or code is recorded using." },
+  "No objective": { ask: "Ask why", means: "Use cases with no recorded reason the business wants them.", inTalk: true },
+  "No rules": { ask: "Draw out the rules", means: "Use cases with no recorded rules. Are there really none?", inTalk: true },
+  "Nothing advances": { ask: "Connect objectives to work", means: "Objectives no use case is tied to.", inTalk: true },
+  "From a document": { ask: "Double-check what came from documents, oldest first", means: "Recorded from a document, oldest first. Documents go out of date.", inTalk: true },
+  Inferred: { ask: "Go over what was worked out from code and documents, best supported first", means: "Worked out from code or documents. Is each one right, and why?", inTalk: true },
+  Unreviewed: { ask: "Confirm or correct", means: "Rules, objectives and apps one person has said. Does somebody else agree?", inTalk: true },
+  "Single source": { ask: "Find a second source", means: "Confirmed on one person's word.", inTalk: true }
+};
+var KIND_ORDER = Object.keys(QUESTION_KINDS);
+var isWaiting = (kind) => !("inTalk" in QUESTION_KINDS[kind]);
+
 // dist/src/coverage.js
 var ratio = (hit, total) => ({ total, hit, percent: total ? Math.round(hit / total * 100) : 100 });
 function coverage(g) {
   const code = g.ofType("implementation");
-  const said = (e) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)));
-  const traced = code.filter((n) => g.reachesType(n.id, "persona", said));
-  const guessed = code.filter((n) => !traced.includes(n) && g.reachesType(n.id, "persona"));
-  const vouched = code.filter((n) => g.reachesType(n.id, "persona", (e) => e.status === "confirmed"));
+  const traced = code.filter((n) => g.reachesType(n.id, "persona"));
   const toObjective = code.filter((n) => g.reachesType(n.id, "objective"));
-  const rules = g.ofType("rule");
-  const enforced = rules.filter((r) => g.edgesOf(r.id).some((e) => e.type === "enforces" && e.to === r.id && g.follows(e, r.id)));
-  const useCases = g.ofType("use_case");
-  const withObjective = useCases.filter((u) => g.reachesType(u.id, "objective"));
+  const rules = g.ofType("rule").filter((r) => r.status !== "contradicted");
+  const right = new Set(decisions(g).flatMap((d) => {
+    if (!d.rule)
+      return [];
+    const says = d.picked !== null ? [d.sides[d.picked]] : d.sides.some((s) => s.current) ? d.sides.filter((s) => s.current) : d.sides;
+    return says.some((s) => s.code.length) ? [d.rule.id] : [];
+  }));
+  const enforced = rules.filter((r) => right.has(r.id) || g.edgesOf(r.id).some((e) => e.type === "enforces" && e.to === r.id && g.follows(e, r.id)));
+  const useCases = g.ofType("use_case").filter((u) => u.status !== "contradicted");
+  const withWhy = useCases.filter((u) => g.reachesType(u.id, "objective") || reasonsFor(g, u.id).some((r) => r.answer));
   const realized = (id) => {
     for (const d of [id, ...g.reach(id, "down")]) {
       if (g.edgesOf(d).some((e) => e.type === "realizes" && e.to === d && g.follows(e, d)))
+        return true;
+      const n = g.byId.get(d);
+      if (n?.type === "use_case" && stepsOf(n).some((s) => s.code.length))
         return true;
     }
     return false;
   };
   const objectives = g.ofType("objective");
-  const reviewedNodes = g.nodes.filter((n) => ["reviewed", "single-source"].includes(g.trust(n.id)));
+  const said = g.nodes.filter((n) => !isRead(n.type));
+  const all = decisions(g);
   return {
+    read: ratio(useCases.filter((u) => stepsOf(u).some((s) => s.read) || u.reading?.nothing_in.length).length, useCases.length),
     codeToPersona: ratio(traced.length, code.length),
-    codeToPersonaReviewed: ratio(vouched.length, code.length),
     codeToObjective: ratio(toObjective.length, code.length),
     rulesEnforced: ratio(enforced.length, rules.length),
-    useCasesWithObjective: ratio(withObjective.length, useCases.length),
-    reviewed: ratio(reviewedNodes.length, g.nodes.length),
-    darkCode: code.filter((n) => !traced.includes(n) && !guessed.includes(n)).map((n) => n.id),
-    inferredOnly: guessed.map((n) => n.id),
+    useCasesWithWhy: ratio(withWhy.length, useCases.length),
+    decided: ratio(all.filter((d) => d.picked !== null).length, all.length),
+    reviewed: ratio(said.filter((n) => ["reviewed", "single-source"].includes(g.trust(n.id))).length, said.length),
+    darkCode: code.filter((n) => !traced.includes(n)).map((n) => n.id),
     orphanedUseCases: useCases.filter((u) => !realized(u.id)).map((u) => u.id),
     orphanedObjectives: objectives.filter((o) => !g.neighbors(o.id, "down").length).map((o) => o.id),
     unenforcedRules: rules.filter((r) => !enforced.includes(r)).map((r) => r.id),
+    wrong: wrongs(g).filter((w) => w.ref),
     contradictions: g.edges.filter((e) => e.status === "contradicted").map((e) => ({ from: e.from, to: e.to, type: e.type, note: e.note ?? "" }))
   };
+}
+
+// dist/src/data.js
+var DATA_LINKS = /* @__PURE__ */ new Set(["reads", "writes"]);
+var byTitle4 = (a, b) => a.title.localeCompare(b.title);
+var unique2 = (xs) => [...new Map(xs.map((x) => [x.id, x])).values()].sort(byTitle4);
+function librariesIn(g, id) {
+  const seen = /* @__PURE__ */ new Set([id]);
+  const queue = [id];
+  for (let at = queue.shift(); at !== void 0; at = queue.shift()) {
+    for (const e of g.edgesOf(at)) {
+      if (e.type !== "depends_on" || e.from !== at || seen.has(e.to) || !g.live(e) || !isLibrary(g.byId.get(e.to)))
+        continue;
+      seen.add(e.to);
+      queue.push(e.to);
+    }
+  }
+  seen.delete(id);
+  return [...seen];
+}
+function databasesReached(g, n) {
+  const through = n.type === "app" ? librariesOf(g, n.id).map((l) => l.id) : librariesIn(g, n.id);
+  return unique2([n.id, ...through].flatMap((id) => databasesOf(g, id)));
+}
+function touchesOf(g, conceptId) {
+  const links2 = /* @__PURE__ */ new Map();
+  for (const e of g.edgesOf(conceptId)) {
+    if (!DATA_LINKS.has(e.type) || e.to !== conceptId || !g.live(e))
+      continue;
+    if (!links2.has(e.from) || e.type === "writes")
+      links2.set(e.from, e);
+  }
+  return [...links2.values()].map((link) => {
+    const node = g.byId.get(link.from);
+    const apps = node.type === "app" ? [node] : isLibrary(node) ? appsBuilding(g, node.id) : appsOf(g, node.id);
+    return { node, link, writes: link.type === "writes", apps: unique2(apps), databases: databasesReached(g, node) };
+  }).sort((a, b) => byTitle4(a.node, b.node));
+}
+function storesOf(g, conceptId) {
+  const touches = touchesOf(g, conceptId);
+  const databases = unique2(touches.flatMap((t) => t.databases));
+  if (touches.some((t) => !t.databases.length))
+    databases.push(null);
+  return databases.map((database) => {
+    const here = touches.filter((t) => database ? t.databases.some((d) => d.id === database.id) : !t.databases.length);
+    const writers = here.filter((t) => t.writes);
+    return { database, writers, readers: here.filter((t) => !t.writes), apps: unique2(here.flatMap((t) => t.apps)), writingApps: unique2(writers.flatMap((t) => t.apps)) };
+  });
+}
+var most = (d, of) => Math.max(0, ...d.stores.map(of));
+function sharedData(g) {
+  return g.ofType("concept").filter((c) => c.status !== "contradicted").map((concept) => {
+    const stores = storesOf(g, concept.id);
+    return { concept, stores, apps: unique2(stores.flatMap((s) => s.apps)) };
+  }).filter((d) => d.stores.length).sort((a, b) => most(b, (s) => s.writingApps.length) - most(a, (s) => s.writingApps.length) || most(b, (s) => s.apps.length) - most(a, (s) => s.apps.length) || byTitle4(a.concept, b.concept));
+}
+function unwritten(g, conceptId) {
+  const stores = storesOf(g, conceptId);
+  if (stores.some((s) => !s.database && s.writers.length))
+    return [];
+  const anyWriter = stores.some((s) => s.writers.length);
+  return stores.filter((s) => s.readers.length && !s.writers.length && (s.database || !anyWriter));
+}
+function dataReach(g, ids) {
+  const out = [];
+  for (const concept of g.ofType("concept").sort(byTitle4)) {
+    const touches = touchesOf(g, concept.id);
+    const mine = touches.filter((t) => t.writes && ids.has(t.node.id));
+    if (!mine.length)
+      continue;
+    const others = touches.filter((t) => !ids.has(t.node.id)).flatMap((t) => {
+      const same2 = mine.some((m) => m.databases.some((d) => t.databases.some((x) => x.id === d.id)));
+      const unsure = !same2 && mine.some((m) => !m.databases.length || !t.databases.length);
+      return same2 || unsure ? [{ ...t, unsure }] : [];
+    });
+    if (others.length)
+      out.push({ concept, by: mine.map((m) => m.node), others });
+  }
+  return out;
+}
+var names = (xs) => xs.map((x) => x.title).join(", ");
+var touchName = (t) => t.node.type === "app" || !t.apps.length || names(t.apps) === t.node.title ? t.node.title : `${t.node.title} (${names(t.apps)})`;
+var dataReachLine = (d, t) => `${touchName(t)} ${t.writes ? "also writes" : "reads"} ${d.concept.title}.${t.unsure ? " Whether it is the same database isn't recorded." : ""}`;
+function dataText(g, conceptId) {
+  const all = sharedData(g).filter((d) => !conceptId || d.concept.id === conceptId);
+  if (!all.length) {
+    const c = conceptId ? g.byId.get(conceptId) : void 0;
+    if (conceptId && !c)
+      return `No node "${conceptId}".`;
+    if (c && c.type !== "concept")
+      return `${c.title} is not a concept. Data is recorded on the concept it is about, like "Standing order".`;
+    return `Nothing is recorded reading or writing ${c ? c.title : "any data"} yet. Link the code to the concept the data is about with \`reads\` or \`writes\`.`;
+  }
+  const out = [];
+  for (const { concept, stores } of all) {
+    out.push(`${concept.title}  ${concept.id}  [${TRUST_WORDS[g.trust(concept.id)]}]`);
+    if (field(concept, "definition"))
+      out.push(`  ${field(concept, "definition")}`);
+    const kept = stores.filter((s) => s.database);
+    const written = kept.filter((s) => s.writers.length);
+    if (written.length > 1)
+      out.push(`  Written in ${written.length} databases: ${written.map((s) => s.database.title).join(", ")}. These may be separate copies.`);
+    const missing = new Set(unwritten(g, concept.id).map((s) => s.database?.id));
+    for (const s of stores) {
+      const shared = s.writingApps.length > 1 ? `: ${s.writingApps.length} apps write it` : s.apps.length > 1 ? `: ${s.apps.length} apps share it` : "";
+      out.push(`  ${s.database?.title ?? "Database not recorded"}${s.database ? shared : ""}`);
+      if (s.writers.length)
+        out.push(`    Written by: ${s.writers.map(touchName).join(", ")}`);
+      else if (missing.has(s.database?.id))
+        out.push("    Nothing on the map writes it here.");
+      if (s.readers.length)
+        out.push(`    Read by: ${s.readers.map(touchName).join(", ")}`);
+    }
+    out.push("");
+  }
+  return out.join("\n").trimEnd();
 }
 
 // dist/src/commands.js
 var trustWord = (g, id) => TRUST_WORDS[g.trust(id)];
 var name = (g, id) => g.byId.get(id)?.title ?? id;
-var line = (g, n) => `${n.title} (${g.label(n.type)}, ${trustWord(g, n.id)})`;
+var line = (g, n) => `${n.title} (${g.label(n.type)}${g.trust(n.id) === "read" ? "" : `, ${trustWord(g, n.id)}`})`;
 var plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function falseSentence(g, e) {
   return `${name(g, e.from)} does not ${g.linkTypes.get(e.type)?.verb ?? e.type.replace(/_/g, " ")} ${name(g, e.to)}`;
+}
+var listed = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+var low = (s) => new RegExp("^\\p{Lu}\\p{Ll}", "u").test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+var stop = (s) => /[.!?]$/.test(s) ? s : `${s}.`;
+var person = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function sideNote(s) {
+  const said = s.backers.map((b) => b.doc ? `${b.doc.label}${b.doc.section ? `, ${b.doc.section}` : ""}${b.doc.date ? `, last edited ${b.doc.date}` : ""}` : `${person(b.by)} said so${b.on ? ` on ${b.on}` : ""}`);
+  return [...said, s.names.length ? `the ${listed(s.names)} ${s.names.length === 1 ? "does" : "do"} this` : ""].filter(Boolean).join("; ");
+}
+var sidesText = (d) => `${d.sides.map((s, i) => `${i ? low(s.option.says) : s.option.says}${sideNote(s) ? ` (${sideNote(s)})` : ""}`).join(", or ")}?`;
+function wrongSentence(g, w) {
+  if (!w.ref)
+    return stop(`${w.code.title} does not ${g.linkTypes.get("enforces")?.verb ?? "enforce"} ${w.should}. ${w.does}`.replace(/\.\s*$/, ""));
+  const who = w.by ? ` (${person(w.by)} decided${w.on ? `, ${w.on}` : ""})` : "";
+  return `${w.asked} "${w.should}"${who}. ${w.code.title} (\`${w.ref.slice(5)}\`) does something else: "${w.does}".`;
 }
 function reportSentence(g, r) {
   const what = r.about.map((id) => `${name(g, id)} (${g.byId.has(id) ? trustWord(g, id) : id})`).join(", ");
@@ -8909,32 +8938,29 @@ function reportSentence(g, r) {
 }
 function coverageText(g) {
   const c = coverage(g);
-  const pct = (r) => `${r.percent}% (${r.hit} of ${r.total})`;
+  const row = (label2, r) => r.total ? [`${`  ${label2}`.padEnd(36)} ${`${r.percent}%`.padStart(4)}  (${r.hit} of ${r.total})`] : [];
+  const part = (head, rows) => rows.length ? ["", head, ...rows] : [];
   const out = [
     `${g.repo.config.name}`,
-    ``,
-    `Code traced to a persona       ${pct(c.codeToPersona)}`,
-    `  on reviewed links alone      ${pct(c.codeToPersonaReviewed)}`,
-    `Code traced to an objective    ${pct(c.codeToObjective)}`,
-    `Rules enforced by code         ${pct(c.rulesEnforced)}`,
-    `Use cases tied to an objective ${pct(c.useCasesWithObjective)}`,
-    `Reviewed or single source      ${pct(c.reviewed)}`
+    ...part("What the code does", [...row("Use cases read from the code", c.read), ...row("Code somebody's work leads to", c.codeToPersona), ...row("Code that leads to an objective", c.codeToObjective)]),
+    ...part("What it should do, and why", [...row("Rules the code follows", c.rulesEnforced), ...row("Use cases with a why", c.useCasesWithWhy), ...row("Decided, of what there was to", c.decided), ...row("Reviewed or single source", c.reviewed)])
   ];
   const list3 = (title, ids) => {
     if (!ids.length)
       return;
     out.push("", `${title} (${ids.length})`, ...ids.map((id) => `  ${id}  ${name(g, id)}`));
   };
-  if (c.contradictions.length) {
-    out.push("", `Known false (${c.contradictions.length})`);
+  if (c.wrong.length || c.contradictions.length) {
+    out.push("", `Known false (${c.wrong.length + c.contradictions.length})`);
+    for (const w of c.wrong)
+      out.push(`  ${wrongSentence(g, w).replace(/`/g, "")}`);
     for (const x of c.contradictions)
       out.push(`  ${falseSentence(g, x)}`, `    ${x.note}`);
   }
-  list3("Dark code: no path to a persona", c.darkCode);
-  list3("Code explained only by inferred knowledge", c.inferredOnly);
-  list3("Use cases nothing implements", c.orphanedUseCases);
+  list3("Dark code: nobody's work leads to it", c.darkCode);
+  list3("Use cases nobody has found the code for", c.orphanedUseCases);
   list3("Objectives nothing advances", c.orphanedObjectives);
-  list3("Rules no code enforces", c.unenforcedRules);
+  list3("Rules nothing in the code follows", c.unenforcedRules);
   return out.join("\n");
 }
 function traceText(g, id, down = false) {
@@ -8969,6 +8995,19 @@ function traceText(g, id, down = false) {
   }
   return out.join("\n");
 }
+function decisionLines(d) {
+  return [
+    `- ${d.gap.question}${d.gap.notes ? ` ${stop(d.gap.notes)}` : ""} (\`${d.gap.id}\`${d.gap.route_to ? `, ask ${d.gap.route_to}` : ""})`,
+    ...d.sides.map((s, i) => `  - ${i + 1}. ${s.option.says}${s.option.more ? `. ${s.option.more.replace(/\.$/, "")}` : ""}${sideNote(s) ? ` (${sideNote(s)}${s.code.length ? `: ${s.code.map((c) => `\`${c.ref.slice(5)}\``).join(", ")}` : ""})` : ""}`)
+  ];
+}
+function reasonLine(g, u) {
+  const [r] = reasonsFor(g, u.id);
+  if (!r)
+    return "";
+  const who = r.answer?.by ? person(r.answer.by) : "";
+  return `${stop(r.says)} (${!r.answer ? "a guess from the code; nobody has said" : r.answer.agreed ? `a guess ${who} agreed with on ${r.answer.on}` : `${who} said so on ${r.answer.on}`})`;
+}
 function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status === "open")) {
   const apps = ids.map((id) => g.byId.get(id)).filter((n) => n?.type === "app");
   const expanded = ids.flatMap((id) => {
@@ -8981,19 +9020,20 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
   if (!s.start.length && !apps.length)
     return `No knowledge recorded for: ${ids.join(", ")}`;
   const out = [];
-  const from = (n) => {
+  const from2 = (n) => {
     const o = docOrigin(n);
     const i = inferredNote(n);
-    return o ? ` (${docNote(o)})` : i ? ` (${i})` : "";
+    return o ? ` (${docNote(o)})` : i ? ` (${i})` : saidBy(n) ? ` (${saidBy(n)})` : "";
   };
-  const t = (n) => `**${trustWord(g, n.id)}**${from(n)}`;
+  const read = (n) => checkedAt(n) ? ` on ${checkedAt(n).day}` : "";
+  const t = (n) => g.trust(n.id) === "read" ? `**${trustWord(g, n.id)}**${read(n)}` : `**${trustWord(g, n.id)}**${from2(n)}`;
   const origin = (n) => {
     const o = docOrigin(n);
     const i = inferredNote(n);
     return o ? `, ${docNote(o)}` : i ? `, ${i}` : "";
   };
   out.push(`# Orbit context: ${ids.map((id) => g.byId.get(id)).filter((n) => !!n).map((n) => n.title).join(", ")}`, "");
-  out.push("Trust words: Reviewed (confirmed by someone other than its author), Single source (one person vouches), Unreviewed (recorded, not checked), Needs re-check (may no longer be true), Inferred (an agent read it out of code or documents; no person has said it), Known false. Treat Unreviewed knowledge as a lead, not a fact; ask before relying on it. Treat Inferred knowledge as a guess: check its sources, and never repeat it to someone as how the business works. Unreviewed knowledge taken from a document shows the day the document was last edited: the older, the less likely it still holds.", "");
+  out.push("What the code does is read from the code: true on the day it was read, and no sign that it is right. What it should do, and why, comes from people, with a word for how far to believe it: Reviewed (somebody other than its author agreed), Single source (one person vouches), Unreviewed (one person or a document says so), Needs re-check (may no longer be true), Inferred (worked out from code or documents; no person has said it), Known false. Treat Inferred as a guess and never repeat it to someone as how the business works. The older a document, the less likely it still holds. Whatever nobody has said anything about stays the way the code does it.", "");
   for (const a of apps) {
     const m = membersOf(g, a.id);
     const also = fieldList(a, "also_called");
@@ -9013,12 +9053,14 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
       out.push(gist(n), "");
     if (n.status === "contradicted")
       out.push(`Known false: ${field(n, "notes") ?? field(n, "note") ?? "recorded as wrong."} Do not build on it.`, "");
-    const why = field(n, "rationale");
+    const why = field(n, "rationale") ?? (n.type === "use_case" ? reasonLine(g, n) : void 0);
     if (why)
       out.push(`Why: ${why}`, "");
     const journeys = n.type === "use_case" ? journeysOf(g, n) : [];
     for (const j of journeys)
-      out.push(`### How it is done${j.app ? ` in ${j.app.title}` : ""}`, "", ...journeyLines(j), "");
+      out.push(`### How it is done${j.app ? ` in ${j.app.title}` : ""} (${journeyFrom(j)})`, "", ...journeyLines(j, g), "");
+    for (const id of n.reading?.nothing_in ?? [])
+      out.push(`${name(g, id)}: its code was read on ${n.reading.on}, and nothing in it does this.`, "");
     const paths = fieldList(n, "paths");
     if (paths.length)
       out.push(`Lives in: ${paths.map((p) => `\`${field(n, "repo") ? field(n, "repo") + "/" : ""}${p}\``).join(", ")}`, "");
@@ -9027,8 +9069,8 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
   const doing = [...new Map([...s.start.filter((n) => n.type === "use_case"), ...code ? s.direct.useCases : []].map((n) => [n.id, n])).values()];
   const elsewhere = (hops2) => [...new Map(hops2.filter((h) => !doing.some((n) => n.id === h.node.id)).map((h) => [h.node.id, h])).values()];
   const hop = (h) => {
-    const where3 = appsOf(g, h.node.id).map((a) => a.title).join(", ");
-    return `${h.node.title}${where3 ? `, in ${where3}` : ""} (${trustWord(g, h.node.id)}, \`${h.node.id}\`)${h.link.evidence === "inferred" && h.link.status === "proposed" ? ". Nobody has said these are linked" : ""}${h.link.note ? `. ${h.link.note.replace(/\.$/, "")}` : ""}.`;
+    const where2 = appsOf(g, h.node.id).map((a) => a.title).join(", ");
+    return `${h.node.title}${where2 ? `, in ${where2}` : ""} (\`${h.node.id}\`)${h.link.note ? `. ${h.link.note.replace(/\.$/, "")}` : ""}.`;
   };
   const first = elsewhere(doing.flatMap((n) => earlierThan(g, n.id)));
   const later = elsewhere(doing.flatMap((n) => laterThan(g, n.id)));
@@ -9036,15 +9078,23 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
     out.push("## What comes before", "", "Each leaves something a later one starts from. To try this out from the start, go through them in this order.", "", ...first.map((h, i) => `${i + 1}. ${hop(h)}`), "");
   if (later.length)
     out.push("## What comes after", "", "These start from what is left here, so a change can break them even in an app that never calls this one.", "", ...later.map((h) => `- After ${h.beside.title}: ${hop(h)}`), "");
-  if (s.contradictions.length || s.falseNodes.length) {
+  const scopeIds = /* @__PURE__ */ new Set([...s.start.map((n) => n.id), ...s.up, ...s.down, ...s.rules.map((r) => r.id)]);
+  const startIds = new Set(s.start.map((n) => n.id));
+  const inPlay = (d) => d.gap.about.some((a) => startIds.has(a)) || comesUp(g, d).some((x) => startIds.has(x.useCase)) || d.sides.some((x) => x.code.some((c) => c.node && startIds.has(c.node.id))) || !!d.rule && s.direct.rules.some((r) => r.id === d.rule.id);
+  const toDecide = decisions(g).filter((d) => isOpen(d) && inPlay(d));
+  if (toDecide.length)
+    out.push("## Nobody has decided these yet", "", "Don't pick a side yourself, and don't copy whichever one the code you are reading happens to do. Ask before you build anything they touch.", "", ...toDecide.flatMap(decisionLines), "");
+  const wrong = wrongs(g).filter((w) => w.ref && (scopeIds.has(w.code.id) || w.rule && scopeIds.has(w.rule.id)));
+  if (s.contradictions.length || s.falseNodes.length || wrong.length) {
     out.push("## Known false: do not repeat these", "");
+    for (const w of wrong)
+      out.push(`- ${wrongSentence(g, w)}`);
     for (const e of s.contradictions)
       out.push(`- ${falseSentence(g, e)}. ${e.note ?? ""}`);
     for (const n of s.falseNodes)
       out.push(`- ${g.label(n.type)} *${n.title}* (\`${n.id}\`) is known false. ${field(n, "notes") ?? field(n, "note") ?? ""}`.trimEnd());
     out.push("");
   }
-  const scopeIds = /* @__PURE__ */ new Set([...s.start.map((n) => n.id), ...s.up, ...s.down, ...s.rules.map((r) => r.id)]);
   const inScope = openGaps.filter((x) => x.about.some((a) => scopeIds.has(a)));
   const reports = inScope.filter((x) => x.kind === "report");
   if (reports.length) {
@@ -9081,7 +9131,7 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
   if (useCases.length || personas.length || objectives.length) {
     out.push("## Who and why", "");
     for (const u of useCases)
-      out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}${origin(u)}). ${field(u, "goal") ?? ""}`);
+      out.push(`- Use case: ${u.title} (${trustWord(g, u.id)}${origin(u)}). ${field(u, "goal") ?? ""}${reasonLine(g, u) ? ` Why: ${reasonLine(g, u)}` : ""}`);
     const guess = (n) => isInferred(n) && n.status === "proposed" ? ` (Inferred${origin(n)})` : "";
     if (personas.length)
       out.push(`- Personas: ${personas.map((p) => `${p.title}${guess(p)}`).join(", ")}`);
@@ -9095,7 +9145,9 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
   if (tied) {
     const has = (list3, n) => list3.some((x) => x.id === n.id);
     const farUse = s.useCases.filter((u) => !has(useCases, u));
-    const farRules = s.rules.filter((r) => !has(rules, r));
+    const farRules = s.rules.filter((r) => !has(rules, r) && !s.elsewhere.some((x) => x.rule.id === r.id));
+    if (s.elsewhere.length)
+      out.push("## Rules other code follows here", "", "They are on the use cases this code runs in, and these pieces of code follow them.", "", ...s.elsewhere.map((x) => `- ${x.rule.title} (\`${x.rule.id}\`): ${x.by.map((n) => n.title).join(", ")}`), "");
     if (farUse.length || farRules.length) {
       out.push("## Also reached, through code that depends on this", "", "A change here can break these. Ask for their context by id before touching them.", "");
       if (farUse.length)
@@ -9121,7 +9173,7 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
     }
     out.push("");
   }
-  const gaps = inScope.filter((x) => x.kind !== "report");
+  const gaps = inScope.filter((x) => x.kind !== "report" && !x.options.length && !isWhy(x));
   if (gaps.length) {
     out.push("## Open questions nobody has answered", "", ...gaps.map((x) => `- ${x.question}${x.route_to ? ` (ask ${x.route_to})` : ""}`), "");
   }
@@ -9129,24 +9181,29 @@ function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.status =
 }
 function questions(g, within) {
   const inScope = (id) => !within || within.has(id);
+  const sentence2 = (s) => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
   const c = coverage(g);
   const qs = [];
-  const open = g.repo.gaps.filter((gap) => gap.status === "open" && !(within && gap.about.length && !gap.about.some(inScope)));
-  for (const gap of open.filter((x) => x.kind === "report")) {
-    qs.push({ kind: "Doesn't match", category: gapCategory(g, gap), about: gap.about[0], text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), routeTo: gap.route_to });
-  }
-  for (const gap of open.filter((x) => x.kind !== "report")) {
-    qs.push({ kind: "Open question", category: gapCategory(g, gap), about: gap.about[0], text: gap.sources.length ? `${gap.question} Seen in ${gap.sources.join(", ")}.` : gap.question, routeTo: gap.route_to });
-  }
-  for (const e of c.contradictions) {
-    if (!inScope(e.from) && !inScope(e.to))
-      continue;
-    qs.push({ kind: "Known false", category: nodeCategory(g, e.from), about: e.from, text: `Is this still false: ${falseSentence(g, e)}? Recorded reason: ${e.note}` });
+  const sides = new Map(decisions(g).map((d) => [d.gap, d]));
+  const met = (gap) => sides.has(gap) ? comesUp(g, sides.get(gap)).map((x) => x.useCase) : [];
+  const open = g.repo.gaps.filter((gap) => gap.status === "open" && !(within && gap.about.length && !gap.about.some(inScope) && !met(gap).some(inScope)));
+  for (const gap of open) {
+    const base = { category: gapCategory(g, gap), about: gap.about[0], routeTo: gap.route_to, gap: gap.id };
+    const seen = gap.sources.length ? ` Seen in ${gap.sources.join(", ")}.` : "";
+    const d = sides.get(gap);
+    if (d)
+      qs.push({ ...base, kind: "To decide", category: base.category ?? "business", about: d.rule?.id ?? base.about, text: `${gap.question} ${sidesText(d)}`, ask: gap.question, ...gap.notes ? { because: gap.notes } : {} });
+    else if (isWhy(gap))
+      qs.push({ ...base, kind: "Why", category: "business", text: `${gap.question}${gap.guess ? ` A guess: ${stop(gap.guess)}` : ""}${gap.notes ? ` ${stop(gap.notes)}` : ""}`, ask: gap.question, ...gap.guess ? { because: gap.guess } : {} });
+    else if (gap.kind === "report")
+      qs.push({ ...base, kind: "Doesn't match", text: reportSentence(g, gap).replace(/ Ask \S+\.$/, ""), ask: `${gap.found ?? ""} ${gap.question}`.trim(), ...gap.raised_by ? { because: `${person(gap.raised_by)} found it.` } : {} });
+    else
+      qs.push({ ...base, kind: "Open question", text: `${gap.question}${seen}`, ask: gap.question, ...gap.notes ? { because: gap.notes } : {} });
   }
   const fromDocs = [];
   const inferred = [];
   for (const n of g.nodes) {
-    if (!inScope(n.id))
+    if (!inScope(n.id) || isRead(n.type))
       continue;
     const trust = g.trust(n.id);
     const owner = field(n, "owner") ?? n.review.author;
@@ -9157,49 +9214,33 @@ function questions(g, within) {
     const doc = docOrigin(n);
     if (trust === "inferred") {
       const why = inferredNote(n);
-      inferred.push({ n: corroboration(n), q: { kind: "Inferred", category: "business", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner") } });
+      inferred.push({ n: corroboration(n), q: { kind: "Inferred", category: "business", about: n.id, text: `Is this right, and why? ${n.title}. ${gist(n)} (${why}; ${(n.review.sources ?? []).join(", ")})`.replace(/\.\s*\(/, ". ("), routeTo: field(n, "owner"), ask: `Is this right, and why? ${n.title}. ${gist(n)}`, because: sentence2(why) } });
     } else if (doc && ["rule", "objective", "use_case"].includes(n.type)) {
-      fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", category: "business", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner } });
+      fromDocs.push({ date: doc.date ?? "", q: { kind: "From a document", category: "business", about: n.id, text: `Double-check: ${n.title}. ${gist(n)} (${docNote(doc)})`, routeTo: owner, ask: `Double-check: ${n.title}. ${gist(n)}`, because: sentence2(docNote(doc)) } });
     } else if (trust === "unreviewed" && (n.type === "rule" || n.type === "objective" || n.type === "app")) {
       qs.push({ kind: "Unreviewed", category: nodeCategory(g, n.id), about: n.id, text: `Confirm or correct: ${n.title}. ${gist(n)}`, routeTo: owner });
     }
   }
   qs.push(...fromDocs.sort((a, b) => a.date.localeCompare(b.date)).map((x) => x.q));
   qs.push(...inferred.sort((a, b) => b.n - a.n).map((x) => x.q));
-  const ask = (kind, category, ids, text) => {
+  const ask = (kind, category, ids, text3, routeTo) => {
     for (const id of ids)
       if (inScope(id) && !isInferred(g.byId.get(id)))
-        qs.push({ kind, category, about: id, text: text(g.byId.get(id)) });
+        qs.push({ kind, category, about: id, text: text3(g.byId.get(id)), ...routeTo?.(g.byId.get(id)) ? { routeTo: routeTo(g.byId.get(id)) } : {} });
   };
-  ask("Dark code", "technical", c.darkCode, (n) => `What is ${n.title} for, and who would notice if it stopped?`);
-  ask("Nothing implements", "technical", c.orphanedUseCases, (n) => `Is "${n.title}" built anywhere, planned, or dropped?`);
+  ask("Dark code", "technical", c.darkCode.filter((id) => !inUnreadApp(g, id)), (n) => `What is ${n.title} for, and who would notice if it stopped?`);
+  ask("Nothing implements", "technical", c.orphanedUseCases, (n) => `Where is the code for "${n.title}", or isn't it built yet?`);
   ask("Nothing advances", "business", c.orphanedObjectives, (n) => `What would people do to advance "${n.title}"?`);
-  ask("Unenforced rule", "technical", c.unenforcedRules, (n) => `Which code enforces "${n.title}", or is it enforced by hand?`);
+  const decidedAbout = new Set(decisions(g).filter(isOpen).map((d) => d.rule?.id));
+  ask("Unenforced rule", "business", c.unenforcedRules.filter((id) => !decidedAbout.has(id)), (n) => `Nothing in the code follows "${n.title}". Is it done by hand, or not at all?`, (n) => field(n, "owner") ?? n.review.author);
   for (const u of g.ofType("use_case")) {
     if (!inScope(u.id) || isInferred(u))
       continue;
     if (!g.edgesOf(u.id).some((e) => e.type === "constrains" && e.to === u.id && g.live(e))) {
-      qs.push({ kind: "No rules", category: "business", about: u.id, text: `What rules apply when someone wants to ${u.title.toLowerCase()}?` });
+      qs.push({ kind: "No rules", category: "business", about: u.id, text: `What rules apply when someone wants to ${low(u.title)}?` });
     }
-    if (!g.reachesType(u.id, "objective"))
-      qs.push({ kind: "No objective", category: "business", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
-  }
-  for (const u of g.ofType("use_case")) {
-    if (!inScope(u.id) || isInferred(u) || u.status === "contradicted")
-      continue;
-    for (const j of journeysOf(g, u)) {
-      if (!j.steps.some((s) => s.inferred))
-        continue;
-      qs.push({ kind: "Inferred steps", category: "business", about: u.id, text: `Is this how people ${u.title.charAt(0).toLowerCase()}${u.title.slice(1)}${j.app ? ` in ${j.app.title}` : ""}, and what is missing? ${j.steps.map(stepLabel).join(". ")}.`, routeTo: field(u, "owner") });
-    }
-  }
-  for (const e of g.edges) {
-    if (e.type !== "comes_after" || e.status !== "proposed" || e.evidence !== "inferred" || !g.live(e) || !inScope(e.from) && !inScope(e.to))
-      continue;
-    const later = g.byId.get(e.from), first = g.byId.get(e.to);
-    if (isInferred(later) || isInferred(first))
-      continue;
-    qs.push({ kind: "Inferred order", category: "business", about: later.id, text: `Does "${later.title}" start from what "${first.title}" leaves?${e.note ? ` ${e.note}` : ""}`, routeTo: field(later, "owner") });
+    if (!g.reachesType(u.id, "objective") && !reasonsFor(g, u.id).length)
+      qs.push({ kind: "No objective", category: "business", about: u.id, text: `Why does the business want people to ${low(u.title)}?` });
   }
   const calls = matchCalls(g, 0);
   const callOwner = (id) => {
@@ -9209,14 +9250,14 @@ function questions(g, within) {
   for (const c2 of calls.candidates) {
     if (!inScope(c2.from) && !inScope(c2.to))
       continue;
-    const from = g.byId.get(c2.from).title, to = g.byId.get(c2.to).title;
-    qs.push({ kind: "Possible connection", category: "technical", about: c2.from, text: `Does ${from} call ${to}? ${from} makes ${c2.call.route.text}${c2.call.at ? ` at ${c2.call.at}` : ""}. ${c2.reasons.join(" ")}`, routeTo: callOwner(c2.from) });
+    const from2 = g.byId.get(c2.from).title, to = g.byId.get(c2.to).title;
+    qs.push({ kind: "Possible connection", category: "technical", about: c2.from, text: `Does ${from2} call ${to}? ${from2} makes ${c2.call.route.text}${c2.call.at ? ` at ${c2.call.at}` : ""}. ${c2.reasons.join(" ")}`, routeTo: callOwner(c2.from), ask: `Does ${from2} call ${to}?`, because: `${from2} makes ${c2.call.route.text}. ${c2.reasons.join(" ")}` });
   }
   for (const u of calls.unknown) {
     if (!inScope(u.from))
       continue;
     const n = g.byId.get(u.from);
-    qs.push({ kind: "Unknown dependency", category: "technical", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from) });
+    qs.push({ kind: "Unknown dependency", category: "technical", about: u.from, text: `What serves ${u.call.route.text}, which ${n.title} calls${u.call.host ? ` at ${u.call.host}` : ""}${u.call.at ? ` (${u.call.at})` : ""}?`, routeTo: callOwner(u.from), ask: `What serves ${u.call.route.text}, which ${n.title} calls?`, ...u.call.host ? { because: `It goes to ${u.call.host}.` } : {} });
   }
   for (const a of g.ofType("app")) {
     if (!inScope(a.id))
@@ -9225,7 +9266,7 @@ function questions(g, within) {
     if (!m.useCases.length)
       qs.push({ kind: "Nobody uses", category: "business", about: a.id, text: `Who uses ${a.title}, and what do they do in it?` });
     if (!m.code.length && g.ofType("implementation").length)
-      qs.push({ kind: "Nothing built", category: "technical", about: a.id, text: `What is ${a.title} built from: which repos or services?` });
+      qs.push({ kind: "Nothing built", category: "technical", about: a.id, text: `Where is the code for ${a.title}?` });
   }
   const servers = g.ofType("server");
   for (const s of servers) {
@@ -9263,8 +9304,9 @@ function questions(g, within) {
     const to = !q.routeTo && q.category === "business" && q.about ? appOwner(g, q.about) : void 0;
     const own = (q.kind === "Inferred" || q.kind === "Single source") && to === g.byId.get(q.about)?.review.author;
     return to && !own ? { ...q, routeTo: to } : q;
-  });
+  }).map((q, i) => ({ q, i })).sort((a, b) => KIND_ORDER.indexOf(a.q.kind) - KIND_ORDER.indexOf(b.q.kind) || a.i - b.i).map((x) => x.q);
 }
+var waiting = (g, within) => questions(g, within).filter((q) => isWaiting(q.kind));
 function serversText(g) {
   const servers = [...g.ofType("server")].sort((a, b) => a.title.localeCompare(b.title));
   if (!servers.length)
@@ -9345,11 +9387,13 @@ var leftOut = (all, category) => {
   return n ? `${plural(n, "question isn't", "questions aren't")} sorted yet. ${UNSORTED_HELP}` : "";
 };
 function gapsText(g, limit = DEFAULT_LIMIT, asking = {}) {
-  const all = questions(g);
+  const every = questions(g), all = every.filter((q) => isWaiting(q.kind));
   const qs = askedOf(all, asking);
   const note = leftOut(all, asking.category);
+  const rest = askedOf(every, asking).length - qs.length;
+  const talk = rest ? `${plural(rest, "more thing is", "more things are")} worth asking somebody who is sitting down to talk: \`orbit agenda\`.` : "";
   if (!qs.length)
-    return ["No open questions.", note].filter(Boolean).join(" ");
+    return ["No open questions.", note, talk].filter(Boolean).join(" ");
   const out = [];
   for (const side of bySide(qs)) {
     out.push(`${side.label.toUpperCase()} (${side.questions.length})`, `Ask: ${whoToAsk(side.questions)}`);
@@ -9360,7 +9404,7 @@ function gapsText(g, limit = DEFAULT_LIMIT, asking = {}) {
       out.push(`${kind} (${list3.length})`);
       const { shown, more } = capped(list3, limit);
       for (const q of shown)
-        out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}`);
+        out.push(`  ${q.text}${q.routeTo ? `  [ask ${q.routeTo}]` : ""}${q.gap ? `  ${q.gap}` : ""}`);
       if (more)
         out.push(`  \u2026and ${more} more. --limit 0 shows all; --json lists every one.`);
       out.push("");
@@ -9368,6 +9412,8 @@ function gapsText(g, limit = DEFAULT_LIMIT, asking = {}) {
   }
   if (note)
     out.push(note);
+  if (talk)
+    out.push(talk);
   return out.join("\n").trimEnd();
 }
 function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, category) {
@@ -9405,14 +9451,14 @@ function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, category) {
   const out = [`# ${heading}`, ""];
   if (forPerson)
     out.push(`For: ${forPerson}`, "");
-  out.push(`${plural(qs.length, "question", "questions")}. Record answers as proposed knowledge; someone other than you confirms it later.`, "");
+  out.push(`${plural(qs.length, "question", "questions")}. Start at the top: the first ones hold up work, the last ones are only worth asking because the person is here.`, "");
   for (const side of bySide(qs)) {
     out.push(`## ${side.label}`, "", `Ask: ${whoToAsk(side.questions)}`, "");
     for (const { kind, questions: list3 } of side.kinds) {
       out.push(`### ${QUESTION_KINDS[kind].ask}`, "");
       const { shown, more } = capped(list3, limit);
       for (const q of shown)
-        out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.about ? ` \`${q.about}\`` : ""}`);
+        out.push(`- [ ] ${q.text}${q.routeTo ? ` _(ask ${q.routeTo})_` : ""}${q.gap ?? q.about ? ` \`${q.gap ?? q.about}\`` : ""}`);
       if (more)
         out.push(`- \u2026and ${more} more. Work through these first; --limit 0 shows all.`);
       out.push("");
@@ -9426,7 +9472,7 @@ function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, category) {
 
 // dist/src/shared.js
 var isLibrary = (n) => n?.type === "implementation" && n.fields.library === true;
-var byTitle3 = (a, b) => a.title.localeCompare(b.title);
+var byTitle5 = (a, b) => a.title.localeCompare(b.title);
 function libraryDeps(g, id) {
   return g.edgesOf(id).filter((e) => e.type === "depends_on" && e.from === id && g.follows(e, id) && isLibrary(g.byId.get(e.to))).map((e) => e.to);
 }
@@ -9464,10 +9510,10 @@ function appsBuildingIn(g) {
   return out;
 }
 function appsBuilding(g, id) {
-  return [...appsBuildingIn(g).get(id)?.keys() ?? []].map((a) => g.byId.get(a)).sort(byTitle3);
+  return [...appsBuildingIn(g).get(id)?.keys() ?? []].map((a) => g.byId.get(a)).sort(byTitle5);
 }
 function librariesOf(g, appId) {
-  return [...appsBuildingIn(g)].filter(([, apps]) => apps.has(appId)).map(([lib]) => g.byId.get(lib)).sort(byTitle3);
+  return [...appsBuildingIn(g)].filter(([, apps]) => apps.has(appId)).map(([lib]) => g.byId.get(lib)).sort(byTitle5);
 }
 function sharedIds(g) {
   const out = /* @__PURE__ */ new Set();
@@ -9480,22 +9526,22 @@ function portOrder(g) {
   const out = /* @__PURE__ */ new Map();
   const libs = g.nodes.filter(isLibrary).map((n) => n.id);
   let index = 0;
-  const idx = /* @__PURE__ */ new Map(), low = /* @__PURE__ */ new Map(), stack = [], on = /* @__PURE__ */ new Set();
+  const idx = /* @__PURE__ */ new Map(), low2 = /* @__PURE__ */ new Map(), stack = [], on = /* @__PURE__ */ new Set();
   const groupOf = /* @__PURE__ */ new Map();
   const visit = (v) => {
     idx.set(v, index);
-    low.set(v, index);
+    low2.set(v, index);
     index++;
     stack.push(v);
     on.add(v);
     for (const w of libraryDeps(g, v)) {
       if (!idx.has(w)) {
         visit(w);
-        low.set(v, Math.min(low.get(v), low.get(w)));
+        low2.set(v, Math.min(low2.get(v), low2.get(w)));
       } else if (on.has(w))
-        low.set(v, Math.min(low.get(v), idx.get(w)));
+        low2.set(v, Math.min(low2.get(v), idx.get(w)));
     }
-    if (low.get(v) === idx.get(v)) {
+    if (low2.get(v) === idx.get(v)) {
       const group = [];
       let w;
       do {
@@ -9535,17 +9581,18 @@ function sharedCode(g) {
     const deps = g.edgesOf(id).filter((e) => e.type === "depends_on" && e.from === id && g.follows(e, id)).map((e) => g.byId.get(e.to)).filter(Boolean);
     out.push({
       node,
-      apps: [...building.get(id)].map(([a, direct]) => ({ app: g.byId.get(a), direct })).sort((x, y) => byTitle3(x.app, y.app)),
+      apps: [...building.get(id)].map(([a, direct]) => ({ app: g.byId.get(a), direct })).sort((x, y) => byTitle5(x.app, y.app)),
       belongsTo: appsOf(g, id),
-      usedBy: g.edgesOf(id).filter((e) => e.type === "depends_on" && e.to === id && g.follows(e, id)).map((e) => g.byId.get(e.from)).sort(byTitle3),
-      builds: deps.filter(isLibrary).sort(byTitle3),
-      calls: deps.filter((n) => !isLibrary(n)).sort(byTitle3),
+      usedBy: g.edgesOf(id).filter((e) => e.type === "depends_on" && e.to === id && g.follows(e, id)).map((e) => g.byId.get(e.from)).sort(byTitle5),
+      builds: deps.filter(isLibrary).sort(byTitle5),
+      calls: deps.filter((n) => !isLibrary(n)).sort(byTitle5),
       databases: databasesOf(g, id),
       knownFalse: g.edgesOf(id).filter((e) => e.from === id && e.status === "contradicted"),
+      wrong: wrongs(g).filter((w) => w.ref && w.code.id === id),
       ...orders.get(id)
     });
   }
-  return out.sort((a, b) => b.apps.length - a.apps.length || byTitle3(a.node, b.node));
+  return out.sort((a, b) => b.apps.length - a.apps.length || byTitle5(a.node, b.node));
 }
 function sharedText(g) {
   const all = sharedCode(g);
@@ -9567,6 +9614,8 @@ function sharedText(g) {
       out.push(`  Calls: ${names2(s.calls)}`);
     if (s.databases.length)
       out.push(`  Keeps data in: ${names2(s.databases)}`);
+    for (const w of s.wrong)
+      out.push(`  Known false: ${wrongSentence(g, w).replace(/`/g, "")}`);
     for (const e of s.knownFalse)
       out.push(`  Known false: ${falseSentence(g, e).replace(/\.$/, "")}.${e.note ? ` ${e.note}` : ""}`);
     out.push("");
@@ -9574,260 +9623,97 @@ function sharedText(g) {
   const orders = [...new Set(all.map((s) => s.order))].sort((a, b) => a - b);
   out.push("Port order (nothing moves before what it builds in):");
   for (const o of orders) {
-    const here = all.filter((s) => s.order === o).map((s) => s.node).sort(byTitle3);
+    const here = all.filter((s) => s.order === o).map((s) => s.node).sort(byTitle5);
     const cycle = all.some((s) => s.order === o && s.cycle);
     out.push(`  ${o}. ${names2(here)}${cycle ? " (some of these build each other in: move them together)" : ""}`);
   }
   return out.join("\n");
 }
 
-// dist/src/databases.js
-var byTitle4 = (a, b) => a.title.localeCompare(b.title);
-var live3 = (g, id) => g.edgesOf(id).filter((e) => e.type === "uses" && g.follows(e, id));
-function databasesOf(g, id) {
-  const out = /* @__PURE__ */ new Map();
-  const own = (x) => live3(g, x).filter((e) => e.from === x).map((e) => g.byId.get(e.to)).filter((n) => !!n);
-  for (const d of own(id))
-    out.set(d.id, d);
-  if (g.byId.get(id)?.type === "app") {
-    for (const e of g.edgesOf(id))
-      if (e.type === "part_of" && e.to === id && g.follows(e, id))
-        for (const d of own(e.from))
-          out.set(d.id, d);
-  }
-  return [...out.values()].sort(byTitle4);
-}
-function usersOf(g, dbId) {
-  const here = live3(g, dbId).filter((e) => e.to === dbId).map((e) => g.byId.get(e.from)).filter(Boolean);
-  const code = here.filter((n) => n.type === "implementation").sort(byTitle4);
-  const apps = /* @__PURE__ */ new Map();
-  for (const n of here)
-    if (n.type === "app")
-      apps.set(n.id, n);
-  for (const c of code)
-    for (const a of isLibrary(c) ? appsBuilding(g, c.id) : appsOf(g, c.id))
-      apps.set(a.id, a);
-  return { apps: [...apps.values()].sort(byTitle4), code, servers: serversOf(g, dbId) };
-}
-
-// dist/src/why.js
-var weakest = (ts) => ts.reduce((a, b) => TRUST_ORDER.indexOf(b) < TRUST_ORDER.indexOf(a) ? b : a, "reviewed");
-var linkTrust = (s) => s === "confirmed" ? "reviewed" : s === "stale" ? "needs-recheck" : s === "contradicted" ? "known-false" : "unreviewed";
-function thirdPerson(verb) {
-  const [first, ...rest] = verb.split(" ");
-  const s = /(s|sh|ch|x|z)$/.test(first) ? `${first}es` : /[^aeiou]y$/.test(first) ? `${first.slice(0, -1)}ies` : `${first}s`;
-  return [s, ...rest].join(" ");
-}
-var FROM_BELOW = { about: "is the subject of", depends_on: "is used by", runs_on: "runs", uses: "is used by" };
-var SAID_AS = { realizes: "delivers", constrains: "applies to", refines: "is part of" };
-function whySentences(g, id, limit = 3) {
-  const name2 = (x) => g.byId.get(x)?.title ?? x;
-  const endsAtObjective = (p) => g.byId.get(p[p.length - 1])?.type === "objective" ? 0 : 1;
-  const paths = g.pathsUp(id).map((p, i) => ({ p, i })).sort((a, b) => endsAtObjective(a.p) - endsAtObjective(b.p) || a.i - b.i).map((x) => x.p);
-  const whys = paths.slice(0, limit).map((path) => {
-    const parts = [{ id: path[0] }];
-    const trusts = [g.trust(path[0])];
-    for (let i = 0; i + 1 < path.length; i++) {
-      const [lo, hi] = [path[i], path[i + 1]];
-      const e = g.edgesOf(lo).find((x) => x.status !== "contradicted" && Graph.upEnds(x)?.[0] === lo && Graph.upEnds(x)?.[1] === hi);
-      const verb = SAID_AS[e.type] ?? thirdPerson(g.linkTypes.get(e.type)?.verb ?? e.type.replace(/_/g, " "));
-      const lead2 = i === 0 ? " " : ", which ";
-      if (e.from === lo)
-        parts.push(`${lead2}${verb} `, { id: hi });
-      else if (FROM_BELOW[e.type])
-        parts.push(`${lead2}${FROM_BELOW[e.type]} `, { id: hi });
-      else
-        parts.push(`${lead2}is what `, { id: hi }, ` ${verb}`);
-      trusts.push(linkTrust(e.status), g.trust(hi));
-    }
-    parts.push(".");
-    const text = parts.map((p) => typeof p === "string" ? p : name2(p.id)).join("");
-    return { text, parts, trust: weakest(trusts) };
-  });
-  return { whys, more: Math.max(0, paths.length - limit) };
-}
-
-// dist/src/data.js
-var DATA_LINKS = /* @__PURE__ */ new Set(["reads", "writes"]);
-var byTitle5 = (a, b) => a.title.localeCompare(b.title);
-var unique = (xs) => [...new Map(xs.map((x) => [x.id, x])).values()].sort(byTitle5);
-function librariesIn(g, id) {
-  const seen = /* @__PURE__ */ new Set([id]);
-  const queue = [id];
-  for (let at = queue.shift(); at !== void 0; at = queue.shift()) {
-    for (const e of g.edgesOf(at)) {
-      if (e.type !== "depends_on" || e.from !== at || seen.has(e.to) || !g.live(e) || !isLibrary(g.byId.get(e.to)))
-        continue;
-      seen.add(e.to);
-      queue.push(e.to);
-    }
-  }
-  seen.delete(id);
-  return [...seen];
-}
-function databasesReached(g, n) {
-  const through = n.type === "app" ? librariesOf(g, n.id).map((l) => l.id) : librariesIn(g, n.id);
-  return unique([n.id, ...through].flatMap((id) => databasesOf(g, id)));
-}
-function touchesOf(g, conceptId) {
-  const links2 = /* @__PURE__ */ new Map();
-  for (const e of g.edgesOf(conceptId)) {
-    if (!DATA_LINKS.has(e.type) || e.to !== conceptId || !g.live(e))
-      continue;
-    if (!links2.has(e.from) || e.type === "writes")
-      links2.set(e.from, e);
-  }
-  return [...links2.values()].map((link) => {
-    const node = g.byId.get(link.from);
-    const apps = node.type === "app" ? [node] : isLibrary(node) ? appsBuilding(g, node.id) : appsOf(g, node.id);
-    return { node, link, writes: link.type === "writes", apps: unique(apps), databases: databasesReached(g, node) };
-  }).sort((a, b) => byTitle5(a.node, b.node));
-}
-function storesOf(g, conceptId) {
-  const touches = touchesOf(g, conceptId);
-  const databases = unique(touches.flatMap((t) => t.databases));
-  if (touches.some((t) => !t.databases.length))
-    databases.push(null);
-  return databases.map((database) => {
-    const here = touches.filter((t) => database ? t.databases.some((d) => d.id === database.id) : !t.databases.length);
-    const writers = here.filter((t) => t.writes);
-    return { database, writers, readers: here.filter((t) => !t.writes), apps: unique(here.flatMap((t) => t.apps)), writingApps: unique(writers.flatMap((t) => t.apps)) };
-  });
-}
-var most = (d, of) => Math.max(0, ...d.stores.map(of));
-function sharedData(g) {
-  return g.ofType("concept").filter((c) => c.status !== "contradicted").map((concept) => {
-    const stores = storesOf(g, concept.id);
-    return { concept, stores, apps: unique(stores.flatMap((s) => s.apps)) };
-  }).filter((d) => d.stores.length).sort((a, b) => most(b, (s) => s.writingApps.length) - most(a, (s) => s.writingApps.length) || most(b, (s) => s.apps.length) - most(a, (s) => s.apps.length) || byTitle5(a.concept, b.concept));
-}
-function unwritten(g, conceptId) {
-  const stores = storesOf(g, conceptId);
-  if (stores.some((s) => !s.database && s.writers.length))
-    return [];
-  const anyWriter = stores.some((s) => s.writers.length);
-  return stores.filter((s) => s.readers.length && !s.writers.length && (s.database || !anyWriter));
-}
-function dataReach(g, ids) {
-  const out = [];
-  for (const concept of g.ofType("concept").sort(byTitle5)) {
-    const touches = touchesOf(g, concept.id);
-    const mine = touches.filter((t) => t.writes && ids.has(t.node.id));
-    if (!mine.length)
-      continue;
-    const others = touches.filter((t) => !ids.has(t.node.id)).flatMap((t) => {
-      const same3 = mine.some((m) => m.databases.some((d) => t.databases.some((x) => x.id === d.id)));
-      const unsure = !same3 && mine.some((m) => !m.databases.length || !t.databases.length);
-      return same3 || unsure ? [{ ...t, unsure }] : [];
-    });
-    if (others.length)
-      out.push({ concept, by: mine.map((m) => m.node), others });
-  }
-  return out;
-}
-var names = (xs) => xs.map((x) => x.title).join(", ");
-var touchName = (t) => t.node.type === "app" || !t.apps.length || names(t.apps) === t.node.title ? t.node.title : `${t.node.title} (${names(t.apps)})`;
-function dataReachLine(d, t) {
-  const trust = `${TRUST_WORDS[linkTrust(t.link.status)]} link${t.link.evidence === "inferred" ? ", inferred" : ""}`;
-  return `${touchName(t)} ${t.writes ? "also writes" : "reads"} ${d.concept.title}. ${trust}.${t.unsure ? " Whether it is the same database isn't recorded." : ""}`;
-}
-function dataText(g, conceptId) {
-  const all = sharedData(g).filter((d) => !conceptId || d.concept.id === conceptId);
-  if (!all.length) {
-    const c = conceptId ? g.byId.get(conceptId) : void 0;
-    if (conceptId && !c)
-      return `No node "${conceptId}".`;
-    if (c && c.type !== "concept")
-      return `${c.title} is not a concept. Data is recorded on the concept it is about, like "Standing order".`;
-    return `Nothing is recorded reading or writing ${c ? c.title : "any data"} yet. Link the code to the concept the data is about with \`reads\` or \`writes\`.`;
-  }
-  const out = [];
-  for (const { concept, stores } of all) {
-    out.push(`${concept.title}  ${concept.id}  [${TRUST_WORDS[g.trust(concept.id)]}]`);
-    if (field(concept, "definition"))
-      out.push(`  ${field(concept, "definition")}`);
-    const kept = stores.filter((s) => s.database);
-    const written = kept.filter((s) => s.writers.length);
-    if (written.length > 1)
-      out.push(`  Written in ${written.length} databases: ${written.map((s) => s.database.title).join(", ")}. These may be separate copies.`);
-    const missing = new Set(unwritten(g, concept.id).map((s) => s.database?.id));
-    for (const s of stores) {
-      const shared = s.writingApps.length > 1 ? `: ${s.writingApps.length} apps write it` : s.apps.length > 1 ? `: ${s.apps.length} apps share it` : "";
-      out.push(`  ${s.database?.title ?? "Database not recorded"}${s.database ? shared : ""}`);
-      if (s.writers.length)
-        out.push(`    Written by: ${s.writers.map(touchName).join(", ")}`);
-      else if (missing.has(s.database?.id))
-        out.push("    Nothing on the map writes it here.");
-      if (s.readers.length)
-        out.push(`    Read by: ${s.readers.map(touchName).join(", ")}`);
-    }
-    out.push("");
-  }
-  return out.join("\n").trimEnd();
-}
-
 // dist/src/steps.js
 var COUNTED = ["sessions", "visits", "requests"];
-var isRaw = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-var str3 = (v) => typeof v === "string" && v.trim() ? v.trim() : void 0;
+var isRaw2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var str2 = (v) => typeof v === "string" && v.trim() ? v.trim() : void 0;
 var list = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).filter((x) => typeof x === "string");
-var maps = (v) => Array.isArray(v) ? v.filter(isRaw) : [];
-var counts = (v) => new Map(Object.entries(isRaw(v) ? v : {}).filter((e) => typeof e[1] === "number"));
-var signed = (v) => {
-  const stamp = asStamp(v);
-  return !!stamp?.by && /^\d{4}-\d{2}-\d{2}$/.test(stamp.on);
+var maps = (v) => Array.isArray(v) ? v.filter(isRaw2) : [];
+var counts = (v) => new Map(Object.entries(isRaw2(v) ? v : {}).filter((e) => typeof e[1] === "number"));
+var tableOf = (ref) => {
+  const cut = ref.indexOf(".");
+  return cut < 0 ? { db: "", name: ref } : { db: `database:${ref.slice(0, cut)}`, name: ref.slice(cut + 1) };
 };
-var stepsOf = (n) => maps(n.fields.steps).map((s) => ({
-  id: str3(s.id) ?? "",
-  title: str3(s.title) ?? "",
-  person: str3(s.person),
-  system: str3(s.system),
-  app: str3(s.app),
-  sideTrip: s.side_trip === true,
-  inferred: s.evidence === "inferred" && !signed(s.stamp),
-  ...signed(s.stamp) ? { stamp: asStamp(s.stamp) } : {},
+var tableName = (t) => `${t.db.replace(/^database:/, "")}.${t.name}`;
+var toStep = (s, read) => ({
+  id: str2(s.id) ?? "",
+  title: str2(s.title) ?? "",
+  person: str2(s.person),
+  system: str2(s.system),
+  app: str2(s.app),
+  sideTrip: s.side_trip === true || !!str2(s.when),
+  ...str2(s.when) ? { when: str2(s.when) } : {},
+  read,
   code: list(s.code),
+  calls: list(s.calls),
+  reads: list(s.reads).map(tableOf),
+  changes: list(s.changes).map(tableOf),
   at: list(s.at)
-}));
-var trafficOf = (n) => maps(n.fields.traffic).map((t) => ({
-  source: str3(t.source) ?? "",
-  from: str3(t.from) ?? "",
-  to: str3(t.to) ?? "",
-  counted: str3(t.counted) ?? "",
-  app: str3(t.app),
+});
+var besideReading = (own, read) => (s) => !read.length || !!s.app && read.every((r) => r.app && r.app !== s.app);
+function stepsOf(n) {
+  const read = maps(n.reading?.steps).map((s) => toStep(s, true));
+  const own = maps(n.fields.steps).map((s) => toStep(s, s.evidence === "inferred"));
+  return [...read, ...own.filter(besideReading(own, read))];
+}
+var toTraffic = (t) => ({
+  source: str2(t.source) ?? "",
+  from: str2(t.from) ?? "",
+  to: str2(t.to) ?? "",
+  counted: str2(t.counted) ?? "",
+  app: str2(t.app),
   steps: counts(t.steps),
   arrivesFrom: counts(t.arrives_from)
-}));
-var saidOf = ({ id, title, person, system, app, sideTrip }) => ({ id, title, person, system, app, sideTrip });
-var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-var statedSteps = (n, except = []) => stepsOf(n).filter((s) => !s.inferred && !except.includes(s.id)).map(saidOf);
-function stampChanges(a, b) {
-  const before = new Map(stepsOf(a).map((s) => [s.id, s]));
-  const steps = stepsOf(b).filter((s) => s.stamp);
-  const was = (s) => before.get(s.id);
-  const stamped = steps.filter((s) => !same(was(s)?.stamp, s.stamp));
-  const kept = (s) => !!was(s) && same(saidOf(was(s)), saidOf(s));
-  return {
-    stamped,
-    // Said to be right as they stood: a review of the step, not an edit.
-    confirmed: stamped.filter(kept).map((s) => s.id),
-    // Reworded under a call somebody made on the old words.
-    edited: steps.filter((s) => !stamped.includes(s) && !kept(s)),
-    deleted: [...before.values()].filter((s) => s.stamp && !stepsOf(b).some((x) => x.id === s.id)),
-    // New or reworded, read out of code or logs, and nobody has said yes to it yet.
-    drafted: stepsOf(b).filter((s) => s.inferred && !s.stamp && !kept(s)).map((s) => s.id)
-  };
+});
+function trafficOf(n) {
+  const read = maps(n.reading?.traffic).map(toTraffic), own = maps(n.fields.traffic).map(toTraffic);
+  return [...read, ...own.filter(besideReading(own, read))];
 }
+var statedSteps = (n) => maps(n.fields.steps).map((s) => toStep(s, s.evidence === "inferred")).filter((s) => !s.read).map(({ id, title, person: person2, system, app, sideTrip }) => ({ id, title, person: person2, system, app, sideTrip }));
+var byAddress = /* @__PURE__ */ new WeakMap();
+function atAddress(g) {
+  let had = byAddress.get(g);
+  if (!had) {
+    had = /* @__PURE__ */ new Map();
+    for (const u of g.ofType("use_case"))
+      for (const s of stepsOf(u))
+        for (const a of s.at)
+          had.set(a.toLowerCase(), (had.get(a.toLowerCase()) ?? /* @__PURE__ */ new Set()).add(`${u.id} ${s.id}`));
+    byAddress.set(g, had);
+  }
+  return had;
+}
+var sharingPage = (g, s) => Math.max(1, ...s.at.map((a) => atAddress(g).get(a.toLowerCase())?.size ?? 1));
 var SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var DAY = /^\d{4}-\d{2}-\d{2}$/;
-var STEP_KEYS = ["id", "title", "person", "system", "app", "side_trip", "evidence", "stamp", "code", "at"];
+var STEP_KEYS = ["id", "title", "person", "system", "app", "side_trip", "when", "evidence", "stamp", "code", "calls", "reads", "changes", "at"];
 var TRAFFIC_KEYS = ["source", "from", "to", "counted", "app", "steps", "arrives_from"];
+var CODE_REF = /^code:[^/\s]+\/\S/;
 var listOfText = (v) => v == null || Array.isArray(v) && v.every((x) => typeof x === "string");
-function stepProblems(n, typeOf) {
+function stepProblems(n, typeOf, reading = false) {
   const out = [];
   const err = (message) => out.push({ level: "error", message });
   const warn = (message) => out.push({ level: "warning", message });
-  const { steps, traffic } = n.fields;
+  const { steps, traffic } = reading ? { steps: n.reading?.steps, traffic: n.reading?.traffic } : n.fields;
+  if (reading && n.reading) {
+    if (!DAY.test(n.reading.on))
+      err("A reading needs `read`: the day the code was read, like 2026-12-24.");
+    for (const [repo, commit] of Object.entries(n.reading.commits))
+      if (!/^[0-9a-f]{7,40}$/i.test(commit))
+        err(`\`commits.${repo}\` is the commit that was read, in quotes, like "3f2a9c1".`);
+    for (const a of n.reading.nothing_in)
+      if (typeOf(a) !== "app")
+        err(`\`nothing_in\` names ${a}, which isn't an app on the map.`);
+    if (steps == null && !n.reading.nothing_in.length)
+      err("A reading needs `steps`, or `nothing_in` with the apps whose code doesn't do this.");
+  }
   if (steps == null && traffic == null)
     return out;
   if (n.type !== "use_case") {
@@ -9835,173 +9721,243 @@ function stepProblems(n, typeOf) {
     return out;
   }
   const apps = n.links.filter((l) => l.type === "happens_in" && l.status !== "contradicted").map((l) => l.to);
-  const appProblem = (where3, app) => {
+  const appProblem = (where2, app) => {
     if (app == null)
       return;
     if (typeof app !== "string" || typeOf(app) !== "app")
-      err(`${where3}: \`app\` is the id of an app on the map, like app:online-shop.`);
+      err(`${where2}: \`app\` is the id of an app on the map, like app:online-shop.`);
     else if (!apps.includes(app))
-      warn(`${where3} is in ${app}, but this use case has no \`happens_in\` link to it.`);
+      warn(`${where2} is in ${app}, but this use case has no \`happens_in\` link to it.`);
   };
-  if (steps != null && (!Array.isArray(steps) || !steps.every(isRaw)))
+  if (steps != null && (!Array.isArray(steps) || !steps.every(isRaw2)))
     err("`steps` is a list, in order, and each step has an `id` and a `title`.");
   else if (steps != null) {
     const ids = /* @__PURE__ */ new Set();
     const begun = /* @__PURE__ */ new Set();
     for (const [i, s] of steps.entries()) {
-      const id = str3(s.id);
-      const where3 = `Step ${id ?? i + 1}`;
+      const id = str2(s.id);
+      const where2 = `Step ${id ?? i + 1}`;
       if (!id || !SLUG.test(id))
         err(`Step ${i + 1} needs an \`id\` in lower-case-words.`);
       else if (ids.has(id))
         err(`Two steps have the id ${id}.`);
       else
         ids.add(id);
-      if (!str3(s.title))
-        err(`${where3} needs a \`title\`: what the person is doing.`);
-      for (const k of ["person", "system"])
+      if (!str2(s.title))
+        err(`${where2} needs a \`title\`: what the person is doing.`);
+      for (const k of ["person", "system", "when"])
         if (s[k] != null && typeof s[k] !== "string")
-          err(`${where3}: \`${k}\` is text.`);
+          err(`${where2}: \`${k}\` is text.`);
       if (s.side_trip != null && typeof s.side_trip !== "boolean")
-        err(`${where3}: \`side_trip\` is true or false.`);
-      if (s.evidence != null && s.evidence !== "inferred")
-        err(`${where3}: \`evidence\` is only \`inferred\`. Leave it out when a person said it.`);
-      if (s.stamp != null) {
-        if (!signed(s.stamp))
-          err(`${where3}: a stamp needs \`by\` and \`on\` (the day, like 2026-11-25).`);
-        if (s.evidence !== "inferred")
-          err(`${where3}: a stamp says who confirmed a step that was read out of code or logs. This one was described by a person, so take the stamp off.`);
-        else if (isInferred(n))
-          err(`${where3} is confirmed, but nobody has said the use case itself yet. Vouch for that first.`);
-      }
-      if (isInferred(n) && s.evidence !== "inferred")
-        err(`${where3}: nobody has said this use case yet, so its steps are \`evidence: inferred\` too.`);
-      if (!listOfText(s.code) || list(s.code).some((c) => !/^code:[^/\s]+\/\S/.test(c)))
-        err(`${where3}: \`code\` is a list like [code:shop/src/Cart.cs#AddLine].`);
-      if (s.evidence === "inferred" && !list(s.code).length && !list(s.at).length)
-        err(`${where3} was inferred, so it needs \`code\` or \`at\`: what it was read from.`);
+        err(`${where2}: \`side_trip\` is true or false.`);
+      const read = reading || s.evidence === "inferred";
+      if (reading && s.evidence != null)
+        err(`${where2}: leave \`evidence\` out. Everything in a reading was read from the code.`);
+      else if (s.evidence != null && s.evidence !== "inferred")
+        err(`${where2}: \`evidence\` is only \`inferred\`. Leave it out when a person said it.`);
+      if (!listOfText(s.code) || list(s.code).some((c) => !CODE_REF.test(c)))
+        err(`${where2}: \`code\` is a list like [code:shop/src/Cart.cs#AddLine].`);
+      if (read && !list(s.code).length && !list(s.at).length)
+        err(`${where2} needs \`code\` or \`at\`: what it was read from.`);
       if (!listOfText(s.at) || list(s.at).some((a) => !a.startsWith("/")))
-        err(`${where3}: \`at\` is a list of addresses that start with /, without the site's name.`);
+        err(`${where2}: \`at\` is a list of addresses that start with /, without the site's name.`);
       else if (list(s.at).some((a) => /[?#]/.test(a)))
-        err(`${where3}: leave out everything from the \`?\` in \`at\`. What follows it is often about a person.`);
-      appProblem(where3, s.app);
+        err(`${where2}: leave out everything from the \`?\` in \`at\`. What follows it is often about a person.`);
+      for (const k of ["reads", "changes"]) {
+        if (!listOfText(s[k]))
+          err(`${where2}: \`${k}\` is a list of tables, like [trade-desk-db.tblTiers].`);
+        else
+          for (const t of list(s[k])) {
+            const table = tableOf(t);
+            if (!table.db || !table.name)
+              err(`${where2}: \`${k}\` names ${t}. Write the database first: trade-desk-db.${t || "tblTiers"}.`);
+            else if (typeOf(table.db) !== "database")
+              err(`${where2}: \`${k}\` names ${t}, and there is no ${table.db} on the map. Add the database first; a name for it is enough.`);
+          }
+      }
+      if (!listOfText(s.calls))
+        err(`${where2}: \`calls\` is a list, like [integration:paygate].`);
+      else
+        for (const c of list(s.calls)) {
+          const type = typeOf(c);
+          if (type && type !== "integration" && type !== "implementation")
+            err(`${where2} calls ${c}. \`calls\` is for third parties and other code.`);
+          else if (!type && /^[a-z_]+:\S+$/.test(c))
+            err(`${where2} calls ${c}, which isn't on the map. If nobody knows what it is yet, write its name in plain words.`);
+        }
+      appProblem(where2, s.app);
       if (s.app == null && apps.length > 1)
-        warn(`${where3} doesn't say which app it is in, and this use case happens in ${apps.length}. Add \`app\`.`);
-      const app = str3(s.app) ?? "";
-      if (s.side_trip === true && !begun.has(app))
-        err(`${where3} is a side trip, so it comes after the step people take it from.`);
+        warn(`${where2} doesn't say which app it is in, and this use case happens in ${apps.length}. Add \`app\`.`);
+      const app = str2(s.app) ?? "", sometimes = s.side_trip === true || !!str2(s.when);
+      if (sometimes && !begun.has(app))
+        err(`${where2} only happens sometimes, so it comes after the step it happens from.`);
       begun.add(app);
       for (const u of unreadIn(Object.keys(s), STEP_KEYS, "steps[].")) {
         const [name2, meant] = [u.path, u.meant ?? ""].map((p) => p.replace("steps[].", ""));
-        if (u.holdsBack)
-          err(`${where3}: Orbit doesn't read \`${name2}\`. Did you mean \`${meant}\`? Without it this step reads as something a person described.`);
+        if (u.holdsBack && !reading)
+          err(`${where2}: Orbit doesn't read \`${name2}\`. Did you mean \`${meant}\`? Without it this step reads as something a person described.`);
         else
-          warn(`${where3}: Orbit doesn't read \`${name2}\`. ${meant ? `Did you mean \`${meant}\`?` : `A step has ${STEP_KEYS.join(", ")}; start a field of your own with \`x-\`.`}`);
+          warn(`${where2}: Orbit doesn't read \`${name2}\`. ${meant ? `Did you mean \`${meant}\`?` : `A step has ${STEP_KEYS.filter((k) => k !== "stamp").join(", ")}; start a field of your own with \`x-\`.`}`);
       }
     }
   }
-  if (traffic != null && (!Array.isArray(traffic) || !traffic.every(isRaw)))
+  if (traffic != null && (!Array.isArray(traffic) || !traffic.every(isRaw2)))
     err("`traffic` is a list, and each entry has `source`, `from`, `to`, `counted` and `steps`.");
   else if (traffic != null) {
     const known = new Map(stepsOf(n).map((s) => [s.id, s]));
     for (const [i, t] of traffic.entries()) {
-      const where3 = `traffic[${i}]`;
-      if (!str3(t.source))
-        err(`${where3} needs a \`source\`: where it was counted, like "Web server logs".`);
-      const from = str3(t.from) ?? "", to = str3(t.to) ?? "";
-      if (!DAY.test(from) || !DAY.test(to))
-        err(`${where3} needs \`from\` and \`to\`, the days it covers, like 2026-11-01. A count with no dates misleads whoever reads it later.`);
-      else if (from > to)
-        err(`${where3}: \`from\` is after \`to\`.`);
+      const where2 = `traffic[${i}]`;
+      if (!str2(t.source))
+        err(`${where2} needs a \`source\`: where it was counted, like "Web server logs".`);
+      const from2 = str2(t.from) ?? "", to = str2(t.to) ?? "";
+      if (!DAY.test(from2) || !DAY.test(to))
+        err(`${where2} needs \`from\` and \`to\`, the days it covers, like 2026-11-01. A count with no dates misleads whoever reads it later.`);
+      else if (from2 > to)
+        err(`${where2}: \`from\` is after \`to\`.`);
       if (!COUNTED.includes(t.counted))
-        err(`${where3}: \`counted\` is ${COUNTED.join(", ")}.`);
-      appProblem(where3, t.app);
+        err(`${where2}: \`counted\` is ${COUNTED.join(", ")}.`);
+      appProblem(where2, t.app);
       for (const k of ["steps", "arrives_from"]) {
         const v = t[k];
         if (v == null) {
           if (k === "steps")
-            err(`${where3} needs \`steps\`: a count for each step id.`);
+            err(`${where2} needs \`steps\`: a count for each step id.`);
           continue;
         }
-        if (!isRaw(v) || !Object.values(v).every((x) => Number.isInteger(x) && x >= 0))
-          err(`${where3}: \`${k}\` holds whole numbers by ${k === "steps" ? "step id" : "name"}.`);
+        if (!isRaw2(v) || !Object.values(v).every((x) => Number.isInteger(x) && x >= 0))
+          err(`${where2}: \`${k}\` holds whole numbers by ${k === "steps" ? "step id" : "name"}.`);
       }
-      for (const id of Object.keys(isRaw(t.steps) ? t.steps : {})) {
+      for (const id of Object.keys(isRaw2(t.steps) ? t.steps : {})) {
         const s = known.get(id);
         if (!s)
-          err(`${where3} counts ${id}, which is not a step here.`);
-        else if (s.app && str3(t.app) !== s.app)
-          err(`${where3} counts ${id}, which is in ${s.app}. Give the entry \`app: ${s.app}\`.`);
+          err(`${where2} counts ${id}, which is not a step here.`);
+        else if (s.app && str2(t.app) !== s.app)
+          err(`${where2} counts ${id}, which is in ${s.app}. Give the entry \`app: ${s.app}\`.`);
       }
-      if (Object.keys(isRaw(t.arrives_from) ? t.arrives_from : {}).some((k) => /[?#]/.test(k)))
-        err(`${where3}: leave out everything from the \`?\` in \`arrives_from\`. What follows it is often about a person.`);
+      if (Object.keys(isRaw2(t.arrives_from) ? t.arrives_from : {}).some((k) => /[?#]/.test(k)))
+        err(`${where2}: leave out everything from the \`?\` in \`arrives_from\`. What follows it is often about a person.`);
       for (const u of unreadIn(Object.keys(t), TRAFFIC_KEYS))
-        warn(`${where3}: Orbit doesn't read \`${u.path}\`. An entry has ${TRAFFIC_KEYS.join(", ")}; start a field of your own with \`x-\`.`);
+        warn(`${where2}: Orbit doesn't read \`${u.path}\`. An entry has ${TRAFFIC_KEYS.join(", ")}; start a field of your own with \`x-\`.`);
     }
   }
   return out;
 }
-var REF = /^code:([^/]+)\/([^#]+)/;
+var REF = /^code:([^/]+)\/([^#]+)(?:#(.+))?/;
 var refOf = (code) => {
   const m = code.match(REF);
-  return m ? { repo: m[1], path: m[2] } : null;
+  return m ? { repo: m[1], path: m[2], ...m[3] ? { symbol: m[3] } : {} } : null;
 };
-function nodesBehind(g, s) {
-  const refs = s.code.map(refOf).filter((r) => !!r);
-  return g.ofType("implementation").filter((n) => n.status !== "contradicted" && refs.some((r) => field(n, "repo") === r.repo && matchesAny(r.path, fieldList(n, "paths"))));
+var refsOf = (s) => s.code.map(refOf).filter((r) => !!r);
+function sameCode(a, b) {
+  const [x, y] = [refOf(a), refOf(b)];
+  return !!x && !!y && x.repo === y.repo && x.path === y.path && (!x.symbol || !y.symbol || x.symbol === y.symbol);
 }
-function needsOf(g, code) {
-  const seen = /* @__PURE__ */ new Map([[code.id, code]]);
-  const queue = [code];
-  for (let at = queue.shift(); at; at = queue.shift())
-    for (const e of g.edgesOf(at.id)) {
-      const to = g.byId.get(e.to);
-      if (e.type !== "depends_on" || e.from !== at.id || !to || seen.has(to.id) || !g.live(e))
-        continue;
-      seen.set(to.id, to);
-      if (isLibrary(to))
-        queue.push(to);
+var holds = (n, r) => field(n, "repo") === r.repo && matchesAny(r.path, fieldList(n, "paths"));
+var holding = /* @__PURE__ */ new WeakMap();
+function nodesHolding(g, place) {
+  let had = holding.get(g);
+  if (!had) {
+    const byRepo = /* @__PURE__ */ new Map();
+    for (const n of g.ofType("implementation")) {
+      const repo = field(n, "repo");
+      if (repo && n.status !== "contradicted")
+        byRepo.set(repo, [...byRepo.get(repo) ?? [], n]);
     }
-  return [...seen.values()];
+    holding.set(g, had = { byRepo, found: /* @__PURE__ */ new Map() });
+  }
+  const key2 = `${place.repo}/${place.path}`;
+  const known = had.found.get(key2);
+  if (known)
+    return known;
+  const longest = (n) => Math.max(0, ...fieldList(n, "paths").filter((p) => matchesAny(place.path, [p])).map((p) => p.length));
+  const found2 = (had.byRepo.get(place.repo) ?? []).filter((n) => holds(n, place)).sort((a, b) => longest(b) - longest(a) || a.id.localeCompare(b.id));
+  had.found.set(key2, found2);
+  return found2;
+}
+function nodeAt(g, code) {
+  const place = refOf(code);
+  return (place && nodesHolding(g, place)[0]) ?? null;
+}
+var nodesBehind = (g, s) => [...new Set(refsOf(s).flatMap((r) => nodesHolding(g, r)))].sort((a, b) => a.id.localeCompare(b.id));
+var trueOf = (e, files) => !e.at?.length || e.at.map((a) => a.split("#")).some(([path, symbol]) => files.some((f) => f.path === path && (!symbol || !f.symbol || f.symbol === symbol)));
+function needsOf(g, code, files) {
+  const seen = /* @__PURE__ */ new Set([code.id]);
+  const out = [];
+  const queue = [code];
+  for (let at = queue.shift(); at; at = queue.shift()) {
+    const inside = at === code || isLibrary(at);
+    const links2 = inside ? g.edgesOf(at.id).filter((e) => e.from === at.id && (at !== code || trueOf(e, files))) : [];
+    out.push({ node: at, links: links2 });
+    for (const e of links2) {
+      const to = g.byId.get(e.to);
+      if (e.type !== "depends_on" || !to || seen.has(to.id) || !g.live(e))
+        continue;
+      seen.add(to.id);
+      queue.push(to);
+    }
+  }
+  return out;
 }
 function journeysOf(g, useCase) {
   const steps = stepsOf(useCase);
   return [...new Set(steps.map((s) => s.app))].map((appId) => {
     const traffic = trafficOf(useCase).filter((t) => t.app === appId).sort((a, b) => b.to.localeCompare(a.to))[0] ?? null;
     let n = 0;
-    const here = steps.filter((s) => s.app === appId).map((s) => ({ ...s, n: s.sideTrip ? null : ++n, count: traffic?.steps.get(s.id) ?? null, nodes: nodesBehind(g, s) }));
-    const needs = /* @__PURE__ */ new Map(), data = /* @__PURE__ */ new Map();
-    const add = (to, node, step, writes = false) => {
-      const had = to.get(node.id) ?? { node, steps: [] };
+    const here = steps.filter((s) => s.app === appId).map((s) => ({ ...s, n: s.sideTrip ? null : ++n, count: traffic?.steps.get(s.id) ?? null, sharing: sharingPage(g, s), nodes: nodesBehind(g, s) }));
+    const needs = /* @__PURE__ */ new Map(), data = /* @__PURE__ */ new Map(), rules = /* @__PURE__ */ new Map();
+    const add = (to, node, step, writes = false, wrong) => {
+      const key2 = node.id + (wrong === void 0 ? "" : " known false");
+      const had = to.get(key2) ?? { node, steps: [], ...wrong === void 0 ? {} : { wrong } };
       if (!had.steps.includes(step))
         had.steps.push(step);
-      if (writes)
-        had.writes = true;
-      to.set(node.id, had);
+      if (writes && !had.writes?.includes(step))
+        had.writes = [...had.writes ?? [], step];
+      to.set(key2, had);
     };
     for (const s of here)
       for (const code of s.nodes)
-        for (const x of needsOf(g, code)) {
-          add(needs, x, s.id);
-          if (x.id !== code.id && !isLibrary(x))
-            continue;
-          for (const e of g.edgesOf(x.id))
-            if ((e.type === "reads" || e.type === "writes") && e.from === x.id && g.live(e))
-              add(data, g.byId.get(e.to), s.id, e.type === "writes");
-          if (x.id === code.id)
-            for (const d of databasesReached(g, code))
-              add(data, d, s.id);
+        for (const x of needsOf(g, code, refsOf(s).filter((r) => holds(code, r)))) {
+          add(needs, x.node, s.id);
+          for (const e of x.links) {
+            const to = g.byId.get(e.to);
+            if (!to)
+              continue;
+            if (e.type === "enforces" && e.status === "contradicted")
+              add(rules, to, s.id, false, e.note ?? "Recorded as known false.");
+            if (!g.live(e))
+              continue;
+            if (e.type === "reads" || e.type === "writes")
+              add(data, to, s.id, e.type === "writes");
+            if (e.type === "uses")
+              add(data, to, s.id);
+            if (e.type === "enforces")
+              add(rules, to, s.id);
+          }
         }
-    return { app: appId && g.byId.get(appId) || null, steps: here, traffic, needs: [...needs.values()], data: [...data.values()] };
+    return { app: appId && g.byId.get(appId) || null, read: here.some((s) => s.read) ? useCase.reading?.on ?? "" : null, steps: here, traffic, needs: [...needs.values()], data: [...data.values()], rules: [...rules.values()] };
   });
 }
-var stepLabel = (s) => s.n === null ? `Side trip: ${s.title}` : `${s.n}. ${s.title}`;
+var inUnreadApp = (g, id) => appsOf(g, id).some((a) => {
+  const { useCases } = membersOf(g, a.id);
+  return useCases.length > 0 && !useCases.some((u) => u.reading?.nothing_in.includes(a.id) || stepsOf(u).some((s) => s.app === a.id || !s.app && appsOf(g, u.id).length === 1));
+});
+var whenWords = (when) => when.replace(/\.$/, "").replace(/^(The|A|An|They|Their|It|Its|There|This|That|No|Nobody|Nothing|Someone|Somebody|Any|More|Fewer|Less|Only)\b/, (w) => w.toLowerCase());
+var stepLabel = (s) => s.n !== null ? `${s.n}. ${s.title}` : s.when ? `When ${whenWords(s.when)}: ${s.title}` : `Sometimes: ${s.title}`;
 var trafficNote = (t) => `${t.counted.charAt(0).toUpperCase()}${t.counted.slice(1)} counted from ${t.source}, ${t.from} to ${t.to}`;
-function journeyLines(j) {
+var journeyFrom = (j) => j.read === null ? "a person described it" : j.read ? `read from the code on ${j.read}` : "read from the code";
+function journeyLines(j, g) {
   const out = [];
+  const name2 = (id) => g?.byId.get(id)?.title ?? id;
   for (const s of j.steps) {
     const words2 = [s.person, s.system ? `The system: ${s.system}` : ""].filter(Boolean).join(" ");
-    const facts = [s.inferred ? "Inferred" : s.stamp ? `${s.stamp.by} confirmed it ${s.stamp.on}` : "", s.count !== null && j.traffic ? `${s.count} ${j.traffic.counted}` : "", s.code.length ? s.code.map((c) => `\`${c.slice(5)}\``).join(", ") : ""].filter(Boolean);
+    const count = s.count !== null && j.traffic ? `${s.count} ${j.traffic.counted}${s.sharing > 1 ? `, for a page ${s.sharing} steps share` : ""}` : "";
+    const facts = [
+      count,
+      s.code.length ? s.code.map((c) => `\`${c.slice(5)}\``).join(", ") : "",
+      s.calls.length ? `calls ${s.calls.map(name2).join(", ")}` : "",
+      s.reads.length ? `reads ${s.reads.map(tableName).join(", ")}` : "",
+      s.changes.length ? `changes ${s.changes.map(tableName).join(", ")}` : ""
+    ].filter(Boolean);
     out.push(`- ${stepLabel(s)}${words2 ? `: ${words2}` : ""}${facts.length ? ` (${facts.join("; ")})` : ""}`);
   }
   if (j.traffic)
@@ -10010,10 +9966,415 @@ function journeyLines(j) {
 }
 function stepsTouched(g, files, repoName) {
   const changed = new Set(files.map((f) => f.replace(/\\/g, "/").replace(/^\.\//, "")));
-  const hit = (s) => s.code.map(refOf).some((r) => r && (!repoName || r.repo === repoName) && changed.has(r.path));
+  const hit = (s) => refsOf(s).some((r) => (!repoName || r.repo === repoName) && changed.has(r.path));
   return g.ofType("use_case").filter((u) => u.status !== "contradicted" && stepsOf(u).some(hit)).sort((a, b) => a.title.localeCompare(b.title)).flatMap((useCase) => journeysOf(g, useCase).flatMap((j) => j.steps.filter(hit).map((step) => ({ useCase, app: j.app, step }))));
 }
-var touchedLine = (t) => `${t.useCase.title}${t.app ? `, in ${t.app.title}` : ""}: ${stepLabel(t.step)}${t.step.inferred ? " (Inferred)" : ""}`;
+var touchedLine = (t) => `${t.useCase.title}${t.app ? `, in ${t.app.title}` : ""}: ${stepLabel(t.step)}`;
+
+// dist/src/graph.js
+var Graph = class _Graph {
+  repo;
+  byId = /* @__PURE__ */ new Map();
+  edges = [];
+  linkTypes = /* @__PURE__ */ new Map();
+  nodeTypes = /* @__PURE__ */ new Map();
+  touching = /* @__PURE__ */ new Map();
+  constructor(repo) {
+    this.repo = repo;
+    for (const t of repo.config.types)
+      this.nodeTypes.set(t.id, t);
+    for (const l of repo.config.links)
+      this.linkTypes.set(l.id, l);
+    for (const n of repo.nodes)
+      if (!this.byId.has(n.id))
+        this.byId.set(n.id, n);
+    for (const n of repo.nodes) {
+      for (const l of n.links) {
+        if (!this.byId.has(l.to))
+          continue;
+        this.add(n.id, l);
+      }
+    }
+    this.addWhatStepsRun();
+  }
+  add(from2, l) {
+    const e = { ...l, from: from2, up: this.linkTypes.get(l.type)?.up ?? "none" };
+    this.edges.push(e);
+    for (const id of [e.from, e.to]) {
+      if (!this.touching.has(id))
+        this.touching.set(id, []);
+      this.touching.get(id).push(e);
+    }
+  }
+  /**
+   * Code a use case's steps run delivers it, so nobody has to link the two as well. A library doesn't: it is reached
+   * through the code that builds it in.
+   */
+  addWhatStepsRun() {
+    for (const u of this.ofType("use_case")) {
+      const run = stepsOf(u).flatMap((s) => s.read ? s.code : []).map(refOf).flatMap((r) => r ? nodesHolding(this, r) : []);
+      const linked = new Set(this.edgesOf(u.id).filter((e) => e.type === "realizes").map((e) => e.from));
+      for (const n of new Set(run))
+        if (!linked.has(n.id) && n.fields.library !== true)
+          this.add(n.id, { to: u.id, type: "realizes", status: "proposed", evidence: "observed" });
+    }
+  }
+  get nodes() {
+    return [...this.byId.values()];
+  }
+  ofType(type) {
+    return this.nodes.filter((n) => n.type === type);
+  }
+  edgesOf(id) {
+    return this.touching.get(id) ?? [];
+  }
+  trust(id) {
+    return trustOf(this.byId.get(id));
+  }
+  label(type) {
+    return this.nodeTypes.get(type)?.label ?? type;
+  }
+  /** [lower, upper] ends of a link, or null for a sideways link. */
+  static upEnds(e) {
+    if (e.up === "forward")
+      return [e.from, e.to];
+    if (e.up === "reverse")
+      return [e.to, e.from];
+    return null;
+  }
+  /**
+   * True when a link can be followed from `id`: the link isn't known false and neither is the node at its other
+   * end. A path stops at something recorded as wrong, so nothing is justified through it. Starting at a known-false
+   * node still works, to show what it claimed.
+   */
+  follows(e, id) {
+    if (e.status === "contradicted")
+      return false;
+    const other = e.from === id ? e.to : e.from;
+    return this.byId.get(other)?.status !== "contradicted";
+  }
+  /** True when a link can be followed at all: neither it nor the node at either end is known false. */
+  live(e) {
+    return e.status !== "contradicted" && this.byId.get(e.from)?.status !== "contradicted" && this.byId.get(e.to)?.status !== "contradicted";
+  }
+  /**
+   * Neighbors one step toward the people (up) or toward the code (down). Known-false links, and links to
+   * known-false nodes, are never followed. `only` narrows the links followed, e.g. to confirmed ones.
+   */
+  neighbors(id, dir, only) {
+    const out = [];
+    for (const e of this.edgesOf(id)) {
+      if (!this.follows(e, id))
+        continue;
+      if (only && !only(e))
+        continue;
+      const ends2 = _Graph.upEnds(e);
+      if (!ends2)
+        continue;
+      if (dir === "up" && ends2[0] === id)
+        out.push(ends2[1]);
+      if (dir === "down" && ends2[1] === id)
+        out.push(ends2[0]);
+    }
+    return out;
+  }
+  /** Breadth-first layers from a node: id -> distance and the nodes one step closer to the start. */
+  layers(start, dir, only) {
+    const info = /* @__PURE__ */ new Map([[start, { d: 0, parents: [] }]]);
+    let frontier = [start];
+    while (frontier.length) {
+      const next = [];
+      for (const id of frontier) {
+        const d = info.get(id).d;
+        for (const nb of this.neighbors(id, dir, only)) {
+          const inf = info.get(nb);
+          if (!inf) {
+            info.set(nb, { d: d + 1, parents: [id] });
+            next.push(nb);
+          } else if (inf.d === d + 1 && !inf.parents.includes(id))
+            inf.parents.push(id);
+        }
+      }
+      frontier = next;
+    }
+    info.delete(start);
+    return info;
+  }
+  reach(start, dir, only) {
+    return new Set(this.layers(start, dir, only).keys());
+  }
+  reachesType(start, type, only) {
+    for (const id of this.reach(start, "up", only))
+      if (this.byId.get(id)?.type === type)
+        return true;
+    return false;
+  }
+  /** Every path from a node up to a node with no further up-links (a persona or objective, normally). Shortest first. */
+  pathsUp(start, limit = 50) {
+    const out = [];
+    const cap = limit * 10;
+    const walk = (id, path) => {
+      if (out.length >= cap)
+        return;
+      const ups = this.neighbors(id, "up").filter((x) => !path.includes(x));
+      if (!ups.length) {
+        if (path.length > 1)
+          out.push(path);
+        return;
+      }
+      for (const u of ups)
+        walk(u, [...path, u]);
+    };
+    walk(start, [start]);
+    return out.map((p, i) => ({ p, i })).sort((a, b) => a.p.length - b.p.length || a.i - b.i).slice(0, limit).map((x) => x.p);
+  }
+};
+var field = (n, key2) => {
+  const v = n.fields[key2];
+  return typeof v === "string" ? v : void 0;
+};
+var fieldList = (n, key2) => {
+  const v = n.fields[key2];
+  return Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : [];
+};
+
+// dist/src/merge.js
+var import_yaml2 = __toESM(require_dist(), 1);
+import { existsSync as existsSync2, readFileSync as readFileSync2, unlinkSync, writeFileSync } from "node:fs";
+import { join as join2 } from "node:path";
+
+// dist/src/today.js
+var today = (now = /* @__PURE__ */ new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
+
+// dist/src/merge.js
+var str3 = (v) => typeof v === "string" ? v : v == null ? void 0 : String(v);
+var entries = (v) => Array.isArray(v) ? v.map((x) => typeof x === "string" ? { id: x } : x ?? {}) : [];
+var replacesOf = (n) => entries(n.fields.replaces).map((e) => ({ id: str3(e.id) ?? "", title: str3(e.title), text: str3(e.text), by: str3(e.by), on: str3(e.on) }));
+var distinctOf = (n) => entries(n.fields.distinct_from).map((e) => ({ id: str3(e.id) ?? "", reason: str3(e.reason), by: str3(e.by) }));
+function mergedInto(repo) {
+  const m = /* @__PURE__ */ new Map();
+  for (const n of repo.nodes)
+    for (const r of replacesOf(n))
+      if (r.id)
+        m.set(r.id, n.id);
+  return m;
+}
+var saidDistinct = (a, b) => distinctOf(a).some((d) => d.id === b.id) || distinctOf(b).some((d) => d.id === a.id);
+var MergeError = class extends Error {
+};
+var FORMAT = { lineWidth: 0, flowCollectionPadding: false };
+function readDoc(root, file) {
+  return (0, import_yaml2.parseDocument)(readFileSync2(join2(root, file), "utf8"));
+}
+function seqAt(doc, key2) {
+  const v = doc.get(key2, true);
+  if ((0, import_yaml2.isSeq)(v))
+    return v;
+  const seq = doc.createNode([]);
+  doc.set(key2, seq);
+  return seq;
+}
+var itemGet = (item, key2) => {
+  if (!(0, import_yaml2.isMap)(item))
+    return void 0;
+  const v = item.get(key2);
+  return (0, import_yaml2.isScalar)(v) ? str3(v.value) : str3(v);
+};
+function merge(root, fromId, intoId, opts = {}) {
+  const repo = load(root);
+  const byId = new Map(repo.nodes.map((n) => [n.id, n]));
+  const from2 = byId.get(fromId);
+  const into = byId.get(intoId);
+  if (fromId === intoId)
+    throw new MergeError("Those are the same id; there is nothing to merge.");
+  if (!from2)
+    throw new MergeError(`No node "${fromId}".${mergedInto(repo).has(fromId) ? ` It was already merged into ${mergedInto(repo).get(fromId)}.` : ""}`);
+  if (!into)
+    throw new MergeError(`No node "${intoId}".`);
+  if (from2.type !== into.type)
+    throw new MergeError(`${fromId} is a ${from2.type} and ${intoId} is a ${into.type}. Only things of the same type can be the same thing.`);
+  if (from2.status === "contradicted")
+    throw new MergeError(`${fromId} is recorded as known false. Merging it would lose that; link the two instead, or record the other one as known false too.`);
+  const reviewed = (n) => n.status === "confirmed";
+  if (reviewed(from2) && !reviewed(into)) {
+    throw new MergeError(`${fromId} is ${TRUST_WORDS[trustOf(from2)]} and ${intoId} is ${TRUST_WORDS[trustOf(into)]}. Keep the reviewed one: merge ${intoId} into ${fromId}.`);
+  }
+  if (!isInferred(from2) && isInferred(into)) {
+    throw new MergeError(`${intoId} was inferred and ${fromId} is what a person stated. Keep the stated one: merge ${intoId} into ${fromId}.`);
+  }
+  if (saidDistinct(from2, into)) {
+    const d = [...distinctOf(from2), ...distinctOf(into)].find((x) => x.id === fromId || x.id === intoId);
+    throw new MergeError(`${d?.by ?? "Someone"} already said these are different${d?.reason ? `: ${d.reason}` : "."} Take that record off both nodes first if it was wrong.`);
+  }
+  const result = { changed: [], removed: [], notes: [] };
+  const keyOf = (type, to) => `${type}>${to}`;
+  const doc = readDoc(root, into.file);
+  const links2 = seqAt(doc, "links");
+  const have = new Set(links2.items.map((it) => keyOf(itemGet(it, "type"), itemGet(it, "to"))));
+  links2.items = links2.items.filter((it) => itemGet(it, "to") !== fromId);
+  const canHoldConfirmed = into.status === "confirmed" || into.status === "stale";
+  for (const l of from2.links) {
+    if (l.to === intoId || have.has(keyOf(l.type, l.to)))
+      continue;
+    const copy = { to: l.to, type: l.type, status: l.status === "confirmed" && !canHoldConfirmed ? "proposed" : l.status };
+    if (l.note)
+      copy.note = l.note;
+    if (l.evidence)
+      copy.evidence = l.evidence;
+    if (l.at)
+      copy.at = l.at;
+    links2.add(doc.createNode(copy));
+    have.add(keyOf(l.type, l.to));
+  }
+  if (!links2.items.length)
+    doc.delete("links");
+  const sources = from2.review.sources ?? [];
+  if (sources.length) {
+    const existing = new Set(into.review.sources ?? []);
+    const add = sources.filter((s) => !existing.has(s));
+    if (add.length) {
+      const cur = doc.getIn(["review", "sources"], true);
+      if ((0, import_yaml2.isSeq)(cur))
+        for (const s of add)
+          cur.add(doc.createNode(s));
+      else
+        doc.setIn(["review", "sources"], doc.createNode([...existing, ...add]));
+    }
+  }
+  for (const f of ["steps", "traffic"]) {
+    if (from2.fields[f] == null)
+      continue;
+    if (into.fields.steps == null)
+      doc.set(f, doc.createNode(from2.fields[f]));
+    else if (f === "steps")
+      result.notes.push(`${into.title} kept its own steps. ${from2.title} had steps too, in ${from2.file} before this change; bring over any that are missing.`);
+  }
+  const replaces = seqAt(doc, "replaces");
+  const entry = { id: fromId, title: from2.title };
+  const text3 = gist(from2);
+  if (text3)
+    entry.text = text3;
+  if (opts.by)
+    entry.by = opts.by;
+  entry.on = opts.on ?? today();
+  replaces.add(doc.createNode(entry));
+  for (const r of replacesOf(from2)) {
+    const e = { id: r.id };
+    for (const k of ["title", "text", "by", "on"])
+      if (r[k])
+        e[k] = r[k];
+    replaces.add(doc.createNode(e));
+  }
+  const intoDistinct = new Set(distinctOf(into).map((d) => d.id));
+  const carried = distinctOf(from2).filter((d) => d.id !== intoId && !intoDistinct.has(d.id));
+  if (carried.length) {
+    const ds = seqAt(doc, "distinct_from");
+    for (const d of carried)
+      ds.add(doc.createNode(Object.fromEntries(Object.entries(d).filter(([, v]) => v))));
+  }
+  writeFileSync(join2(root, into.file), doc.toString(FORMAT));
+  result.changed.push(into.file);
+  if (into.status === "confirmed" && from2.links.some((l) => l.to !== intoId && l.status !== "confirmed")) {
+    result.notes.push(`${into.title} is Reviewed; the links it took over from ${from2.title} keep their own trust words.`);
+  }
+  for (const n of repo.nodes) {
+    if (n.id === fromId || n.id === intoId)
+      continue;
+    const pointsAt = n.links.some((l) => l.to === fromId);
+    const saysDistinct = distinctOf(n).some((d2) => d2.id === fromId);
+    if (!pointsAt && !saysDistinct)
+      continue;
+    const d = readDoc(root, n.file);
+    if (pointsAt) {
+      const ls = d.get("links", true);
+      const seen = /* @__PURE__ */ new Set();
+      ls.items = ls.items.filter((it) => {
+        if (itemGet(it, "to") === fromId)
+          it.set("to", intoId);
+        const k = keyOf(itemGet(it, "type"), itemGet(it, "to"));
+        if (seen.has(k))
+          return false;
+        seen.add(k);
+        return true;
+      });
+    }
+    if (saysDistinct) {
+      const ds = d.get("distinct_from", true);
+      const seen = /* @__PURE__ */ new Set();
+      ds.items = ds.items.filter((it) => {
+        if (itemGet(it, "id") === fromId)
+          it.set("id", intoId);
+        const id = itemGet(it, "id");
+        if (seen.has(id))
+          return false;
+        seen.add(id);
+        return true;
+      });
+    }
+    writeFileSync(join2(root, n.file), d.toString(FORMAT));
+    result.changed.push(n.file);
+  }
+  for (const g of repo.gaps) {
+    if (!g.about.includes(fromId))
+      continue;
+    const d = readDoc(root, g.file);
+    const about = d.get("about", true);
+    if ((0, import_yaml2.isSeq)(about)) {
+      const seen = /* @__PURE__ */ new Set();
+      about.items = about.items.filter((it) => {
+        const v = (0, import_yaml2.isScalar)(it) ? str3(it.value) : str3(it);
+        const id = v === fromId ? intoId : v;
+        if (seen.has(id))
+          return false;
+        seen.add(id);
+        if (v === fromId)
+          it.value = intoId;
+        return true;
+      });
+    } else
+      d.set("about", intoId);
+    writeFileSync(join2(root, g.file), d.toString(FORMAT));
+    result.changed.push(g.file);
+  }
+  const old = join2(root, from2.file);
+  if (existsSync2(old))
+    unlinkSync(old);
+  result.removed.push(from2.file);
+  return result;
+}
+function distinct(root, aId, bId, reason, by) {
+  const repo = load(root);
+  const byId = new Map(repo.nodes.map((n) => [n.id, n]));
+  const a = byId.get(aId);
+  const b = byId.get(bId);
+  if (aId === bId)
+    throw new MergeError("Those are the same id.");
+  if (!a)
+    throw new MergeError(`No node "${aId}".`);
+  if (!b)
+    throw new MergeError(`No node "${bId}".`);
+  if (!reason.trim())
+    throw new MergeError("Say how they differ, in the words of the person who answered. That reason is what stops the question coming back.");
+  const result = { changed: [], removed: [], notes: [] };
+  for (const [self, other] of [[a, b], [b, a]]) {
+    const doc = readDoc(root, self.file);
+    const ds = seqAt(doc, "distinct_from");
+    ds.items = ds.items.filter((it) => itemGet(it, "id") !== other.id);
+    const e = { id: other.id, reason: reason.trim() };
+    if (by)
+      e.by = by;
+    ds.add(doc.createNode(e));
+    writeFileSync(join2(root, self.file), doc.toString(FORMAT));
+    result.changed.push(self.file);
+  }
+  return result;
+}
+function writeText(r) {
+  const out = [...r.changed.map((f) => `changed  ${f}`), ...r.removed.map((f) => `removed  ${f}`)];
+  if (r.notes.length)
+    out.push("", ...r.notes);
+  return out.join("\n");
+}
 
 // dist/src/safety.js
 var IPV4 = /(?<![\w.#§-])(?<!\b(?:version|section|v)["'\s:=(]{0,3})((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})(?![\w-]|\.\d)/gi;
@@ -10029,11 +10390,11 @@ var CREDENTIALS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]+)/
 ];
-function leaksIn(text) {
+function leaksIn(text3) {
   const out = [];
-  if ([...text.matchAll(IPV4)].some((m) => !HARMLESS.test(m[1])) || IPV6.test(text))
+  if ([...text3.matchAll(IPV4)].some((m) => !HARMLESS.test(m[1])) || IPV6.test(text3))
     out.push("address");
-  if (CREDENTIALS.some((re) => re.test(text)))
+  if (CREDENTIALS.some((re) => re.test(text3)))
     out.push("credential");
   return out;
 }
@@ -10044,15 +10405,81 @@ var nodeLeaks = (n) => found([
   ...Object.entries(n.fields).filter(([k]) => k !== "paths"),
   ["review.sources", n.review.sources],
   ["review.bypass", n.review.bypass],
-  ["links", n.links.map((l) => l.note)]
+  ["links", n.links.map((l) => [l.note, l.at])]
 ]);
-var gapLeaks = (x) => found([["question", x.question], ["found", x.found], ["notes", x.notes], ["sources", x.sources]]);
+var gapLeaks = (x) => found([["question", x.question], ["found", x.found], ["options", x.options.map(({ says, more, said_by, rule }) => [says, more, said_by, rule])], ["guess", x.guess], ["answer", [x.answer?.says, x.answer?.why]], ["notes", x.notes], ["sources", x.sources]]);
+var readingLeaks = (r) => {
+  const { code, ...words2 } = Object.fromEntries((Array.isArray(r.steps) ? r.steps : []).flatMap((s) => Object.entries(s ?? {})).reduce((all, [k, v]) => all.set(k, [...all.get(k) ?? [], v]), /* @__PURE__ */ new Map()));
+  return found([...Object.entries(words2), ["traffic", r.traffic]]);
+};
 var leakMessage = ({ field: field2, leak }) => leak === "address" ? `\`${field2}\` holds a network address. Leave it out: a name, even one the team made up, is enough to say what runs where.` : `\`${field2}\` looks like it holds a password, key or connection string. Take it out. If it has been committed or shared, change it too: it stays in git's history.`;
 var hasVersion = (v) => strings(v).some((s) => /\d/.test(s));
 
+// dist/src/gap-check.js
+var DAY2 = /^\d{4}-\d{2}-\d{2}$/;
+var CODE_REF2 = /^code:[^/\s]+\/\S/;
+function reachable(g, gap) {
+  const d = decisions(g).find((x) => x.gap === gap);
+  if (!d || !isOpen(d))
+    return [];
+  const run = g.ofType("use_case").flatMap((u) => stepsOf(u).flatMap((s) => s.code));
+  return d.sides.flatMap((s) => s.code).filter((p) => !(p.node && gap.about.includes(p.node.id)) && !run.some((c) => sameCode(c, p.ref))).map((p) => p.ref);
+}
+function gapProblems(g, gap) {
+  const out = [];
+  const err = (message) => out.push({ level: "error", message });
+  const warn = (message) => out.push({ level: "warning", message });
+  const { options, answer } = gap;
+  if (options.length === 1)
+    err("One option is nothing to decide. Give both sides, or take `options` off and ask it as a plain question.");
+  if (options.length && isWhy(gap))
+    err("A question has `options` to pick from or a `guess` at why to agree with, not both.");
+  options.forEach((o, i) => {
+    const where2 = `Option ${i + 1}`;
+    if (!o.says.trim())
+      err(`${where2} needs \`says\`: the answer in a few words.`);
+    for (const c of o.code)
+      if (!CODE_REF2.test(c))
+        err(`${where2}: \`code\` is a list like [code:shop/src/Cart.cs#AddLine].`);
+    for (const s of o.said_by)
+      if (!s.trim() || /@/.test(s) && !/@\d{4}-\d{2}-\d{2}$/.test(s))
+        err(`${where2}: \`said_by\` is a person, with the day when you know it (rosa@2026-10-14), or a document (doc:\u2026).`);
+  });
+  const says = options.map((o) => o.says.trim().toLowerCase());
+  if (new Set(says).size !== says.length)
+    err("Two options say the same thing, so nobody can tell them apart.");
+  if (options.length && !options.some((o) => o.code.length))
+    err("No option names the `code` that does it. When no code is involved, ask it as a plain question.");
+  if (gap.about.some((x) => g.byId.get(x)?.type === "rule") && options.filter((o) => o.rule === void 0).length > 1) {
+    err("Only one option can be what the rule says now. Give the others `rule`: what the rule would say if they were picked.");
+  }
+  for (const c of reachable(g, gap)) {
+    err(`No step on the map runs ${c}. Check that people can still get to it, and that nothing stops the case before it does: a button that is hidden or greyed out, a check in the page, a constraint in the database. If they can, read the step that runs it. If they can't, there is nothing to decide.`);
+  }
+  if (gap.status === "answered" && options.length && !answer?.option)
+    err("It is answered, so it needs `answer.option`: which one was picked, counting from 1.");
+  if (gap.status === "answered" && isWhy(gap) && !answer?.says)
+    err("It is answered, so it needs `answer.says`: the reason.");
+  if (answer) {
+    if (gap.status !== "answered")
+      err("It has an answer, so its `status` is answered.");
+    if (!DAY2.test(answer.on))
+      err("`answer` needs `on`: the day it was answered, like 2026-12-24.");
+    if (!answer.by && !answer.code.length)
+      err("`answer` needs `by`: who answered. When reading the code answered it, give `code` instead.");
+    if (answer.option != null && !options[answer.option - 1])
+      err(`\`answer.option\` is ${answer.option}, and there are ${options.length} options.`);
+    if (answer.option == null && !answer.says?.trim())
+      err("`answer` needs `says`, or `option` when it was one of the options.");
+    if (answer.code.length && options.length)
+      warn("Reading the code can't settle which side is right. Take `answer` off and leave it for a person.");
+  }
+  return out;
+}
+
 // dist/src/validate.js
 var SLUG2 = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-var DAY2 = /^\d{4}-\d{2}-\d{2}$/;
+var DAY3 = /^\d{4}-\d{2}-\d{2}$/;
 function validate(repo) {
   const problems = [...repo.problems];
   const err = (file, id, message) => problems.push({ level: "error", file, id, message });
@@ -10095,8 +10522,18 @@ function validate(repo) {
       err(file, id, "`paths` must be a list of globs.");
     for (const m of callFieldProblems(n))
       err(file, id, m);
-    for (const p of stepProblems(n, (x) => byId.get(x)?.type))
+    const typeOf = (x) => byId.get(x)?.type;
+    for (const p of stepProblems(n, typeOf))
       problems.push({ ...p, file, id });
+    if (n.reading) {
+      const read = n.reading.file;
+      for (const p of stepProblems(n, typeOf, true))
+        problems.push({ ...p, file: read, id });
+      for (const l of readingLeaks(n.reading))
+        err(read, id, leakMessage(l));
+      if (read.split("/").pop().replace(/\.ya?ml$/i, "") !== id.split(":")[1])
+        warn(read, id, `Name this file ${id.split(":")[1]}.yaml, after the use case, so the next reading replaces it.`);
+    }
     for (const l of nodeLeaks(n))
       err(file, id, leakMessage(l));
     for (const f of ["os", "platform", "engine"]) {
@@ -10142,7 +10579,7 @@ function validate(repo) {
     if (r.stamp) {
       if (!r.stamp.by)
         err(file, id, "`review.stamp` needs `by`: who made the call.");
-      if (!DAY2.test(r.stamp.on))
+      if (!DAY3.test(r.stamp.on))
         err(file, id, "`review.stamp` needs `on`: the day of the call, like 2026-11-25.");
       if (n.status === "confirmed" && !r.bypass?.trim())
         err(file, id, "A stamp on confirmed knowledge is an override, so it needs `review.bypass` with the reason.");
@@ -10196,35 +10633,42 @@ function validate(repo) {
         err(file, id, `distinct_from ${d.id} needs a \`reason\`: how the person who answered said they differ.`);
     }
     for (const [i, l] of n.links.entries()) {
-      const where3 = `links[${i}]`;
+      const where2 = `links[${i}]`;
       const lt = linkTypes.get(l.type);
       if (!lt) {
-        err(file, id, `${where3}: unknown link type "${l.type}". Known: ${[...linkTypes.keys()].join(", ")}.`);
+        err(file, id, `${where2}: unknown link type "${l.type}". Known: ${[...linkTypes.keys()].join(", ")}.`);
         continue;
       }
       const target = byId.get(l.to);
       if (!target) {
-        err(file, id, `${where3}: links to ${missing(l.to)}.`);
+        err(file, id, `${where2}: links to ${missing(l.to)}.`);
         continue;
       }
       if (l.to === id)
-        err(file, id, `${where3}: a node cannot link to itself.`);
+        err(file, id, `${where2}: a node cannot link to itself.`);
       if (lt.from.length && !lt.from.includes(n.type))
-        err(file, id, `${where3}: a ${n.type} cannot "${l.type}"; only ${lt.from.join(", ")} can.`);
+        err(file, id, `${where2}: a ${n.type} cannot "${l.type}"; only ${lt.from.join(", ")} can.`);
       if (lt.to.length && !lt.to.includes(target.type))
-        err(file, id, `${where3}: "${l.type}" must point at ${lt.to.join(" or ")}, not ${target.type}.`);
+        err(file, id, `${where2}: "${l.type}" must point at ${lt.to.join(" or ")}, not ${target.type}.`);
       if (!STATUSES.includes(l.status))
-        err(file, id, `${where3}: status must be one of ${STATUSES.join(", ")}.`);
-      if (l.stamp && (!l.stamp.by || !DAY2.test(l.stamp.on)))
-        err(file, id, `${where3}: a stamp needs \`by\` and \`on\` (the day, like 2026-11-25).`);
+        err(file, id, `${where2}: status must be one of ${STATUSES.join(", ")}.`);
+      if (l.stamp && (!l.stamp.by || !DAY3.test(l.stamp.on)))
+        err(file, id, `${where2}: a stamp needs \`by\` and \`on\` (the day, like 2026-11-25).`);
       if (l.stamp && l.status !== "confirmed" && l.status !== "contradicted")
-        err(file, id, `${where3}: a stamp records who confirmed or rejected a link; this one is neither.`);
+        err(file, id, `${where2}: a stamp records who confirmed or rejected a link; this one is neither.`);
       if (l.status === "contradicted" && !l.note?.trim())
-        err(file, id, `${where3}: a known-false link needs a \`note\` saying why.`);
+        err(file, id, `${where2}: a known-false link needs a \`note\` saying why.`);
       if (l.evidence && !EVIDENCE.includes(l.evidence))
-        err(file, id, `${where3}: evidence must be one of ${EVIDENCE.join(", ")}.`);
+        err(file, id, `${where2}: evidence must be one of ${EVIDENCE.join(", ")}.`);
+      if (l.at && n.type !== "implementation")
+        err(file, id, `${where2}: only a link from code has \`at\`, the files it is true of.`);
+      else if (l.at) {
+        const globs = fieldList(n, "paths");
+        for (const a of l.at.filter((x) => !globs.length || !matchesAny(x.split("#")[0], globs)))
+          err(file, id, globs.length ? `${where2}: \`at\` names ${a}, which isn't in this code's \`paths\`. Write it from the top of the repo, like orders/standing.asp.` : `${where2}: \`at\` names files, and this code has no \`paths\` yet. Add those first.`);
+      }
       if (l.status === "confirmed" && n.status !== "confirmed" && n.status !== "stale") {
-        err(file, id, `${where3}: a link can only be confirmed on a node whose own review is recorded; confirm the node first.`);
+        err(file, id, `${where2}: a link can only be confirmed on a node whose own review is recorded; confirm the node first.`);
       }
     }
   }
@@ -10244,7 +10688,7 @@ function validate(repo) {
     const ins = g.edgesOf(n.id).filter((e) => e.to === n.id && e.status !== "contradicted");
     if (n.type === "rule" && !outs.some((l) => l.type === "constrains"))
       warn(n.file, n.id, "This rule constrains no use case yet.");
-    if (n.type === "rule" && !outs.some((l) => l.type === "about"))
+    if (n.type === "rule" && n.review.evidence !== "inferred" && !outs.some((l) => l.type === "about"))
       warn(n.file, n.id, "This rule is not about any concept yet.");
     if (n.type === "concept" && !ins.some((e) => ["about", "implements", "reads", "writes"].includes(e.type)) && !g.edgesOf(n.id).some((e) => e.type === "relates_to") && !named2.has(n.id)) {
       warn(n.file, n.id, "No rule or code links to this concept, and nothing on the map uses its name.");
@@ -10282,15 +10726,20 @@ function validate(repo) {
       if (!gap.sources.length)
         err(gap.file, gap.id, "A report needs `sources`: where it was seen (`session:\u2026`, `code:\u2026`, `doc:\u2026`).");
     }
+    for (const p of gapProblems(g, gap))
+      problems.push({ ...p, file: gap.file, id: gap.id });
   }
   return problems;
 }
 var hasErrors = (ps) => ps.some((p) => p.level === "error");
 
+// dist/src/why.js
+var linkTrust = (g, e) => e.status === "contradicted" ? "known-false" : e.status === "stale" ? "needs-recheck" : isRead(g.byId.get(e.from)?.type) ? "read" : e.status === "confirmed" ? "reviewed" : "unreviewed";
+
 // dist/src/system.js
 var ROW = { persona: "people", use_case: "use_cases", app: "apps", server: "hosting", database: "hosting", integration: "hosting" };
 var rank2 = (t) => TRUST_ORDER.indexOf(t);
-var weakest2 = (...ts) => ts.reduce((a, b) => rank2(b) < rank2(a) ? b : a, "reviewed");
+var weakest = (...ts) => ts.reduce((a, b) => rank2(b) < rank2(a) ? b : a, "reviewed");
 var live4 = (e) => e.status !== "contradicted";
 var rowOf = (g, shared, id) => shared.has(id) ? "shared" : ROW[g.byId.get(id)?.type ?? ""];
 function systemView(g, shared = sharedIds(g)) {
@@ -10307,25 +10756,25 @@ function systemView(g, shared = sharedIds(g)) {
   };
   const edges = (type) => g.edges.filter((e) => e.type === type);
   for (const e of edges("serves"))
-    add({ a: e.to, b: e.from, kind: "uses", trust: linkTrust(e.status) });
+    add({ a: e.to, b: e.from, kind: "uses", trust: linkTrust(g, e) });
   for (const e of edges("happens_in"))
-    add({ a: e.from, b: e.to, kind: "in", trust: linkTrust(e.status) });
+    add({ a: e.from, b: e.to, kind: "in", trust: linkTrust(g, e) });
   for (const e of edges("runs_on"))
     if (["app", "database"].includes(g.byId.get(e.from)?.type ?? ""))
-      add({ a: e.from, b: e.to, kind: "runs_on", trust: linkTrust(e.status) });
+      add({ a: e.from, b: e.to, kind: "runs_on", trust: linkTrust(g, e) });
   for (const e of edges("uses"))
     if (g.byId.get(e.from)?.type === "app")
-      add({ a: e.from, b: e.to, kind: "data", trust: linkTrust(e.status) });
+      add({ a: e.from, b: e.to, kind: "data", trust: linkTrust(g, e) });
   const appOf = /* @__PURE__ */ new Map();
   for (const e of edges("part_of"))
     if (live4(e))
       appOf.set(e.from, [...appOf.get(e.from) ?? [], e]);
-  const step = (e) => weakest2(linkTrust(e.status), g.trust(e.from));
+  const step = (e) => weakest(linkTrust(g, e), g.trust(e.from));
   const starts = [];
   for (const [code, parts] of appOf)
     for (const p of parts)
       if (!shared.has(code))
-        starts.push({ code, owner: p.to, base: weakest2(linkTrust(p.status), g.trust(code)), via: [code] });
+        starts.push({ code, owner: p.to, base: weakest(linkTrust(g, p), g.trust(code)), via: [code] });
   for (const id of shared) {
     starts.push({ code: id, owner: id, base: g.trust(id), via: [] });
     for (const p of appOf.get(id) ?? [])
@@ -10335,10 +10784,10 @@ function systemView(g, shared = sharedIds(g)) {
     const v = (xs) => xs.length ? { via: xs } : {};
     for (const r of edges("runs_on"))
       if (r.from === code && live4(r))
-        add({ a: owner, b: r.to, kind: "runs_on", trust: weakest2(base, linkTrust(r.status)), ...v(via) });
+        add({ a: owner, b: r.to, kind: "runs_on", trust: weakest(base, linkTrust(g, r)), ...v(via) });
     for (const u of edges("uses"))
       if (u.from === code && live4(u))
-        add({ a: owner, b: u.to, kind: "data", trust: weakest2(base, linkTrust(u.status)), ...v(via) });
+        add({ a: owner, b: u.to, kind: "data", trust: weakest(base, linkTrust(g, u)), ...v(via) });
     const seen = /* @__PURE__ */ new Set([code]);
     let frontier = [{ id: code, trust: base, via }];
     while (frontier.length) {
@@ -10351,16 +10800,16 @@ function systemView(g, shared = sharedIds(g)) {
           const target = g.byId.get(d.to);
           if (!target)
             continue;
-          const t = weakest2(f.trust, linkTrust(d.status));
+          const t = weakest(f.trust, linkTrust(g, d));
           if (target.type === "integration")
             add({ a: owner, b: target.id, kind: "calls", trust: t, ...v(f.via) });
           else if (shared.has(target.id))
-            add({ a: owner, b: target.id, kind: "builds_in", trust: weakest2(t, g.trust(target.id)), ...v(f.via) });
+            add({ a: owner, b: target.id, kind: "builds_in", trust: weakest(t, g.trust(target.id)), ...v(f.via) });
           else if (appOf.has(target.id) && !isLibrary(target))
             for (const q of appOf.get(target.id))
-              add({ a: owner, b: q.to, kind: "calls", trust: weakest2(t, step(q)), via: [...f.via, target.id] });
+              add({ a: owner, b: q.to, kind: "calls", trust: weakest(t, step(q)), via: [...f.via, target.id] });
           else
-            next.push({ id: target.id, trust: weakest2(t, g.trust(target.id)), via: [...f.via, target.id] });
+            next.push({ id: target.id, trust: weakest(t, g.trust(target.id)), via: [...f.via, target.id] });
         }
       frontier = next;
     }
@@ -10403,27 +10852,27 @@ function impact(g, start, shared) {
   for (let changed = true; changed; ) {
     changed = false;
     for (const e of edges) {
-      const from = g.byId.get(e.from), to = g.byId.get(e.to);
-      if (!from || !to)
+      const from2 = g.byId.get(e.from), to = g.byId.get(e.to);
+      if (!from2 || !to)
         continue;
-      const via = (id) => weakest2(hit.get(id).trust, linkTrust(e.status));
+      const via = (id) => weakest(hit.get(id).trust, linkTrust(g, e));
       let ok = false;
       if (e.type === "runs_on" && hit.has(e.to))
-        ok = propose(e.from, weakest2(via(e.to), g.trust(e.from)), from.type === "app");
-      else if (e.type === "part_of" && down(e.to) && !isLibrary(from))
-        ok = propose(e.from, weakest2(via(e.to), g.trust(e.from)));
+        ok = propose(e.from, weakest(via(e.to), g.trust(e.from)), from2.type === "app");
+      else if (e.type === "part_of" && down(e.to) && !isLibrary(from2))
+        ok = propose(e.from, weakest(via(e.to), g.trust(e.from)));
       else if (e.type === "part_of" && hit.has(e.from))
-        ok = propose(e.to, weakest2(via(e.from), g.trust(e.to)));
+        ok = propose(e.to, weakest(via(e.from), g.trust(e.to)));
       else if (e.type === "depends_on" && hit.has(e.to) && down(e.to))
-        ok = propose(e.from, weakest2(via(e.to), g.trust(e.from)));
+        ok = propose(e.from, weakest(via(e.to), g.trust(e.from)));
       else if (e.type === "uses" && hit.has(e.to) && down(e.to))
-        ok = propose(e.from, weakest2(via(e.to), g.trust(e.from)), from.type === "app");
+        ok = propose(e.from, weakest(via(e.to), g.trust(e.from)), from2.type === "app");
       else if (e.type === "realizes" && hit.has(e.from))
-        ok = propose(e.to, weakest2(via(e.from), g.trust(e.to)));
+        ok = propose(e.to, weakest(via(e.from), g.trust(e.to)));
       else if (e.type === "happens_in" && down(e.to))
-        ok = propose(e.from, weakest2(via(e.to), g.trust(e.from)));
+        ok = propose(e.from, weakest(via(e.to), g.trust(e.from)));
       else if (e.type === "serves" && hit.has(e.from))
-        ok = propose(e.to, weakest2(via(e.from), g.trust(e.to)));
+        ok = propose(e.to, weakest(via(e.from), g.trust(e.to)));
       changed ||= ok;
     }
   }
@@ -10446,8 +10895,8 @@ function callDistances(view, start, ids, forward) {
     for (const l of view.links) {
       if (l.trust === "known-false")
         continue;
-      const [from, to] = forward ? [l.a, l.b] : [l.b, l.a];
-      if (from !== at || !ids.has(to))
+      const [from2, to] = forward ? [l.a, l.b] : [l.b, l.a];
+      if (from2 !== at || !ids.has(to))
         continue;
       const d = dist.get(at) + (l.kind === "calls" ? 1 : 0);
       if (d < (dist.get(to) ?? Infinity)) {
@@ -10521,9 +10970,9 @@ function picksAll(g, view) {
   const intoOf = (id, kind) => (ins.get(id) ?? []).filter((l) => l.kind === kind).map((l) => l.a);
   const typeOf = (id) => g.byId.get(id)?.type;
   const isType = (t) => (id) => typeOf(id) === t;
-  const builtIn = (from) => {
-    const out2 = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set([from]);
-    let frontier = [[from, []]];
+  const builtIn = (from2) => {
+    const out2 = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set([from2]);
+    let frontier = [[from2, []]];
     while (frontier.length) {
       const next = [];
       for (const [at, via] of frontier)
@@ -10648,6 +11097,258 @@ function picksAll(g, view) {
   return out;
 }
 
+// dist/src/answer.js
+var import_yaml3 = __toESM(require_dist(), 1);
+import { existsSync as existsSync3, mkdirSync, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
+import { dirname, join as join3 } from "node:path";
+var AnswerError = class extends Error {
+};
+var FORMAT2 = { lineWidth: 0, flowCollectionPadding: false };
+var DAY4 = /^\d{4}-\d{2}-\d{2}$/;
+var tail = (id) => id.slice(id.indexOf(":") + 1);
+var plain3 = (s) => s.toLowerCase().replace(/[“”"'‘’.]/g, "").replace(/\s+/g, " ").trim();
+var sentence = (s) => /[.!?]$/.test(s) ? s : `${s}.`;
+var titleOf = (says) => {
+  const line2 = says.split(/(?<=[.!?])\s/)[0].replace(/[.]$/, "");
+  return line2.length <= 80 ? line2 : line2.slice(0, 80).replace(/[,;:]?\s+\S*$/, "");
+};
+var questionOf = (repo, id) => {
+  const g = repo.gaps.find((x) => x.id === id) ?? repo.gaps.find((x) => tail(x.id) === tail(id));
+  if (!g)
+    throw new AnswerError(`There is no question "${id}". \`orbit gaps\` lists them.`);
+  return g;
+};
+function setRule(doc, says, given, source) {
+  doc.set("title", titleOf(says));
+  doc.set("statement", sentence(says));
+  doc.set("status", "proposed");
+  if (given.why)
+    doc.set("rationale", sentence(given.why));
+  doc.setIn(["review", "author"], given.by);
+  for (const k of ["reviewed_by", "bypass", "stamp", "evidence"])
+    doc.deleteIn(["review", k]);
+  doc.setIn(["review", "sources"], doc.createNode([source]));
+}
+function applyAnswer(repo, read, id, given) {
+  const gap = questionOf(repo, id);
+  const by = given.by.trim(), says = given.says?.trim(), why = given.why?.trim();
+  if (!by)
+    throw new AnswerError("Say who answered: --by <name>.");
+  if (!DAY4.test(given.on))
+    throw new AnswerError(`The day must look like 2026-12-24; got "${given.on}".`);
+  if ([given.option != null, !!given.yes, !!says].filter(Boolean).length !== 1) {
+    throw new AnswerError(gap.options.length ? "Give --option <n> to pick a side, or --says with what should happen instead." : gap.guess ? "Give --yes to agree with the guess, or --says with the reason in their own words." : "Give --says with the answer.");
+  }
+  if (given.option != null && !gap.options[given.option - 1])
+    throw new AnswerError(gap.options.length ? `${gap.id} has ${gap.options.length} options; there is no option ${given.option}.` : `${gap.id} has no options to pick from. Give --says with the answer.`);
+  if (given.yes && !gap.guess)
+    throw new AnswerError(`${gap.id} has no guess to agree with.`);
+  const files = /* @__PURE__ */ new Map(), notify = [];
+  const doc = (0, import_yaml3.parseDocument)(read(gap.file));
+  let option = given.option, words2 = says;
+  if (gap.options.length) {
+    if (says) {
+      const rule = gap.about.some((x) => x.startsWith("rule:")) || gap.options.some((o) => o.rule);
+      doc.get("options", true).add(doc.createNode({ says: says.replace(/\.$/, ""), said_by: [`${by}@${given.on}`], ...rule ? { rule: sentence(says) } : {} }));
+      option = gap.options.length + 1;
+    }
+    words2 = says ?? gap.options[option - 1].says;
+  } else if (given.yes)
+    words2 = gap.guess;
+  const answer = doc.createNode({ ...gap.options.length ? { option } : { says: words2, ...given.yes ? { agreed: true } : {} }, ...why ? { why } : {}, by, on: given.on });
+  doc.set("status", "answered");
+  doc.set("answer", answer);
+  if (gap.answer?.by && gap.answer.by !== by)
+    notify.push(gap.answer.by);
+  const lines = [`${gap.question} ${words2}`];
+  const ruleSays = says && gap.options.length ? gap.options.some((o) => o.rule) || gap.about.some((x) => x.startsWith("rule:")) ? sentence(says) : void 0 : gap.options[(option ?? 0) - 1]?.rule;
+  const source = `answer:${tail(gap.id)}@${given.on}`;
+  if (ruleSays) {
+    const had = gap.about.map((x) => repo.nodes.find((n) => n.id === x)).find((n) => n?.type === "rule");
+    if (had) {
+      const rule = (0, import_yaml3.parseDocument)(read(had.file));
+      setRule(rule, ruleSays, { ...given, by, why }, source);
+      files.set(had.file, rule.toString(FORMAT2));
+      lines.push(`Changed ${had.id}: ${ruleSays}`);
+      const kept = ["rationale", "applies_when", "caveats"].filter((k) => had.fields[k] != null && !(k === "rationale" && why));
+      if (kept.length)
+        lines.push(`Check that the rest of it still fits: ${kept.join(", ")}.`);
+      notify.push(...[had.review.author, ...had.review.reviewed_by ?? [], had.review.stamp?.by].filter((p) => !!p));
+    } else {
+      const slug = tail(gap.id), file = `nodes/rule/${slug}.yaml`;
+      if (repo.nodes.some((n) => n.id === `rule:${slug}`))
+        throw new AnswerError(`rule:${slug} is already on the map. Put it in \`about\` on ${gap.id}, so the answer changes that rule instead of making another.`);
+      const uses = gap.about.filter((x) => x.startsWith("use_case:"));
+      const node = {
+        id: `rule:${slug}`,
+        type: "rule",
+        title: titleOf(ruleSays),
+        status: "proposed",
+        statement: sentence(ruleSays),
+        ...why ? { rationale: sentence(why) } : {},
+        review: { author: by, sources: [source] },
+        ...uses.length ? { links: uses.map((to) => ({ to, type: "constrains", status: "proposed" })) } : {}
+      };
+      files.set(file, (0, import_yaml3.stringify)(node, FORMAT2));
+      doc.setIn(["about"], doc.createNode([`rule:${slug}`, ...gap.about]));
+      lines.push(`Added rule:${slug}: ${ruleSays}`);
+    }
+  }
+  const options = doc.get("options", true);
+  if ((0, import_yaml3.isSeq)(options) && ruleSays) {
+    for (const o of options.items)
+      if ((0, import_yaml3.isMap)(o) && o.get("rule") == null)
+        keepOldWords(doc, o, repo, gap);
+  }
+  files.set(gap.file, doc.toString(FORMAT2));
+  return {
+    files,
+    lines,
+    message: `Answer ${tail(gap.id)}
+
+${gap.question} ${words2}${why ? `
+${why}` : ""}
+
+${given.yes ? "Agreed-by" : "Answered-by"}: ${by}
+`,
+    notify: [...new Set(notify)].filter((p) => p !== by)
+  };
+}
+function keepOldWords(doc, option, repo, gap) {
+  const rule = gap.about.map((x) => repo.nodes.find((n) => n.id === x)).find((n) => n?.type === "rule");
+  if (!rule)
+    return;
+  option.set("rule", field(rule, "statement") ?? rule.title);
+  if (option.get("said_by") != null)
+    return;
+  const said = backersOf(rule).map((b) => b.doc ? void 0 : `${b.by}${b.on ? `@${b.on}` : ""}`).filter((x) => !!x);
+  const docs = docOrigin(rule)?.refs ?? [];
+  if (said.length || docs.length)
+    option.set("said_by", doc.createNode(docs.length ? docs : said));
+}
+var nameFor = (repo, who) => {
+  const handles = [...repo.nodes.flatMap((n) => [n.review.author, ...n.review.reviewed_by ?? [], typeof n.fields.owner === "string" ? n.fields.owner : void 0]), ...repo.gaps.flatMap((x) => [x.route_to, x.raised_by, x.answer?.by])];
+  return handles.find((h) => h?.toLowerCase() === who.trim().toLowerCase()) ?? who.trim();
+};
+function applyRemark(repo, read, r, by, on, taken) {
+  const node = repo.nodes.find((n) => n.id === r.about);
+  const words2 = (r.why ?? r.says ?? r.happens ?? "").trim();
+  if (!node)
+    throw new AnswerError(`"${r.about}" isn't on the map.`);
+  if (!words2)
+    throw new AnswerError(`Nothing is said about ${r.about}. Give \`says\`, \`happens\` or \`why\`.`);
+  const free = (base) => {
+    let slug2 = base;
+    for (let i = 2; taken.has(`gap:${slug2}`); i++)
+      slug2 = `${base}-${i}`;
+    taken.add(`gap:${slug2}`);
+    return slug2;
+  };
+  if (r.why) {
+    const slug2 = free(`why-${tail(node.id)}`), low2 = node.title.charAt(0).toLowerCase() + node.title.slice(1);
+    const gap2 = { id: `gap:${slug2}`, kind: "why", question: `Why do people ${low2}?`, category: "business", status: "answered", about: [node.id], answer: { says: sentence(words2), by, on } };
+    return { files: /* @__PURE__ */ new Map([[`gaps/${slug2}.yaml`, (0, import_yaml3.stringify)(gap2, FORMAT2)]]), lines: [`${node.title}, why: ${sentence(words2)}`], message: `Say why: ${node.id}
+
+${sentence(words2)}
+
+Answered-by: ${by}
+`, notify: [] };
+  }
+  if (r.says && node.type === "rule" && [node.review.author, node.fields.owner].includes(by)) {
+    const doc = (0, import_yaml3.parseDocument)(read(node.file));
+    setRule(doc, words2, { by, on }, `session:${on}-from-the-page`);
+    return { files: /* @__PURE__ */ new Map([[node.file, doc.toString(FORMAT2)]]), lines: [`Changed ${node.id}: ${sentence(words2)}`], message: `Change ${node.id}
+
+${sentence(words2)}
+
+Answered-by: ${by}
+`, notify: (node.review.reviewed_by ?? []).filter((p) => p !== by) };
+  }
+  const slug = free(`${tail(node.id)}-${r.happens ? "not-what-happens" : "not-right"}`);
+  const to = r.happens ? void 0 : [node.fields.owner, node.review.author].find((p) => typeof p === "string" && p !== by);
+  const gap = {
+    id: `gap:${slug}`,
+    kind: "report",
+    category: "business",
+    status: "open",
+    question: r.happens ? "What does the code do here, and which is right?" : "Is this right instead?",
+    found: `${sentence(words2)}`,
+    about: [node.id, ...r.app ? [r.app] : []],
+    raised_by: by,
+    ...to ? { route_to: to } : {},
+    sources: [`session:${on}-from-the-page`]
+  };
+  return { files: /* @__PURE__ */ new Map([[`gaps/${slug}.yaml`, (0, import_yaml3.stringify)(gap, FORMAT2)]]), lines: [`${node.title}: ${sentence(words2)}${to ? ` Ask ${to}.` : ""}`], message: `Report on ${node.id}
+
+${sentence(words2)}
+
+Reported-by: ${by}
+`, notify: to ? [to] : [] };
+}
+var isRaw3 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var text = (v) => typeof v === "string" ? v : v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
+function applyAnswers(repo, read, block, now) {
+  let doc;
+  try {
+    doc = (0, import_yaml3.parse)(block.replace(/^\s*```\w*\s*\n/, "").replace(/\n```\s*$/, ""));
+  } catch {
+    throw new AnswerError("That can't be read as answers. Copy the whole block from the page again.");
+  }
+  if (!isRaw3(doc) || !Array.isArray(doc.answers))
+    throw new AnswerError("There are no `answers` in it. Copy the whole block from the page again.");
+  const by = nameFor(repo, text(doc.by)), on = text(doc.on) || now;
+  if (!by)
+    throw new AnswerError("It doesn't say who answered. Put their name on the `by:` line.");
+  const files = /* @__PURE__ */ new Map(), lines = [], notify = [];
+  const readNow = (p) => files.get(p) ?? read(p);
+  const taken = new Set(repo.gaps.map((x) => x.id));
+  for (const a of doc.answers) {
+    if (!isRaw3(a))
+      throw new AnswerError("Each answer has an `id` and an `answer`.");
+    let w;
+    if (a.id == null)
+      w = applyRemark(repo, readNow, { about: text(a.about), ...a.says == null ? {} : { says: text(a.says) }, ...a.happens == null ? {} : { happens: text(a.happens) }, ...a.why == null ? {} : { why: text(a.why) }, ...a.app == null ? {} : { app: text(a.app) } }, by, on, taken);
+    else {
+      const gap = questionOf(repo, text(a.id)), said = text(a.answer).trim(), why = text(a.why).trim();
+      if (!said)
+        throw new AnswerError(`${gap.id} has no \`answer\`.`);
+      const i = gap.options.findIndex((o) => plain3(o.says) === plain3(said));
+      const yes = !!gap.guess && (plain3(said) === plain3(gap.guess) || plain3(said) === "yes");
+      w = applyAnswer(repo, readNow, gap.id, { by, on, ...i >= 0 ? { option: i + 1 } : yes ? { yes: true } : { says: said }, ...why ? { why } : {} });
+    }
+    for (const [p, t] of w.files)
+      files.set(p, t);
+    lines.push(...w.lines);
+    notify.push(...w.notify);
+  }
+  if (!files.size)
+    throw new AnswerError("There are no answers in it.");
+  const n = doc.answers.length;
+  return { files, lines, message: `${n} answer${n === 1 ? "" : "s"} from ${by}
+
+${lines.join("\n")}
+
+Answered-by: ${by}
+`, notify: [...new Set(notify)] };
+}
+function answerFiles(root, what) {
+  const repo = load(root), read = (p) => readFileSync3(join3(root, p), "utf8");
+  const w = "block" in what ? applyAnswers(repo, read, what.block, today()) : applyAnswer(repo, read, what.id, { ...what.given, on: what.given.on ?? today() });
+  for (const [path, body] of w.files) {
+    const at = join3(root, path);
+    if (!existsSync3(dirname(at)))
+      mkdirSync(dirname(at), { recursive: true });
+    writeFileSync2(at, body);
+  }
+  return w;
+}
+function answerText(w) {
+  const out = [...w.lines, "", ...[...w.files.keys()].map((f) => `wrote  ${f}`), "", "Commit with:", ...w.message.trimEnd().split("\n").map((l) => l ? `  ${l}` : "")];
+  if (w.notify.length)
+    out.push("", `Tell: ${w.notify.join(", ")}`);
+  return out.join("\n");
+}
+
 // dist/src/affected.js
 import { execFileSync } from "node:child_process";
 function changedFiles(codeDir, base) {
@@ -10688,7 +11389,7 @@ function affected(g, files, repoName) {
         seen.add(e.from);
         next.push(e.from);
         const node = g.byId.get(e.from), on = g.byId.get(id);
-        dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text), reviewed: e.status === "confirmed", inferred: e.evidence === "inferred" });
+        dependents.push({ node, on, calls: callsBetween(node, on).map((c) => c.call.route.text) });
       }
     }
     frontier = next;
@@ -10699,15 +11400,10 @@ function affected(g, files, repoName) {
   const changed = /* @__PURE__ */ new Set([...deliveredIds, ...steps.map((s) => s.useCase.id)]);
   const later = [...new Map([...changed].flatMap((id) => laterThan(g, id)).filter((h) => !changed.has(h.node.id)).map((h) => [h.node.id, h])).values()];
   const reached = nodes((n) => n.type === "use_case" && !deliveredIds.has(n.id));
-  const governed = /* @__PURE__ */ new Map();
-  for (const e of g.edges) {
-    if (!g.live(e))
-      continue;
-    if (e.type === "enforces" && ids.has(e.from))
-      governed.set(e.to, g.byId.get(e.to));
-    if (e.type === "constrains" && deliveredIds.has(e.to))
-      governed.set(e.from, g.byId.get(e.from));
-  }
+  const isChanged = (ref) => {
+    const r = refOf(ref);
+    return !!r && (!repoName || r.repo === repoName) && files.includes(r.path);
+  };
   return {
     files,
     code,
@@ -10720,28 +11416,34 @@ function affected(g, files, repoName) {
     reached,
     personas: nodes((n) => n.type === "persona"),
     objectives: nodes((n) => n.type === "objective"),
-    governedBy: [...governed.values()].sort((a, b) => a.title.localeCompare(b.title)),
-    contradictions: g.edges.filter((e) => e.status === "contradicted" && (ids.has(e.from) || ids.has(e.to)))
+    governedBy: [...rulesOn(g, ids, deliveredIds).here].map((id) => g.byId.get(id)).sort((a, b) => a.title.localeCompare(b.title)),
+    contradictions: g.edges.filter((e) => e.status === "contradicted" && (ids.has(e.from) || ids.has(e.to))),
+    toDecide: decisions(g).filter((d) => isOpen(d) && d.sides.some((s) => s.code.some((c) => isChanged(c.ref)))),
+    wrong: wrongs(g).filter((w) => !!w.ref && isChanged(w.ref))
   };
 }
 function dependentLine(d) {
   const repo = field(d.node, "repo"), onRepo = field(d.on, "repo");
-  const where3 = repo && repo !== onRepo ? ` (${repo})` : "";
+  const where2 = repo && repo !== onRepo ? ` (${repo})` : "";
   const calls = d.calls.length ? `: ${d.calls.join(", ")}` : "";
-  const trust = d.reviewed ? "Reviewed link" : `Unreviewed link${d.inferred ? ", inferred" : ""}`;
-  return `${d.node.title}${where3} on ${d.on.title}${calls}. ${trust}.`;
+  return `${d.node.title}${where2} on ${d.on.title}${calls}.`;
 }
+var decideLine = (d) => `${d.gap.question} ${sidesText(d)}${d.gap.route_to ? ` Ask ${d.gap.route_to}.` : ""}`;
 function laterLine(g, h, trust) {
-  const where3 = appsOf(g, h.node.id).map((x) => x.title).join(", ");
-  return `${trust(h.node)}${where3 ? `, in ${where3}` : ""}, after ${h.beside.title}`;
+  const where2 = appsOf(g, h.node.id).map((x) => x.title).join(", ");
+  return `${trust(h.node)}${where2 ? `, in ${where2}` : ""}, after ${h.beside.title}`;
 }
 function affectedText(g, a) {
   if (!a.code.length && !a.steps.length)
     return `None of the ${a.files.length} changed files is on the map.`;
   const out = [];
-  const t = (n) => `${n.title} (${trustWord(g, n.id)})`;
-  if (a.contradictions.length) {
+  const t = (n) => g.trust(n.id) === "read" ? n.title : `${n.title} (${trustWord(g, n.id)})`;
+  if (a.toDecide.length)
+    out.push("NOBODY HAS DECIDED, ask before merging:", ...a.toDecide.map((d) => `  ${decideLine(d)}`), "");
+  if (a.contradictions.length || a.wrong.length) {
     out.push("KNOWN FALSE, check before merging:");
+    for (const w of a.wrong)
+      out.push(`  ${wrongSentence(g, w).replace(/`/g, "")}`);
     for (const e of a.contradictions)
       out.push(`  ${falseSentence(g, e)}. ${e.note ?? ""}`);
     out.push("");
@@ -10782,8 +11484,12 @@ function affectedMarkdown(g, a) {
     return out.join("\n") + "\n";
   }
   const t = (n) => `${n.title} \xB7 _${trustWord(g, n.id)}_`;
-  if (a.contradictions.length) {
+  if (a.toDecide.length)
+    out.push("> [!WARNING]", "> **Nobody has decided what this code should do.** Ask before merging:", ...a.toDecide.map((d) => `> - ${decideLine(d)}`), "");
+  if (a.contradictions.length || a.wrong.length) {
     out.push("> [!WARNING]", "> **Known false claims touch this code.** Check these before merging:");
+    for (const w of a.wrong)
+      out.push(`> - ${wrongSentence(g, w)}`);
     for (const e of a.contradictions)
       out.push(`> - ${falseSentence(g, e)}. ${e.note ?? ""}`);
     out.push("");
@@ -10855,13 +11561,7 @@ var stampedLinks = (a, b) => {
   }
   return out;
 };
-var arrivedOn = (a, b, sideways) => {
-  const had = (l) => a.links.some((x) => x.type === l.type && x.to === l.to);
-  return {
-    steps: stampChanges(a, b).drafted,
-    links: b.links.filter((l) => l.status === "proposed" && sideways.has(l.type) && !had(l)).map((l) => `${l.type}>${l.to}`)
-  };
-};
+var arrivedOn = (a, b, sideways) => b.links.filter((l) => l.status === "proposed" && sideways.has(l.type) && !a.links.some((x) => x.type === l.type && x.to === l.to)).map((l) => `${l.type}>${l.to}`);
 var substantiveChanges = (a, b, m, arrived) => {
   const out = [];
   if (a.title !== b.title)
@@ -10869,7 +11569,7 @@ var substantiveChanges = (a, b, m, arrived) => {
   for (const f of SUBSTANTIVE_FIELDS)
     if (f !== "title" && !isDeepStrictEqual(a.fields[f], b.fields[f]))
       out.push(f);
-  if (!isDeepStrictEqual(statedSteps(a), statedSteps(b, stampChanges(a, b).confirmed)))
+  if (!isDeepStrictEqual(statedSteps(a), statedSteps(b)))
     out.push("steps");
   const to = (id) => m.retarget.get(id) ?? id;
   const stamped = stampedLinks(a, b);
@@ -10885,7 +11585,7 @@ var substantiveChanges = (a, b, m, arrived) => {
     out.push("links");
   return out;
 };
-var same2 = (a, b) => a.toLowerCase() === b.toLowerCase();
+var same = (a, b) => a.toLowerCase() === b.toLowerCase();
 function diffRepos(base, head, actor, approvedBy) {
   const before = new Map(base.nodes.map((n) => [n.id, n]));
   const after = new Map(head.nodes.map((n) => [n.id, n]));
@@ -10910,45 +11610,34 @@ function diffRepos(base, head, actor, approvedBy) {
   for (const [id, b] of after) {
     const a = before.get(id);
     const newReviewers = (b.review.reviewed_by ?? []).filter((p) => !(a?.review.reviewed_by ?? []).includes(p));
-    const fresh = a ? arrivedOn(a, b, sideways) : { steps: [], links: [] };
-    const substantive = a ? substantiveChanges(a, b, merges, fresh.links) : [];
-    const arrived = [...fresh.steps.map((s) => `step ${s}`), ...fresh.links.filter((l) => !merges.takenOver.get(id)?.has(l)).map((l) => l.replace(">", " "))];
+    const fresh = a ? arrivedOn(a, b, sideways) : [];
+    const substantive = a ? substantiveChanges(a, b, merges, fresh) : [];
+    const arrived = fresh.filter((l) => !merges.takenOver.get(id)?.has(l)).map((l) => l.replace(">", " "));
     const reviewOnly = !!a && !substantive.length && !arrived.length && a.review.author === b.review.author && b.review.author !== actor;
     if (actor && newReviewers.includes(actor) && !reviewOnly) {
       err(b, `${actor} added themselves as a reviewer while changing it. Confirm it in a change that does nothing else, or have someone else review it.`);
     }
     const newStamp = b.review.stamp && !isDeepStrictEqual(a?.review.stamp, b.review.stamp) ? b.review.stamp : void 0;
-    if (actor && newStamp && !same2(newStamp.by, actor))
+    if (actor && newStamp && !same(newStamp.by, actor))
       err(b, `The stamp names ${newStamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
     if (a) {
       for (const l of stampedLinks(a, b).values()) {
         const name2 = `${l.type} ${l.to}`;
-        if (actor && !same2(l.stamp.by, actor))
+        if (actor && !same(l.stamp.by, actor))
           err(b, `The stamp on ${name2} names ${l.stamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
-        if (l.status === "confirmed" && b.review.author && same2(l.stamp.by, b.review.author))
+        if (l.status === "confirmed" && b.review.author && same(l.stamp.by, b.review.author))
           err(b, `${l.stamp.by} wrote ${b.title}, so someone else confirms its links.`);
       }
-      const steps = stampChanges(a, b);
-      for (const s of steps.stamped)
-        if (actor && !same2(s.stamp.by, actor))
-          err(b, `The stamp on step ${s.id} names ${s.stamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
-      for (const s of steps.edited)
-        err(b, `Step ${s.id} was reworded after ${s.stamp.by} confirmed it. Take its stamp off, or have someone confirm the new words.`);
-      for (const s of steps.deleted)
-        warn(b, `Step ${s.id} was deleted, and ${s.stamp.by} had confirmed it on ${s.stamp.on}. Ask them before this is merged.`);
     }
     if (approvedBy) {
       for (const p of newReviewers) {
-        if (p === actor || approvedBy.some((a2) => same2(a2, p)))
+        if (p === actor || approvedBy.some((a2) => same(a2, p)))
           continue;
         err(b, `${p} is named as a reviewer but has not approved this pull request. Ask ${p} to approve it, or take the name off.`);
       }
     }
     if (!a) {
       changes.push({ id, kind: "added", statusTo: b.status, substantive: [] });
-      for (const s of stepsOf(b))
-        if (actor && s.stamp && !same2(s.stamp.by, actor))
-          err(b, `The stamp on step ${s.id} names ${s.stamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
       if (b.status === "confirmed" && !b.review.bypass) {
         if (actor && b.review.author === actor)
           err(b, "New knowledge arrives as proposed. Someone other than its author confirms it in a later change.");
@@ -10963,17 +11652,16 @@ function diffRepos(base, head, actor, approvedBy) {
         err(b, "Taking `review.evidence: inferred` off says a person stands behind it now. Add their words as a source (`interview:\u2026` or `session:\u2026`), or have them override it.");
       }
     }
-    const readOut = new Set(stepsOf(a).filter((s) => s.inferred || s.stamp).map((s) => s.id));
-    const nowStated = stepsOf(b).filter((s) => !s.inferred && !s.stamp && readOut.has(s.id));
+    const own = (n, mark) => (Array.isArray(n.fields.steps) ? n.fields.steps : []).filter((s) => s?.evidence === "inferred" === mark).map((s) => s?.id);
+    const nowStated = own(b, false).filter((s) => own(a, true).includes(s));
     if (nowStated.length && !newStamp && !(b.review.sources ?? []).some((s) => isSpoken(s) && !(a.review.sources ?? []).includes(s))) {
-      err(b, `Taking \`evidence: inferred\` off ${nowStated.map((s) => s.id).join(", ")} says a person described it. Add their words as a source (\`interview:\u2026\` or \`session:\u2026\`), or have them confirm it with \`orbit confirm --steps\`.`);
+      err(b, `Taking \`evidence: inferred\` off ${nowStated.join(", ")} says a person described it. Add their words as a source (\`interview:\u2026\` or \`session:\u2026\`), or leave it as read from the code.`);
     }
     const statusChanged = a.status !== b.status;
-    const confirmedSteps = stampChanges(a, b).confirmed;
-    if (!substantive.length && !statusChanged && !confirmedSteps.length && !arrived.length && isDeepStrictEqual(a.review, b.review))
+    if (!substantive.length && !statusChanged && !arrived.length && isDeepStrictEqual(a.review, b.review))
       continue;
-    changes.push({ id, kind: "changed", statusFrom: a.status, statusTo: b.status, substantive, ...confirmedSteps.length ? { confirmedSteps } : {}, ...arrived.length ? { arrived } : {} });
-    if (b.status === "confirmed") {
+    changes.push({ id, kind: "changed", statusFrom: a.status, statusTo: b.status, substantive, ...arrived.length ? { arrived } : {} });
+    if (b.status === "confirmed" && !isRead(b.type)) {
       const independent = newReviewers.filter((p) => p !== b.review.author && (p !== actor || reviewOnly));
       if (a.status !== "confirmed") {
         if (actor && actor === b.review.author && !b.review.bypass)
@@ -11001,7 +11689,7 @@ function diffRepos(base, head, actor, approvedBy) {
     if (kept) {
       changes.push({ id, kind: "merged", into: kept, statusFrom: a.status, substantive: [] });
       if (a.status === "confirmed") {
-        const approvers = approvedBy?.filter((p) => !actor || !same2(p, actor));
+        const approvers = approvedBy?.filter((p) => !actor || !same(p, actor));
         if (approvers && !approvers.length) {
           problems.push({ level: "error", file: a.file, id, message: `Reviewed knowledge is merged into ${kept}. Someone other than the person making this change approves the pull request: that approval is the decision that they are the same.` });
         } else
@@ -11013,19 +11701,27 @@ function diffRepos(base, head, actor, approvedBy) {
     if (a.status === "confirmed")
       problems.push({ level: "warning", file: a.file, id, message: "Confirmed knowledge was deleted. If it is wrong, record it as contradicted with a note instead." });
   }
-  return { changes, problems };
+  const readingOf = (n) => n?.reading ? { ...n.reading, file: "" } : void 0;
+  const read = [...after.values()].filter((n) => n.reading && !isDeepStrictEqual(readingOf(before.get(n.id)), readingOf(n))).map((n) => n.id);
+  const wasOpen = new Map(base.gaps.map((x) => [x.id, x.status]));
+  const answered2 = head.gaps.filter((x) => x.status === "answered" && wasOpen.get(x.id) !== "answered").map((x) => x.id);
+  return { changes, read, answered: answered2, problems };
 }
 function diffAgainst(root, ref, actor, approvedBy) {
   return diffRepos(loadFrom(gitSource(root, ref), root), load(root), actor, approvedBy);
 }
 function diffText(r) {
-  if (!r.changes.length && !r.problems.length)
+  if (!r.changes.length && !r.problems.length && !r.read.length && !r.answered.length)
     return "No knowledge changed.";
   const out = [];
   for (const c of r.changes) {
     const status = c.kind === "merged" ? ` into ${c.into}` : c.kind === "changed" && c.statusFrom !== c.statusTo ? ` ${c.statusFrom} \u2192 ${c.statusTo}` : c.statusTo ? ` (${c.statusTo})` : "";
-    out.push(`${c.kind.padEnd(8)} ${c.id}${status}${c.substantive.length ? `  [${c.substantive.join(", ")}]` : ""}${c.confirmedSteps ? `  steps confirmed: ${c.confirmedSteps.join(", ")}` : ""}${c.arrived ? `  to confirm: ${c.arrived.join(", ")}` : ""}`);
+    out.push(`${c.kind.padEnd(8)} ${c.id}${status}${c.substantive.length ? `  [${c.substantive.join(", ")}]` : ""}${c.arrived ? `  new links: ${c.arrived.join(", ")}` : ""}`);
   }
+  for (const id of r.answered)
+    out.push(`${"answered".padEnd(8)} ${id}`);
+  if (r.read.length)
+    out.push(`${"read".padEnd(8)} ${r.read.join(", ")}  (from the code; nothing to review)`);
   if (r.problems.length) {
     out.push("");
     for (const p of r.problems)
@@ -11086,8 +11782,8 @@ function similar(g, touched, limit = 10) {
         let rank3 = 0;
         const ta = words(a.title), tb = words(b.title);
         const t = overlap(ta, tb);
-        const same3 = [...ta].sort().join(" ") === [...tb].sort().join(" ") && ta.size > 0;
-        if (same3) {
+        const same2 = [...ta].sort().join(" ") === [...tb].sort().join(" ") && ta.size > 0;
+        if (same2) {
           reasons.push("They have the same title.");
           rank3 += 5;
         } else if (t.shared.length && t.j >= 0.5 && !differentAction(a, b)) {
@@ -11165,14 +11861,14 @@ function similarMarkdown(g, s, replyTo = "@claude") {
 }
 
 // dist/src/stamp.js
-var import_yaml3 = __toESM(require_dist(), 1);
-import { readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join3 } from "node:path";
+var import_yaml4 = __toESM(require_dist(), 1);
+import { readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { join as join4 } from "node:path";
 var StampError = class extends Error {
 };
 var OVERRIDABLE = ["title", "summary", "statement", "definition", "goal", "measure", "applies_when", "rationale"];
-var FORMAT2 = { lineWidth: 0, flowCollectionPadding: false };
-var DAY3 = /^\d{4}-\d{2}-\d{2}$/;
+var FORMAT3 = { lineWidth: 0, flowCollectionPadding: false };
+var DAY5 = /^\d{4}-\d{2}-\d{2}$/;
 var parseLinkRef = (s) => {
   const cut = s.indexOf(">");
   if (cut <= 0)
@@ -11180,33 +11876,22 @@ var parseLinkRef = (s) => {
   return { type: s.slice(0, cut), to: s.slice(cut + 1) };
 };
 var people = (...lists) => [...new Set(lists.flat().filter((p) => !!p))];
-function applyCall(text, node, call, on, config, link) {
+function applyCall(text3, node, call, on, config, link) {
   const by = call.by.trim();
   if (!by)
     throw new StampError("Say who is making this call: the person signed in.");
-  if (!DAY3.test(on))
+  if (!DAY5.test(on))
     throw new StampError(`The day must look like 2026-11-25; got "${on}".`);
   if (call.kind !== "confirm" && !call.reason.trim()) {
     throw new StampError(call.kind === "override" ? "Say why your word is enough: the reason goes on the claim." : "Say why it is wrong: the reason goes on the claim, so nobody repeats it.");
   }
-  const doc = (0, import_yaml3.parseDocument)(text);
+  const doc = (0, import_yaml4.parseDocument)(text3);
   const r = node.review;
   const stamp = { by, on };
+  if (isRead(node.type) && call.kind !== "reject")
+    throw new StampError(`${node.title} is code, and what it does is read from it. Nobody has to confirm that. If the map has it wrong, read the code again; if the code itself is wrong, that is something to decide.`);
   if (link)
     return applyToLink(doc, node, call, stamp, link);
-  if (call.kind === "confirm" && call.steps) {
-    if (node.status === "contradicted")
-      throw new StampError(`${node.title} is recorded as known false, so its steps are too.`);
-    if (isInferred(node))
-      throw new StampError(`Nobody has said ${node.title} yet, so its steps can't be right on their own. Vouch for it with an override, and give --steps there to cover both.`);
-    const ids = stampSteps(doc, node, call.steps, stamp);
-    return { text: doc.toString(FORMAT2), message: `Confirm steps of ${node.id}${where2(call.steps)}
-
-${ids.join(", ")}
-
-Reviewed-by: ${by}
-`, notify: [] };
-  }
   switch (call.kind) {
     case "confirm": {
       if (node.status === "contradicted")
@@ -11223,14 +11908,14 @@ Reviewed-by: ${by}
       }
       doc.set("status", "confirmed");
       const rb = doc.getIn(["review", "reviewed_by"], true);
-      if ((0, import_yaml3.isSeq)(rb)) {
-        if (!rb.items.some((it) => ((0, import_yaml3.isScalar)(it) ? it.value : it) === by))
+      if ((0, import_yaml4.isSeq)(rb)) {
+        if (!rb.items.some((it) => ((0, import_yaml4.isScalar)(it) ? it.value : it) === by))
           rb.add(doc.createNode(by));
       } else
         doc.setIn(["review", "reviewed_by"], doc.createNode([by]));
       doc.deleteIn(["review", "bypass"]);
       doc.deleteIn(["review", "stamp"]);
-      return { text: doc.toString(FORMAT2), message: `Confirm ${node.id}
+      return { text: doc.toString(FORMAT3), message: `Confirm ${node.id}
 
 Reviewed-by: ${by}
 `, notify: [] };
@@ -11257,11 +11942,9 @@ Reviewed-by: ${by}
       doc.deleteIn(["review", "evidence"]);
       doc.setIn(["review", "bypass"], call.reason.trim());
       doc.setIn(["review", "stamp"], doc.createNode(stamp, { flow: true }));
-      if (call.steps)
-        stampSteps(doc, node, call.steps, stamp);
-      const what = `${changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`}${call.steps ? ` and its steps${where2(call.steps)}` : ""}`;
+      const what = changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`;
       return {
-        text: doc.toString(FORMAT2),
+        text: doc.toString(FORMAT3),
         message: `${what}
 
 ${call.reason.trim()}
@@ -11281,7 +11964,7 @@ Overridden-by: ${by}
       doc.deleteIn(["review", "bypass"]);
       doc.setIn(["review", "stamp"], doc.createNode(stamp, { flow: true }));
       return {
-        text: doc.toString(FORMAT2),
+        text: doc.toString(FORMAT3),
         message: `Reject ${node.id}
 
 ${call.reason.trim()}
@@ -11293,26 +11976,6 @@ Rejected-by: ${by}
     }
   }
 }
-var where2 = (steps) => steps === "all" ? "" : ` in ${steps}`;
-function stampSteps(doc, node, which, stamp) {
-  const steps = stepsOf(node);
-  if (!steps.length)
-    throw new StampError(`${node.title} has no steps.`);
-  const here = steps.filter((s) => which === "all" || s.app === which);
-  if (!here.length)
-    throw new StampError(`${node.title} has no steps in ${which}.`);
-  const open = here.filter((s) => s.inferred);
-  if (!open.length)
-    throw new StampError(`Nothing to confirm: every step${where2(which)} was described or confirmed by a person already.`);
-  const seq = doc.get("steps", true);
-  for (const s of open) {
-    const item = (0, import_yaml3.isSeq)(seq) ? seq.items[steps.indexOf(s)] : void 0;
-    if (!(0, import_yaml3.isMap)(item))
-      throw new StampError(`Cannot find step ${s.id} in ${node.file}.`);
-    item.set("stamp", doc.createNode(stamp, { flow: true }));
-  }
-  return open.map((s) => s.id);
-}
 function applyToLink(doc, node, call, stamp, ref) {
   const at = node.links.findIndex((l2) => l2.type === ref.type && l2.to === ref.to);
   if (at < 0) {
@@ -11321,14 +11984,14 @@ function applyToLink(doc, node, call, stamp, ref) {
     const items = doc.get("links", true);
     const link = doc.createNode({ to: ref.to, type: ref.type, status: "contradicted", note: call.reason.trim(), stamp }, { flow: false });
     const st = link.get("stamp", true);
-    if ((0, import_yaml3.isMap)(st))
+    if ((0, import_yaml4.isMap)(st))
       st.flow = true;
-    if ((0, import_yaml3.isSeq)(items))
+    if ((0, import_yaml4.isSeq)(items))
       items.items.push(link);
     else
       doc.set("links", doc.createNode([link]));
     const name3 = `${node.id} ${ref.type} ${ref.to}`;
-    return { text: doc.toString(FORMAT2), message: `Reject link ${name3}
+    return { text: doc.toString(FORMAT3), message: `Reject link ${name3}
 
 ${call.reason.trim()}
 
@@ -11337,8 +12000,8 @@ Rejected-by: ${stamp.by}
   }
   const l = node.links[at];
   const seq = doc.get("links", true);
-  const item = (0, import_yaml3.isSeq)(seq) ? seq.items[at] : void 0;
-  if (!(0, import_yaml3.isMap)(item))
+  const item = (0, import_yaml4.isSeq)(seq) ? seq.items[at] : void 0;
+  if (!(0, import_yaml4.isMap)(item))
     throw new StampError(`Cannot find that link in ${node.file}.`);
   const m = item;
   const name2 = `${node.id} ${ref.type} ${ref.to}`;
@@ -11354,7 +12017,7 @@ Rejected-by: ${stamp.by}
         throw new StampError(`Confirm ${node.title} first: a link can only be confirmed on a node whose own review is recorded.`);
       m.set("status", "confirmed");
       m.set("stamp", doc.createNode(stamp, { flow: true }));
-      return { text: doc.toString(FORMAT2), message: `Confirm link ${name2}
+      return { text: doc.toString(FORMAT3), message: `Confirm link ${name2}
 
 Reviewed-by: ${stamp.by}
 `, notify: [] };
@@ -11366,7 +12029,7 @@ Reviewed-by: ${stamp.by}
       m.set("note", call.reason.trim());
       m.set("stamp", doc.createNode(stamp, { flow: true }));
       return {
-        text: doc.toString(FORMAT2),
+        text: doc.toString(FORMAT3),
         message: `Reject link ${name2}
 
 ${call.reason.trim()}
@@ -11393,10 +12056,10 @@ function stampFile(root, id, call, opts = {}) {
     if (!def || !def.from.includes(node.type) || !def.to.includes(target.type))
       throw new StampError(`A ${node.type} cannot "${opts.link.type}" a ${target.type}, so there is nothing to reject.`);
   }
-  const path = join3(root, node.file);
+  const path = join4(root, node.file);
   const on = opts.on ?? today();
-  const r = applyCall(readFileSync3(path, "utf8"), node, call, on, repo.config, opts.link);
-  writeFileSync2(path, r.text);
+  const r = applyCall(readFileSync4(path, "utf8"), node, call, on, repo.config, opts.link);
+  writeFileSync3(path, r.text);
   return { ...r, file: node.file };
 }
 function stampText(r) {
@@ -11407,11 +12070,253 @@ function stampText(r) {
 }
 
 // dist/src/viz.js
-import { readFileSync as readFileSync4 } from "node:fs";
-import { dirname, join as join4 } from "node:path";
+import { readFileSync as readFileSync5 } from "node:fs";
+import { dirname as dirname2, join as join5 } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// dist/src/list.js
+// dist/src/journeys.js
+var byTitle6 = (a, b) => a.title.localeCompare(b.title);
+var ends = (g, id, back) => g.edgesOf(id).filter((e) => e.type === "comes_after" && (back ? e.from : e.to) === id && g.live(e));
+var peopleOf = (g, id) => g.edgesOf(id).filter((e) => e.type === "serves" && e.from === id && g.live(e)).map((e) => g.byId.get(e.to));
+var stopsOf = (s) => [s, ...s.next.flatMap(stopsOf)];
+function reachedFrom(g, start) {
+  const on = /* @__PURE__ */ new Set([start.id]);
+  for (const id of on)
+    for (const e of ends(g, id, false))
+      on.add(e.from);
+  const before = new Map([...on].map((id) => [id, new Set(earlierThan(g, id).map((h) => h.node.id))]));
+  for (let cut = true; cut; ) {
+    cut = false;
+    for (const id of on) {
+      if (id === start.id)
+        continue;
+      const needs = ends(g, id, true).map((e) => e.to);
+      const here = needs.filter((x) => on.has(x));
+      const elsewhere = needs.some((x) => !on.has(x) && here.some((h) => before.get(h).has(x)));
+      if (here.length && !elsewhere)
+        continue;
+      on.delete(id);
+      cut = true;
+    }
+  }
+  return on;
+}
+function journeyFrom2(g, start) {
+  const on = reachedFrom(g, start);
+  const depth = new Map([...on].map((id) => [id, 0]));
+  for (let pass = 0, moved = true; moved && pass < on.size; pass++) {
+    moved = false;
+    for (const id of on)
+      for (const e of id === start.id ? [] : ends(g, id, true))
+        if (on.has(e.to) && depth.get(id) < depth.get(e.to) + 1) {
+          depth.set(id, depth.get(e.to) + 1);
+          moved = true;
+        }
+  }
+  const after = /* @__PURE__ */ new Map();
+  for (const id of on) {
+    if (id === start.id)
+      continue;
+    const [last] = ends(g, id, true).filter((e) => on.has(e.to)).sort((a, b) => depth.get(b.to) - depth.get(a.to));
+    after.set(last.to, [...after.get(last.to) ?? [], last]);
+  }
+  const placed = /* @__PURE__ */ new Set();
+  const size = (s) => 1 + Math.max(0, ...s.next.map(size));
+  const build = (id, link) => {
+    placed.add(id);
+    const next = (after.get(id) ?? []).filter((e) => !placed.has(e.from)).map((e) => build(e.from, e));
+    return { node: g.byId.get(id), ...link ? { link } : {}, next: next.sort((a, b) => size(b) - size(a) || byTitle6(a.node, b.node)) };
+  };
+  return build(start.id);
+}
+function journeysByPerson(g) {
+  const useCases = g.ofType("use_case").filter((u) => u.status !== "contradicted").sort(byTitle6);
+  const covered = /* @__PURE__ */ new Set();
+  const journeys = [];
+  const add = (u) => {
+    const j = journeyFrom2(g, u);
+    for (const s of stopsOf(j))
+      covered.add(s.node.id);
+    journeys.push(j);
+  };
+  for (const u of useCases)
+    if (!ends(g, u.id, true).length)
+      add(u);
+  for (const u of useCases)
+    if (!covered.has(u.id))
+      add(u);
+  const out = /* @__PURE__ */ new Map();
+  const of = (person2) => {
+    const key2 = person2?.id ?? null;
+    if (!out.has(key2))
+      out.set(key2, { person: person2, starts: [], alone: [], partOf: [] });
+    return out.get(key2);
+  };
+  for (const j of journeys) {
+    const people2 = peopleOf(g, j.node.id);
+    if (!j.next.length) {
+      for (const p of people2.length ? people2 : [null])
+        of(p).alone.push(j.node);
+      continue;
+    }
+    const [whose = null] = people2;
+    of(whose).starts.push(j);
+    const theirs = /* @__PURE__ */ new Map();
+    for (const s of stopsOf(j))
+      for (const p of peopleOf(g, s.node.id))
+        if (p !== whose)
+          theirs.set(p, [...theirs.get(p) ?? [], s.node]);
+    for (const [p, stops] of theirs)
+      of(p).partOf.push({ start: j.node, stops });
+  }
+  const length = (p) => Math.max(0, ...p.starts.map((s) => stopsOf(s).length));
+  for (const p of out.values())
+    p.starts.sort((a, b) => stopsOf(b).length - stopsOf(a).length || byTitle6(a.node, b.node));
+  return [...out.values()].sort((a, b) => Number(!a.person) - Number(!b.person) || length(b) - length(a) || b.alone.length - a.alone.length || (a.person && b.person ? byTitle6(a.person, b.person) : 0));
+}
+
+// dist/src/tiles.js
+function rowOf2(start) {
+  const cols = [];
+  const place = (s, k, from2) => {
+    (cols[k] ??= []).push({ id: s.node.id, ...from2 && from2.node.id !== cols[k - 1][0].id ? { after: from2.node.id } : {} });
+    for (const n of s.next)
+      place(n, k + 1, s);
+  };
+  place(start, 0);
+  return { goal: field(start.node, "goal") ?? start.node.title, cols };
+}
+var once = (xs, key2) => [...new Map(xs.map((x) => [key2(x), x])).values()];
+function stepOf(g, j, s) {
+  const own = s.calls.length + s.reads.length + s.changes.length > 0;
+  const linked = (type) => own ? [] : j.needs.filter((b) => b.node.type === type && b.steps.includes(s.id));
+  const data = own ? [] : j.data.filter((b) => b.node.type === "concept" && b.steps.includes(s.id));
+  const concept = (n) => ({ name: n.title, db: null, concept: n.id });
+  return {
+    id: s.id,
+    n: s.n,
+    when: s.when ?? null,
+    title: s.title,
+    person: s.person ?? null,
+    system: s.system ?? null,
+    at: s.at,
+    count: s.count,
+    sharing: s.sharing,
+    files: once(s.code.map((c) => {
+      const path = c.replace(/^code:/, "").replace(/#.*$/, "");
+      return { path, node: s.nodes.find((n) => path.startsWith(`${field(n, "repo")}/`))?.id ?? null };
+    }), (f) => f.path),
+    calls: [...s.calls.map((c) => ({ name: g.byId.get(c)?.title ?? c, node: g.byId.has(c) ? c : null })), ...linked("integration").map((b) => ({ name: b.node.title, node: b.node.id }))],
+    reads: [...s.reads.map((t) => ({ name: t.name, db: t.db, concept: null })), ...data.filter((b) => !b.writes?.includes(s.id)).map((b) => concept(b.node))],
+    changes: [...s.changes.map((t) => ({ name: t.name, db: t.db, concept: null })), ...data.filter((b) => b.writes?.includes(s.id)).map((b) => concept(b.node))]
+  };
+}
+function waysOf(g, u, apps) {
+  const ways = journeysOf(g, u).map((j) => ({
+    app: j.app?.id ?? null,
+    steps: j.steps.map((s) => stepOf(g, j, s)),
+    none: null,
+    read: j.read,
+    traffic: j.traffic ? { source: j.traffic.source, from: j.traffic.from, to: j.traffic.to, counted: j.traffic.counted, arrivesFrom: [...j.traffic.arrivesFrom].sort((a, b) => b[1] - a[1]) } : null
+  }));
+  const rest = ways.some((w) => !w.app) ? [] : ways.length || apps.length ? apps.filter((a) => !ways.some((w) => w.app === a)) : [null];
+  const why = (app) => {
+    if (app && u.reading?.nothing_in.includes(app))
+      return "not-here";
+    const code = app ? membersOf(g, app).code.length : g.edgesOf(u.id).filter((e) => e.type === "realizes" && g.live(e)).length;
+    return code ? "not-read" : "no-code";
+  };
+  return [...ways, ...rest.map((app) => ({ app, steps: [], none: why(app), read: null, traffic: null }))];
+}
+var answered = (a) => ({ by: a?.by ?? null, on: a?.on ?? "" });
+var toward = (s, mine) => mine.has(s.node.id) ? s : { ...s, next: s.next.filter((n) => stopsOf(n).some((x) => mine.has(x.node.id))).map((n) => toward(n, mine)) };
+var unique3 = (xs) => [...new Set(xs)];
+var from = (g, id, type) => g.edgesOf(id).filter((e) => e.type === type && e.from === id && g.live(e));
+function tiles(g, results = []) {
+  const all = decisions(g).filter((d) => d.picked !== null || isOpen(d));
+  const views = all.map((d) => {
+    const on = comesUp(g, d);
+    return {
+      id: d.gap.id,
+      ask: d.gap.question,
+      who: d.gap.route_to ?? null,
+      note: d.gap.notes ?? null,
+      rule: d.rule?.id ?? null,
+      sides: d.sides.map((s) => ({ says: s.option.says, more: s.option.more ?? null, backers: s.backers, names: s.names, code: once(s.code.map((c) => ({ path: c.path, node: c.node?.id ?? null })), (c) => c.path), rule: s.option.rule ?? null })),
+      on,
+      about: on.length ? [] : unique3([...d.gap.about.filter((id) => g.byId.get(id)?.type === "implementation"), ...d.sides.flatMap((s) => s.code.flatMap((c) => c.node?.id ?? []))]),
+      answer: d.picked === null ? null : { option: d.picked, ...answered(d.gap.answer), why: d.gap.answer?.why ?? null }
+    };
+  });
+  const uses = /* @__PURE__ */ new Map();
+  for (const u of g.ofType("use_case")) {
+    if (u.status === "contradicted")
+      continue;
+    const rules = g.edgesOf(u.id).filter((e) => e.type === "constrains" && e.to === u.id && g.live(e)).map((e) => e.from);
+    const { before, next } = besides(g, u.id);
+    const apps2 = appsOf(g, u.id).map((a) => a.id);
+    uses.set(u.id, {
+      id: u.id,
+      who: peopleOf(g, u.id).map((p) => p.id),
+      why: from(g, u.id, "advances").map((e) => e.to),
+      apps: apps2,
+      results: results.filter((r) => r.useCase === u.id),
+      rules: unique3([...rules, ...views.filter((d) => d.rule && d.on.some((x) => x.useCase === u.id)).map((d) => d.rule)]),
+      ways: waysOf(g, u, apps2),
+      before: before.map((n) => n.id),
+      next: next.map((n) => n.id)
+    });
+  }
+  const everyone = journeysByPerson(g);
+  const people2 = everyone.map(({ person: person2, starts, alone, partOf }) => {
+    const others = partOf.map((x) => {
+      const start = everyone.flatMap((p) => p.starts).find((s) => s.node.id === x.start.id);
+      return { ...rowOf2(toward(start, new Set(x.stops.map((n) => n.id)))), whose: peopleOf(g, x.start.id)[0]?.id ?? null, mine: x.stops.map((n) => n.id) };
+    });
+    const own = unique3([...starts.flatMap(stopsOf).map((s) => s.node.id), ...alone.map((n) => n.id), ...others.flatMap((x) => x.mine)]);
+    return { id: person2?.id ?? null, starts: starts.map(rowOf2), alone: alone.map((n) => n.id), partOf: others, uses: own, apps: unique3(own.flatMap((id) => uses.get(id).apps)) };
+  });
+  const byTitle7 = (a, b) => a.title.localeCompare(b.title);
+  for (const p of g.ofType("persona").sort(byTitle7))
+    if (p.status !== "contradicted" && !people2.some((x) => x.id === p.id))
+      people2.push({ id: p.id, starts: [], alone: [], partOf: [], uses: [], apps: [] });
+  const apps = g.ofType("app").filter((a) => a.status !== "contradicted").sort(byTitle7).map((a) => {
+    const m = membersOf(g, a.id);
+    const own = m.useCases.filter((u) => uses.has(u.id)).map((u) => u.id);
+    const code = m.code.filter((c) => c.status !== "contradicted").map((c) => c.id);
+    return {
+      id: a.id,
+      owner: field(a, "owner") ?? null,
+      uses: own,
+      people: unique3(own.flatMap((id) => uses.get(id).who)),
+      code,
+      servers: unique3([a.id, ...code].flatMap((id) => serversOf(g, id).map((s) => s.id))),
+      databases: unique3([...databasesOf(g, a.id), ...code.flatMap((id) => databasesReached(g, g.byId.get(id)))].map((d) => d.id))
+    };
+  });
+  const reasons = g.repo.gaps.flatMap((gap) => {
+    const on = gap.about.filter((id) => uses.has(id));
+    const r = on.length ? reasonsFor(g, on[0]).find((x) => x.gap === gap) : void 0;
+    return r ? [{ id: gap.id, on, who: gap.route_to ?? null, says: r.says, from: gap.notes ?? null, answer: r.answer ? { ...answered(r.answer), agreed: !!r.answer.agreed } : null }] : [];
+  });
+  const dark = new Set(coverage(g).darkCode);
+  const empty = (s) => {
+    const r = runningOn(g, s.id);
+    return !r.apps.length && !r.code.length && !r.databases.length;
+  };
+  return {
+    people: people2,
+    apps,
+    uses: [...uses.values()],
+    decisions: views,
+    rules: Object.fromEntries(g.ofType("rule").filter((r) => r.status !== "contradicted").map((r) => [r.id, doingAbout(g, r).map((x) => ({ code: x.code.id, path: x.path, words: x.words, state: x.state, decision: x.on?.decision ?? null, side: x.on?.side ?? null }))])),
+    reasons,
+    // Code with a step that runs it leads to somebody, even when nobody is named for the use case.
+    loose: [...g.ofType("implementation").filter((c) => dark.has(c.id) && c.status !== "contradicted" && !inUnreadApp(g, c.id)), ...g.ofType("server").filter((s) => s.status !== "contradicted" && empty(s))].sort(byTitle7).map((n) => n.id)
+  };
+}
+
+// dist/src/pages.js
 var HEADINGS = {
   comes_after: ["Comes after", "What comes next"],
   advances: ["Objectives it advances", "Use cases that advance it"],
@@ -11419,10 +12324,10 @@ var HEADINGS = {
   refines: ["Part of", "Broken down into"],
   realizes: ["Delivers", "Built in"],
   constrains: ["Applies to", "Rules that apply"],
-  enforces: ["Enforces", "Enforced in"],
-  about: ["Concepts it uses", "Rules that use this concept"],
+  enforces: ["Follows", "Followed in"],
+  about: ["Words it uses", "Rules that use it"],
   implements: ["Implements", "Implemented in"],
-  depends_on: ["Depends on", "Used by"],
+  depends_on: ["Uses", "Used by"],
   relates_to: ["Related", "Related"],
   happens_in: ["Happens in", "Used for"],
   part_of: ["Belongs to", "Built from"],
@@ -11433,41 +12338,36 @@ var HEADINGS = {
 };
 var FIELD_LABELS = [
   ["also_called", "Also called"],
-  ["goal", "Goal"],
-  ["measure", "Measure"],
+  ["measure", "Measured by"],
   ["rationale", "Why"],
   ["applies_when", "Applies when"],
   ["notes", "Notes"],
-  ["owner", "Owner"],
+  ["owner", "Who to ask"],
   ["environment", "Environment"],
   ["hosts", "Hosts"],
   ["os", "Operating system"],
   ["platform", "Platform"],
   ["hosting", "Hosting"],
-  ["engine", "Engine"],
-  ["repo", "Repo"]
+  ["engine", "Engine"]
 ];
 function lead(n) {
   for (const key2 of ["statement", "definition", "goal", "summary"]) {
-    const text = field(n, key2);
-    if (text)
-      return { key: key2, text, kind: key2 === "statement" ? "statement" : key2 === "definition" ? "definition" : "summary" };
+    const text3 = field(n, key2);
+    if (text3)
+      return { key: key2, text: text3 };
   }
-  return { key: "", text: "", kind: "summary" };
+  return { key: "", text: "" };
 }
-function listData(g, generatedAt, calls) {
-  const ref = (id) => {
-    const n = g.byId.get(id);
-    return { id, title: n.title, type: n.type, trust: g.trust(id), gist: gist(n) };
-  };
-  const sortRefs = (xs) => xs.sort((a, b) => a.title.localeCompare(b.title));
-  const qs = questions(g);
+var sentences = (text3) => text3.split(/(?<=[a-z0-9)”"'][.!?])\s+(?=[A-Z“"'])/).map((s) => s.trim()).filter(Boolean);
+function pagesData(g, generatedAt, { results } = {}) {
+  const title = (id) => g.byId.get(id).title;
+  const byTitle7 = (xs) => xs.sort((a, b) => title(a.id).localeCompare(title(b.id)));
   const shared = sharedIds(g);
   const inSystem = new Set(systemView(g, shared).nodes.map((n) => n.id));
-  const ofType = (ids, type) => sortRefs([...new Set(ids)].filter((x) => g.byId.get(x)?.type === type).map(ref));
+  const ofType = (ids, type) => byTitle7([...new Set(ids)].filter((x) => g.byId.get(x)?.type === type).map((id) => ({ id })));
   const page = (n) => {
     const l = lead(n);
-    const live5 = g.edgesOf(n.id).filter((e) => e.status !== "contradicted");
+    const live5 = g.edgesOf(n.id).filter((e) => g.live(e) || e.from === e.to);
     const groups = /* @__PURE__ */ new Map();
     for (const e of live5) {
       const out = e.from === n.id;
@@ -11477,198 +12377,174 @@ function listData(g, generatedAt, calls) {
     }
     const order = Object.keys(HEADINGS);
     const rank3 = (xs) => (order.indexOf(xs[0].e.type) + order.length + 1) % (order.length + 1);
-    const sections = [...groups].sort((a, b) => rank3(a[1]) - rank3(b[1])).map(([heading, xs]) => ({
-      heading,
-      items: sortRefs(xs.map(({ e, other }) => ({ ...ref(other), linkStatus: e.status, evidence: e.evidence ?? null, note: e.note ?? null, link: { from: e.from, type: e.type, to: e.to } })))
-    }));
-    const derived = [];
-    if (n.type === "objective") {
-      const ucs = [...g.reach(n.id, "down")].filter((x) => g.byId.get(x)?.type === "use_case");
-      const people2 = ucs.flatMap((u) => g.neighbors(u, "up").filter((x) => g.byId.get(x)?.type === "persona"));
-      if (people2.length)
-        derived.push({ heading: "People it serves", items: ofType(people2, "persona") });
-    }
-    if (n.type === "persona") {
-      const ucs = [...g.reach(n.id, "down")].filter((x) => g.byId.get(x)?.type === "use_case");
-      const objectives = ucs.flatMap((u) => [...g.reach(u, "up")]);
-      if (objectives.length)
-        derived.push({ heading: "Objectives their work advances", items: ofType(objectives, "objective") });
-    }
+    const sections = [...groups].sort((a, b) => rank3(a[1]) - rank3(b[1])).map(([heading, xs]) => ({ heading, items: byTitle7([...new Map(xs.map(({ other }) => [other, { id: other }])).values()]) }));
+    const add = (heading, items) => {
+      if (items.length)
+        sections.push({ heading, items });
+    };
+    const peopleOf2 = (ucs) => ucs.flatMap((u) => g.neighbors(u, "up").filter((x) => g.byId.get(x)?.type === "persona"));
+    if (n.type === "objective")
+      add("People it serves", ofType(peopleOf2([...g.reach(n.id, "down")].filter((x) => g.byId.get(x)?.type === "use_case")), "persona"));
     if (n.type === "app") {
-      const ucs = membersOf(g, n.id).useCases.map((u) => u.id);
-      const people2 = ucs.flatMap((u) => g.neighbors(u, "up").filter((x) => g.byId.get(x)?.type === "persona"));
-      const objectives = ucs.flatMap((u) => [...g.reach(u, "up")]);
-      if (people2.length)
-        derived.push({ heading: "People who use it", items: ofType(people2, "persona") });
-      if (objectives.length)
-        derived.push({ heading: "Objectives it serves", items: ofType(objectives, "objective") });
       const libs = librariesOf(g, n.id).filter((l2) => !g.edgesOf(l2.id).some((e) => e.type === "part_of" && e.from === l2.id && e.to === n.id));
-      if (libs.length)
-        derived.push({ heading: "Libraries it builds in", items: libs.map((l2) => ({ ...ref(l2.id), ...shared.has(l2.id) ? { note: `also in ${appsBuilding(g, l2.id).filter((a) => a.id !== n.id).map((a) => a.title).join(", ")}` } : {} })) });
+      add("Libraries it builds in", libs.map((l2) => ({ id: l2.id, ...shared.has(l2.id) ? { note: `also in ${appsBuilding(g, l2.id).filter((a) => a.id !== n.id).map((a) => a.title).join(", ")}` } : {} })));
     }
     if (n.type === "server") {
       const { apps } = runningOn(g, n.id);
-      const viaCode = apps.filter((a) => !g.edgesOf(n.id).some((e) => e.type === "runs_on" && e.from === a.id));
-      if (viaCode.length)
-        derived.push({ heading: "Apps whose code runs here", items: viaCode.map((a) => ref(a.id)) });
-      const ucs = apps.flatMap((a) => membersOf(g, a.id).useCases.map((u) => u.id));
-      const people2 = [...g.reach(n.id, "up"), ...ucs].flatMap((x) => g.byId.get(x)?.type === "persona" ? [x] : g.neighbors(x, "up").filter((y) => g.byId.get(y)?.type === "persona"));
-      if (people2.length)
-        derived.push({ heading: "People who depend on it", items: ofType(people2, "persona") });
+      add("Apps whose code runs here", apps.filter((a) => !g.edgesOf(n.id).some((e) => e.type === "runs_on" && e.from === a.id)).map((a) => ({ id: a.id })));
     }
     if (n.type === "database") {
       const { apps } = usersOf(g, n.id);
-      const viaCode = apps.filter((a) => !g.edgesOf(n.id).some((e) => e.type === "uses" && e.from === a.id));
-      if (viaCode.length)
-        derived.push({ heading: "Apps whose code uses it", items: viaCode.map((a) => ref(a.id)) });
-      const ucs = apps.flatMap((a) => membersOf(g, a.id).useCases.map((u) => u.id));
-      const people2 = [...g.reach(n.id, "up"), ...ucs].flatMap((x) => g.byId.get(x)?.type === "persona" ? [x] : g.neighbors(x, "up").filter((y) => g.byId.get(y)?.type === "persona"));
-      if (people2.length)
-        derived.push({ heading: "People who depend on it", items: ofType(people2, "persona") });
+      add("Apps whose code uses it", apps.filter((a) => !g.edgesOf(n.id).some((e) => e.type === "uses" && e.from === a.id)).map((a) => ({ id: a.id })));
     }
     if (n.type === "concept") {
-      const kept = storesOf(g, n.id).filter((s) => s.database);
       const side = (label2, xs) => xs.length ? `${label2} ${xs.map(touchName).join(", ")}` : "";
-      if (kept.length)
-        derived.push({ heading: "Kept in", items: kept.map((s) => ({ ...ref(s.database.id), note: [side("written by", s.writers), side("read by", s.readers)].filter(Boolean).join("; ") })) });
+      add("Kept in", storesOf(g, n.id).filter((s) => s.database).map((s) => ({ id: s.database.id, note: [side("written by", s.writers), side("read by", s.readers)].filter(Boolean).join("; ") })));
     }
-    if (isLibrary(n)) {
-      const apps = appsBuilding(g, n.id);
-      if (apps.length)
-        derived.push({ heading: apps.length > 1 ? "Shared by these apps" : "Built into", items: apps.map((a) => ref(a.id)) });
-    }
-    const beside = (x) => ({ ...ref(x.id), where: appsOf(g, x.id).map((a) => a.title).join(", ") });
-    const { before, next } = n.type === "use_case" ? besides(g, n.id) : { before: [], next: [] };
-    const behind = (b) => ({ ...ref(b.node.id), steps: b.steps, writes: !!b.writes });
-    const journeys = n.type !== "use_case" ? [] : journeysOf(g, n).map((j) => ({
-      app: j.app ? ref(j.app.id) : null,
-      steps: j.steps.map((s) => ({ id: s.id, n: s.n, title: s.title, person: s.person ?? null, system: s.system ?? null, inferred: s.inferred, stamp: s.stamp ?? null, count: s.count, code: s.code.map((c2) => c2.slice("code:".length)), at: s.at })),
-      traffic: j.traffic ? { note: trafficNote(j.traffic), counted: j.traffic.counted, arrivesFrom: [...j.traffic.arrivesFrom].sort((a, b) => b[1] - a[1]) } : null,
-      needs: j.needs.map(behind),
-      data: j.data.map(behind),
-      before: before.map(beside),
-      next: next.map(beside)
-    }));
-    const top = n.type === "objective" || n.type === "persona" || n.type === "app";
-    const { whys, more } = whySentences(g, n.id, 8);
+    if (isLibrary(n))
+      add(appsBuilding(g, n.id).length > 1 ? "Shared by these apps" : "Built into", appsBuilding(g, n.id).map((a) => ({ id: a.id })));
+    const read = isRead(n.type), trust = g.trust(n.id), doc = docOrigin(n);
     return {
       id: n.id,
       type: n.type,
       title: n.title,
       names: fieldList(n, "also_called"),
-      trust: g.trust(n.id),
-      inSystem: inSystem.has(n.id),
       lead: l.text,
-      leadKind: l.kind,
       leadKey: l.key,
       summary: l.key !== "summary" ? field(n, "summary") ?? null : null,
-      fields: FIELD_LABELS.filter(([k]) => k !== l.key && fieldList(n, k).length).map(([k, label2]) => ({ label: label2, value: fieldList(n, k).join(", ") })),
-      caveats: fieldList(n, "caveats"),
+      /** What some code does, a line for each thing. */
+      does: read ? sentences(field(n, "summary") ?? "") : null,
+      /** Who said it. Empty for what was read from the code, and for what nobody has said yet. */
+      backers: read ? [] : backersOf(n),
+      /** Worked out from code or documents, out of date, or wrong. Null for anything a person stands behind. */
+      state: read ? null : trust === "inferred" ? "guess" : trust === "needs-recheck" ? "old" : trust === "known-false" ? "false" : null,
+      old: doc ? docNote(doc) : null,
+      read: read ? checkedAt(n)?.day ?? null : null,
+      repo: field(n, "repo") ?? null,
       paths: fieldList(n, "paths"),
-      review: n.review,
-      sources: (n.review.sources ?? []).map(sourceView),
-      file: n.file,
-      falseLinks: g.edgesOf(n.id).filter((e) => e.status === "contradicted").map((e) => ({ sentence: falseSentence(g, e), note: e.note ?? null, other: e.from === n.id ? e.to : e.from })),
-      journeys,
-      sections,
-      derived,
-      // null: nothing sits above this type, so there is no "why" to read back.
-      whys: top ? null : whys.map((w) => ({ parts: w.parts, trust: w.trust })),
-      morePaths: more,
-      questions: qs.filter((q) => q.about === n.id).map((q) => ({ kind: q.kind, category: q.category ?? null, text: q.text, routeTo: q.routeTo ?? null }))
+      fields: FIELD_LABELS.filter(([k]) => k !== l.key && fieldList(n, k).length).map(([k, label2]) => ({ key: k, label: label2, value: fieldList(n, k).join(", ") })),
+      caveats: fieldList(n, "caveats"),
+      inSystem: inSystem.has(n.id),
+      sections
     };
   };
-  const c = coverage(g);
+  const asks = waiting(g).filter((q) => q.kind !== "To decide" && q.kind !== "Why");
   return {
     name: g.repo.config.name,
     generatedAt,
-    trustWords: TRUST_WORDS,
-    // Who can answer, in the order Home lists them, and what each kind of question means.
-    categories: [...CATEGORIES, { id: null, label: UNSORTED_LABEL }],
-    questionKinds: Object.entries(QUESTION_KINDS).map(([kind, k]) => ({ kind, means: k.means })),
-    linkVerbs: Object.fromEntries(g.repo.config.links.map((l) => [l.id, l.verb])),
-    calls: calls ? { mode: calls.mode } : null,
-    layers: LAYERS,
-    types: g.repo.config.types.map((t) => ({ id: t.id, label: t.label, plural: t.plural, layer: t.layer, count: g.ofType(t.id).length })),
-    pages: g.nodes.map(page),
-    objectives: sortRefs(g.ofType("objective").map((o) => ref(o.id))).map((o) => ({
-      ...o,
-      useCases: sortRefs(g.edgesOf(o.id).filter((e) => e.type === "advances" && e.to === o.id && g.live(e)).map((e) => ({ ...ref(e.from), personas: ofType(g.neighbors(e.from, "up"), "persona") })))
-    })),
-    coverage: {
-      codeToPersona: c.codeToPersona,
-      codeToObjective: c.codeToObjective,
-      rulesEnforced: c.rulesEnforced,
-      useCasesWithObjective: c.useCasesWithObjective,
-      reviewed: c.reviewed
-    },
-    knownFalse: c.contradictions.map((x) => ({
-      from: ref(x.from),
-      to: ref(x.to),
-      verb: g.linkTypes.get(x.type)?.verb ?? x.type.replace(/_/g, " "),
-      sentence: falseSentence(g, x),
-      note: x.note
-    })),
-    questions: qs.map((q) => ({ kind: q.kind, category: q.category ?? null, text: q.text, about: q.about && g.byId.has(q.about) ? ref(q.about) : null, routeTo: q.routeTo ?? null }))
+    /** Whether anyone gave test results. Without them the pages say nothing about tests. */
+    tests: !!results,
+    types: g.repo.config.types.map((t) => ({ id: t.id, label: t.label, plural: t.plural, question: LAYERS.find((l) => l.id === t.layer)?.question ?? "" })),
+    ...tiles(g, results),
+    /** What the code doesn't say, and nobody has either. `recorded`: somebody wrote it down, so it isn't the map's shape asking. */
+    asks: asks.map((q) => ({ kind: q.kind, means: QUESTION_KINDS[q.kind].means, ask: q.ask ?? q.text, because: q.because ?? null, about: q.gap ? g.repo.gaps.find((x) => x.id === q.gap).about.filter((id) => g.byId.has(id)) : q.about && g.byId.has(q.about) ? [q.about] : [], who: q.routeTo ?? null, recorded: !!q.gap })),
+    /** Questions that waited for a person until reading the code answered them. */
+    settled: g.repo.gaps.filter((x) => x.status === "answered" && x.answer?.says && x.answer.code.length).map((x) => ({ ask: x.question, says: x.answer.says, about: x.about.filter((id) => g.byId.has(id)) })),
+    pages: g.nodes.map(page)
   };
 }
 
 // dist/src/viz.js
-var TEXT_FIELDS = ["summary", "statement", "definition", "goal", "measure", "rationale", "applies_when", "notes", "owner", "repo"];
-function mapData(g, focus) {
-  const layerRank = new Map(LAYERS.map((l, i) => [l.id, i]));
-  return {
-    name: g.repo.config.name,
-    generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
-    focus: focus ?? null,
-    types: Object.fromEntries(g.repo.config.types.map((t) => [t.id, { label: t.label, plural: t.plural, layer: t.layer, layerRank: layerRank.get(t.layer) ?? 9 }])),
-    links: Object.fromEntries(g.repo.config.links.map((l) => [l.id, { up: l.up, verb: l.verb }])),
-    nodes: g.nodes.map((n) => {
-      const out = { id: n.id, type: n.type, title: n.title, trust: g.trust(n.id) };
-      for (const f of TEXT_FIELDS)
-        if (typeof n.fields[f] === "string")
-          out[f] = n.fields[f];
-      for (const f of ["paths", "caveats", "also_called"]) {
-        const v = fieldList(n, f);
-        if (v.length)
-          out[f] = v;
-      }
-      const sources = (n.review.sources ?? []).map(sourceView);
-      if (sources.length)
-        out.sources = sources;
-      if (n.review.author)
-        out.author = n.review.author;
-      const { whys, more } = whySentences(g, n.id);
-      if (whys.length) {
-        out.why = whys.map((w) => ({ parts: w.parts, trust: w.trust }));
-        if (more)
-          out.morePaths = more;
-      }
-      return out;
-    }),
-    edges: g.edges.map((e) => ({ from: e.from, to: e.to, type: e.type, status: e.status, ...e.note ? { note: e.note } : {}, ...e.evidence ? { evidence: e.evidence } : {} })),
-    gaps: g.repo.gaps.filter((x) => x.status === "open").map((x) => ({ id: x.id, kind: x.kind, category: gapCategory(g, x) ?? null, question: x.question, ...x.found ? { found: x.found } : {}, route_to: x.route_to, about: x.about })),
-    categories: [...CATEGORIES, { id: null, label: UNSORTED_LABEL }],
-    coverage: coverage(g),
-    system: systemData(g)
-  };
-}
 function systemData(g) {
   const view = systemView(g);
-  return { nodes: view.nodes, links: view.links, blast: Object.fromEntries(blastAll(g, view)), picks: Object.fromEntries(picksAll(g, view)), showDefault: SHOW_DEFAULT };
+  return {
+    // A repo can rename a type for its people ("System" for "App"), and System uses its words.
+    types: Object.fromEntries(g.repo.config.types.map((t) => [t.id, { label: t.label, plural: t.plural }])),
+    nodes: view.nodes.map((n) => ({ ...n, type: g.byId.get(n.id).type, title: g.byId.get(n.id).title })),
+    // What is there and what needs what. A link somebody said isn't real is left out rather than drawn as wrong.
+    links: view.links.filter((l) => l.trust !== "known-false").map(({ trust: _, ...l }) => l),
+    blast: Object.fromEntries(blastAll(g, view)),
+    picks: Object.fromEntries(picksAll(g, view)),
+    showDefault: SHOW_DEFAULT
+  };
 }
 function templatePath(file = "map.html") {
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join4(here, "..", "..", "viz", file);
+  const here = dirname2(fileURLToPath(import.meta.url));
+  return join5(here, "..", "..", "viz", file);
 }
 var asScriptJson = (x) => JSON.stringify(x).replace(/</g, "\\u003c");
-function renderMap(g, focus, calls) {
-  const template = readFileSync4(templatePath(), "utf8");
-  const data = mapData(g, focus);
-  const json = asScriptJson(data);
-  const list3 = readFileSync4(templatePath("list.html"), "utf8").replace("__ORBIT_LIST_DATA__", () => asScriptJson(listData(g, data.generatedAt, calls)));
-  const title = `${g.repo.config.name} \xB7 Orbit`.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  return template.replace("__ORBIT_TITLE__", title).replace("__ORBIT_DATA__", () => json).replace("__ORBIT_LIST__", () => list3);
+var asText = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function renderMap(g, { focus, ...options } = {}) {
+  const fill = {
+    __ORBIT_TITLE__: asText(`${g.repo.config.name} \xB7 Orbit`),
+    __ORBIT_NAME__: asText(g.repo.config.name),
+    __ORBIT_APPS__: asText(g.nodeTypes.get("app")?.plural ?? "Apps"),
+    __ORBIT_SYSTEM_DATA__: asScriptJson(systemData(g)),
+    __ORBIT_PAGES__: readFileSync5(templatePath("pages.html"), "utf8").replace("__ORBIT_PAGES_DATA__", () => asScriptJson({ ...pagesData(g, (/* @__PURE__ */ new Date()).toISOString(), options), focus: focus && g.byId.has(focus) ? focus : null }))
+  };
+  return readFileSync5(templatePath(), "utf8").replace(/__ORBIT_[A-Z_]+__/g, (key2) => fill[key2] ?? key2);
+}
+
+// dist/src/results.js
+var import_yaml5 = __toESM(require_dist(), 1);
+var isRaw4 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var text2 = (v) => typeof v === "string" && v.trim() ? v.trim() : void 0;
+var day = (v) => {
+  const s = v instanceof Date ? v.toISOString() : text2(v);
+  return s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : void 0;
+};
+var SHAPE = "It is a list under `results`, each with `use_case` and `result: passed` or `failed`, and `ran`, the day, on each or once at the top.";
+function readResults(g, file, name2 = "The results file") {
+  let doc;
+  try {
+    doc = (0, import_yaml5.parse)(file);
+  } catch {
+    throw new Error(`${name2} can't be read as JSON or YAML.`);
+  }
+  const rows = isRaw4(doc) ? doc.results : void 0;
+  if (!Array.isArray(rows))
+    throw new Error(`${name2} has no \`results\`. ${SHAPE}`);
+  const ran = day(doc.ran);
+  const notes = [];
+  const out = [];
+  const find = (type, v) => {
+    const n = g.byId.get(`${type}:${(text2(v) ?? "").replace(new RegExp(`^${type}:`), "")}`);
+    return n?.type === type ? n : void 0;
+  };
+  rows.forEach((r, i) => {
+    const which = isRaw4(r) ? text2(r.use_case) : void 0;
+    const say = (why) => notes.push(`Left out ${which ?? `result ${i + 1}`}: ${why}`);
+    if (!isRaw4(r) || !which)
+      return say(`it names no \`use_case\`. ${SHAPE}`);
+    const u = find("use_case", which);
+    if (!u)
+      return say("no use case on the map has that id.");
+    if (r.result !== "passed" && r.result !== "failed")
+      return say(`\`result\` is passed or failed, not ${JSON.stringify(r.result) ?? "missing"}.`);
+    const on = day(r.ran) ?? ran;
+    if (!on)
+      return say("nothing says which day it ran. Add `ran`, like 2026-12-23.");
+    const app = r.app == null ? void 0 : find("app", r.app);
+    if (r.app != null && !app)
+      return say(`no app on the map has the id ${text2(r.app) ?? "it gives"}.`);
+    if (app && !appsOf(g, u.id).includes(app))
+      return say(`the map doesn't have people doing it in ${app.title}.`);
+    const result = { useCase: u.id, ...app ? { app: app.id } : {}, passed: r.result === "passed", on };
+    if (!result.passed) {
+      const step = text2(r.step);
+      if (step && stepsOf(u).some((s) => s.id === step))
+        result.step = step;
+      else if (step)
+        notes.push(`${which} failed at ${step}, which isn't one of its steps on the map.`);
+      const says = text2(r.says)?.split("\n")[0].slice(0, 240);
+      if (says && leaksIn(says).length)
+        notes.push(`${which} failed with a message that looks like it holds an address or a password, so the message was left out.`);
+      else if (says)
+        result.says = says;
+    }
+    out.push(result);
+  });
+  return { results: pick(out, (r, had) => r.on > had.on || r.on === had.on && had.passed), notes };
+}
+var latest = (results) => pick(results, (r, had) => r.on >= had.on);
+function pick(results, over) {
+  const by = /* @__PURE__ */ new Map();
+  for (const r of results) {
+    const key2 = `${r.useCase} ${r.app ?? ""}`, had = by.get(key2);
+    if (!had || over(r, had))
+      by.set(key2, r);
+  }
+  return [...by.values()];
 }
 
 // dist/src/includes.js
@@ -11691,7 +12567,7 @@ var CSS = /\.(css|scss|less)$/i;
 var JS_TRY = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
 var SCRIPT = /\.(asp|inc|asa|aspx|ascx|vbs|vb|cls|bas)$/i;
 var readable = (path) => JS.test(path) || CSS.test(path) || ASP.test(path) || PROJECT.test(path) || SCRIPT.test(path) || /(^|\/)web\.config$|global\.asa$/i.test(path);
-var lineOf = (text, index) => text.slice(0, index).split("\n").length;
+var lineOf = (text3, index) => text3.slice(0, index).split("\n").length;
 var norm = (p) => posix.normalize(p.replace(/\\/g, "/")).replace(/^\.\//, "");
 var key = (repo, path) => `${repo.toLowerCase()}/${path.toLowerCase()}`;
 function readIncludes(repo, all, maps2) {
@@ -11933,13 +12809,13 @@ function includesText(r, limit = 25) {
 // dist/src/survey.js
 import { execFileSync as execFileSync3 } from "node:child_process";
 import { readdirSync as readdirSync2, statSync as statSync2 } from "node:fs";
-import { join as join5, relative as relative2, sep as sep2 } from "node:path";
-function copyOf(codeDir, day) {
+import { join as join6, relative as relative2, sep as sep2 } from "node:path";
+function copyOf(codeDir, day2) {
   const git2 = (...args) => execFileSync3("git", ["-C", codeDir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   try {
     const commit = git2("rev-parse", "--short=10", "HEAD");
     const branch = git2("rev-parse", "--abbrev-ref", "HEAD");
-    return { commit, ...branch !== "HEAD" ? { branch } : {}, uncommitted: !!git2("status", "--porcelain", "--untracked-files=no", "--", "."), verified_at: `${day}@${commit}` };
+    return { commit, ...branch !== "HEAD" ? { branch } : {}, uncommitted: !!git2("status", "--porcelain", "--untracked-files=no", "--", "."), verified_at: `${day2}@${commit}` };
   } catch {
     return null;
   }
@@ -11960,7 +12836,7 @@ function listCodeFiles(codeDir) {
       for (const name2 of readdirSync2(d).sort()) {
         if (name2.startsWith(".") || name2 === "node_modules")
           continue;
-        const p = join5(d, name2);
+        const p = join6(d, name2);
         if (statSync2(p).isDirectory())
           walk(p);
         else
@@ -12006,9 +12882,7 @@ function survey(g, allFiles, repoName, under) {
     if (!hit.length)
       continue;
     hit.forEach((f) => claimed.add(f));
-    const said = (e) => ![e.from, e.to].some((id) => isInferred(g.byId.get(id)));
-    const traces = g.reachesType(n.id, "persona", (e) => e.status === "confirmed") ? "reviewed" : g.reachesType(n.id, "persona", said) ? "unreviewed" : g.reachesType(n.id, "persona") ? "inferred" : "none";
-    mapped.push({ node: n, files: hit.length, traces });
+    mapped.push({ node: n, files: hit.length, traces: g.reachesType(n.id, "persona") });
   }
   const byFolder = /* @__PURE__ */ new Map();
   for (const f of files) {
@@ -12018,18 +12892,19 @@ function survey(g, allFiles, repoName, under) {
     byFolder.set(d, [...byFolder.get(d) ?? [], f]);
   }
   const unmapped = [...byFolder.entries()].map(([dir, fs]) => ({ dir, files: fs.length, sample: fs.slice(0, 3).map((f) => f.startsWith(dir) ? f.slice(dir.length) : f) })).sort((a, b) => b.files - a.files || a.dir.localeCompare(b.dir));
-  const byTitle6 = (a, b) => a.title.localeCompare(b.title);
+  const byTitle7 = (a, b) => a.title.localeCompare(b.title);
   return {
     repo: repoName,
     ...prefix ? { under: prefix } : {},
     files: files.length,
     wanting: {
-      useCases: c.orphanedUseCases.map((id) => g.byId.get(id)).sort(byTitle6),
-      rules: c.unenforcedRules.map((id) => g.byId.get(id)).sort(byTitle6)
+      useCases: c.orphanedUseCases.map((id) => g.byId.get(id)).sort(byTitle7),
+      rules: c.unenforcedRules.map((id) => g.byId.get(id)).sort(byTitle7)
     },
-    gone: gone.sort((a, b) => byTitle6(a.node, b.node)),
-    mapped: mapped.sort((a, b) => byTitle6(a.node, b.node)),
-    noPaths: noPaths.sort(byTitle6),
+    unread: g.ofType("use_case").filter((u) => u.status !== "contradicted" && !c.orphanedUseCases.includes(u.id) && !stepsOf(u).some((s) => s.read) && !u.reading?.nothing_in.length).filter((u) => !repoName || g.edgesOf(u.id).some((e) => e.type === "realizes" && e.to === u.id && field(g.byId.get(e.from), "repo") === repoName)).sort(byTitle7),
+    gone: gone.sort((a, b) => byTitle7(a.node, b.node)),
+    mapped: mapped.sort((a, b) => byTitle7(a.node, b.node)),
+    noPaths: noPaths.sort(byTitle7),
     unmapped,
     unmappedFiles: files.length - claimed.size
   };
@@ -12049,6 +12924,11 @@ function sourceRefs(g, repoName) {
     }
     if (field(n, "repo") !== repoName)
       continue;
+    for (const l of n.links)
+      for (const a of l.at ?? []) {
+        const [path, symbol] = split(a);
+        out.push([n, `${l.type} ${l.to} at ${a}`, path, symbol]);
+      }
     const calls = Array.isArray(n.fields.calls) ? n.fields.calls : [];
     for (const c of calls) {
       const at = c && typeof c === "object" ? c.at : void 0;
@@ -12066,13 +12946,42 @@ function sourceRefs(g, repoName) {
         const [path, symbol] = split(c.slice(`code:${repoName}/`.length));
         out.push([n, `step ${s.id}: ${c}`, path, symbol]);
       }
+  for (const gap of g.repo.gaps)
+    for (const c of [...gap.options.flatMap((o) => o.code), ...gap.answer?.code ?? []]) {
+      if (!c.startsWith(`code:${repoName}/`))
+        continue;
+      const [path, symbol] = split(c.slice(`code:${repoName}/`.length));
+      out.push([{ id: gap.id, title: gap.question }, c, path, symbol]);
+    }
   return out;
 }
 function sourceFiles(g, repoName, files) {
   const have = new Set(files);
-  return [...new Set(sourceRefs(g, repoName).filter(([, , path, symbol]) => symbol && have.has(path)).map(([, , path]) => path))];
+  return [...new Set(sourceRefs(g, repoName).map(([, , path]) => path).filter((p) => have.has(p)))];
 }
-function brokenSources(g, repoName, files, text) {
+var wordIn = (body, w, loose) => new RegExp(`(^|[^A-Za-z0-9_])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z0-9_])`, loose ? "i" : "").test(body);
+function brokenTables(g, repoName, text3, schemas = /* @__PURE__ */ new Map()) {
+  const out = [];
+  for (const n of g.ofType("use_case"))
+    for (const s of stepsOf(n).filter((x) => x.read)) {
+      const places = s.code.map(refOf).filter((r) => !!r), here = places.filter((r) => r.repo === repoName);
+      if (!here.length)
+        continue;
+      const bodies = here.map((r) => text3(r.path)).filter((b) => b !== void 0);
+      for (const t of /* @__PURE__ */ new Set([...s.reads, ...s.changes])) {
+        const schema = schemas.get(t.db), table = t.name.split(".").pop();
+        const source = `step ${s.id}: ${tableName(t)}`;
+        if (out.some((b) => b.node === n && b.source === source))
+          continue;
+        if (schema && !schema.has(table.toLowerCase()))
+          out.push({ node: n, source, problem: "not in the database" });
+        else if (here.length === places.length && bodies.length && !bodies.some((b) => wordIn(b, table, true)))
+          out.push({ node: n, source, problem: "no table" });
+      }
+    }
+  return out;
+}
+function brokenSources(g, repoName, files, text3) {
   const have = new Set(files);
   const isFolder = (p) => files.some((f) => f.startsWith(p.replace(/\/?$/, "/")));
   const out = [];
@@ -12084,10 +12993,9 @@ function brokenSources(g, repoName, files, text) {
     }
     if (!symbol)
       continue;
-    const body = text(path) ?? "";
+    const body = text3(path) ?? "";
     const loose = /\.(asp|aspx|asa|inc|vb|vbs|cls|bas|frm)$/i.test(path);
-    const word = (w) => new RegExp(`(^|[^A-Za-z0-9_])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z0-9_])`, loose ? "i" : "").test(body);
-    if (!symbol.split(".").every(word))
+    if (!symbol.split(".").every((w) => wordIn(body, w, loose)))
       out.push({ node, source, problem: "no symbol" });
   }
   return out.sort((a, b) => a.node.title.localeCompare(b.node.title) || a.source.localeCompare(b.source));
@@ -12096,20 +13004,33 @@ function surveyText(g, s) {
   const t = (n) => `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`;
   const out = [`${s.repo ?? "Code"}${s.under ? ` ${s.under}` : ""} against ${g.repo.config.name}: ${s.files} file${s.files === 1 ? "" : "s"}`, ...s.copy === void 0 ? [] : [copyLine(s.copy)], ""];
   if (!g.nodes.some((n) => ["objective", "persona", "use_case", "rule"].includes(n.type))) {
-    out.push("The map holds no business knowledge yet, so this code has nothing to attach to. Start with an interview about what the business does and who it is for; until then a survey can only list code and ask what it is for.", "");
+    out.push("Nothing is on the map yet about what people do here. Read it out of the code: who can sign in, what each of them can do, and how. What it should do, and why, still has to come from people.", "");
   }
   if (s.wanting.useCases.length || s.wanting.rules.length) {
     out.push("Start here. The map says these exist and no code is tied to them; look for them in this repo:");
     for (const n of s.wanting.useCases)
-      out.push(`  ${n.id}  ${t(n)}: nothing implements it`);
+      out.push(`  ${n.id}  ${n.title}: nobody has found its code`);
     for (const n of s.wanting.rules)
-      out.push(`  ${n.id}  ${t(n)}: no code enforces it`);
+      out.push(`  ${n.id}  ${t(n)}: nothing in the code follows it`);
+    out.push("");
+  }
+  if (s.unread.length) {
+    out.push(`Code found, not read yet (${s.unread.length}). Read how each is done:`);
+    for (const n of s.unread)
+      out.push(`  ${n.id}  ${n.title}`);
     out.push("");
   }
   if (s.broken?.length) {
-    out.push(`Sources that point at nothing (${s.broken.length}). The code moved, or the source was written wrong:`);
+    const why = { "no file": "no such file", "no symbol": "the file doesn't contain that symbol", "no table": "none of that step's files names the table", "not in the database": "the database has no such table" };
+    out.push(`What the map says about this code and the code doesn't bear out (${s.broken.length}). The code moved, or it was read wrong:`);
     for (const b of s.broken)
-      out.push(`  ${b.node.id}  ${b.source}: ${b.problem === "no file" ? "no such file" : "the file doesn't contain that symbol"}`);
+      out.push(`  ${b.node.id}  ${b.source}: ${why[b.problem]}`);
+    out.push("");
+  }
+  if (s.notThere?.length) {
+    out.push(`This code writes to things the database doesn't have (${s.notThere.length}). It fails when it runs, so what it says it does is not what happens:`);
+    for (const x of s.notThere)
+      out.push(`  ${x.table}${x.column ? `.${x.column}` : ""}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
     out.push("");
   }
   if (s.gone.length) {
@@ -12120,9 +13041,8 @@ function surveyText(g, s) {
   }
   if (s.mapped.length) {
     out.push(`On the map (${s.mapped.length}):`);
-    const why = { reviewed: "traces to a person", unreviewed: "traces to a person on unreviewed links only", inferred: "traces to a person only through inferred knowledge", none: "dark: traces to no one" };
     for (const x of s.mapped)
-      out.push(`  ${t(x.node)}: ${x.files} file${x.files === 1 ? "" : "s"}, ${why[x.traces]}`);
+      out.push(`  ${x.node.title}: ${x.files} file${x.files === 1 ? "" : "s"}${x.traces ? "" : ", and nobody's work leads to it"}`);
     out.push("");
   }
   if (s.noPaths.length) {
@@ -12132,21 +13052,124 @@ function surveyText(g, s) {
     out.push(`Not on the map: ${s.unmappedFiles} file${s.unmappedFiles === 1 ? "" : "s"} in ${s.unmapped.length} folder${s.unmapped.length === 1 ? "" : "s"}`);
     for (const u of s.unmapped)
       out.push(`  ${u.dir.padEnd(32)} ${String(u.files).padStart(5)}  e.g. ${u.sample.join(", ")}`);
-    out.push("", "Code off the map is a question, not knowledge. Record what it is, link it to what the map already holds, and ask who needs the rest.");
+    out.push("", "Find out who can reach it before anything else. What nobody can reach any more is worth knowing too: a new version can leave it out.");
   } else
     out.push("Every file is claimed by a code node.");
   return out.join("\n").trimEnd();
 }
 
+// dist/src/tables.js
+var NAME = String.raw`(?:\[[^\]]+\]|"[^"]+"|${"`"}[^${"`"}]+${"`"}|[A-Za-z_#@][\w$#@]*)`;
+var DOTTED = String.raw`${NAME}(?:\s*\.\s*${NAME})*`;
+var bare = (s) => s.split(/\s*\.\s*(?![^\[]*\])/).pop().replace(/^[[\"`]|[\]\"`]$/g, "");
+var STATEMENT = new RegExp(String.raw`\b(insert\s+into|update|delete\s+from)\s+(${DOTTED})([^\n]*)`, "gi");
+var NOT_TABLES = /* @__PURE__ */ new Set(["set", "the", "a", "an", "from", "where", "is", "of", "on", "statistics", "this", "all", "your"]);
+function sqlWrites(text3) {
+  const out = [];
+  text3.split(/\r?\n/).forEach((l, i, lines) => {
+    if (/^\s*('|\/\/|--|\*|#|<!--)/.test(l))
+      return;
+    for (const [, verb, name2, rest] of l.matchAll(STATEMENT)) {
+      const table = bare(name2);
+      const v = verb.toLowerCase();
+      if (NOT_TABLES.has(table.toLowerCase()))
+        continue;
+      if (v === "update" && !/^\s*set\b/i.test(rest) && !(/^\s*(["'`]\s*[&+;,_\w\s]*)?$/.test(rest) && /(^|["'`])\s*set\b/i.test(lines[i + 1] ?? "")))
+        continue;
+      const columns = v.startsWith("insert") ? (rest.match(/^\s*\(([^)]*)\)/)?.[1] ?? "").split(",").map((c) => bare(c.trim())).filter((c) => /^\w+$/.test(c)) : [...(rest.match(/^\s*set\b(.*?)(?:\bwhere\b|$)/i)?.[1] ?? "").matchAll(new RegExp(String.raw`(?:^|,)\s*(${DOTTED})\s*=`, "g"))].map((m) => bare(m[1]));
+      out.push({ table, columns, line: i + 1 });
+    }
+  });
+  return out;
+}
+function readSchema(text3) {
+  const out = /* @__PURE__ */ new Map();
+  const add = (table, column) => {
+    const t = bare(table.trim()).toLowerCase();
+    if (!out.has(t))
+      out.set(t, /* @__PURE__ */ new Set());
+    if (column?.trim())
+      out.get(t).add(bare(column.trim()).toLowerCase());
+  };
+  if (!/\bcreate\s+table\b/i.test(text3)) {
+    for (const l of text3.split(/\r?\n/)) {
+      const cells = l.trim().split(/[,;\t|]/).map((c) => c.trim().replace(/^"|"$/g, "")).filter(Boolean);
+      if (!cells.length || /^(table_?(name|schema|catalog)|column_?name|schema)$/i.test(cells[0]) || /^-+$/.test(cells[0]))
+        continue;
+      if (cells.length === 1 && cells[0].includes("."))
+        add(cells[0].split(".").slice(-2)[0], cells[0].split(".").pop());
+      else if (cells.length === 1)
+        add(cells[0]);
+      else
+        add(cells[cells.length - 2], cells[cells.length - 1]);
+    }
+    return out;
+  }
+  const sql = text3.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const make = new RegExp(String.raw`\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(${DOTTED})\s*\(|\balter\s+table\s+(${DOTTED})\s+(add|drop)\s+(?:column\s+)?(${NAME})|\bdrop\s+table\s+(?:if\s+exists\s+)?(${DOTTED})`, "gi");
+  for (const m of sql.matchAll(make)) {
+    if (m[5])
+      out.delete(bare(m[5]).toLowerCase());
+    else if (m[2]) {
+      if (/^(constraint|primary|foreign|unique|check|default|index)$/i.test(bare(m[4])))
+        continue;
+      if (m[3].toLowerCase() === "add")
+        add(m[2], m[4]);
+      else
+        out.get(bare(m[2]).toLowerCase())?.delete(bare(m[4]).toLowerCase());
+    } else {
+      add(m[1]);
+      let depth = 1, start = m.index + m[0].length;
+      for (let i = start; i < sql.length && depth; i++) {
+        const c = sql[i];
+        if (c === "(")
+          depth++;
+        if (c === ")")
+          depth--;
+        if (c === "," && depth === 1 || !depth) {
+          const word = sql.slice(start, i).trim().match(new RegExp(`^${NAME}`))?.[0];
+          if (word && !/^(constraint|primary|foreign|unique|check|key|index|period|like)$/i.test(word))
+            add(m[1], word);
+          start = i + 1;
+        }
+      }
+    }
+  }
+  return out;
+}
+function notInDatabase(schemas, files) {
+  if (!schemas.length)
+    return [];
+  const out = /* @__PURE__ */ new Map();
+  const note = (table, column, at) => {
+    const key2 = `${table}.${column ?? ""}`.toLowerCase();
+    const had = out.get(key2) ?? { table, ...column ? { column } : {}, at: [] };
+    if (!had.at.includes(at))
+      had.at.push(at);
+    out.set(key2, had);
+  };
+  for (const { path, uses } of files)
+    for (const u of uses) {
+      const have = schemas.map((s) => s.get(u.table.toLowerCase())).filter((x) => !!x);
+      if (!have.length)
+        note(u.table, void 0, `${path}:${u.line}`);
+      else
+        for (const c of u.columns)
+          if (have.every((s) => s.size && !s.has(c.toLowerCase())))
+            note(u.table, c, `${path}:${u.line}`);
+    }
+  return [...out.values()].sort((a, b) => a.table.localeCompare(b.table) || (a.column ?? "").localeCompare(b.column ?? ""));
+}
+
 // dist/src/parity.js
-function parity(g, from, to) {
+function parity(g, from2, to) {
   const isBuilt = (n) => g.nodeTypes.get(n.type)?.layer === "implementation";
   const repoOf = (id) => field(g.byId.get(id), "repo");
   const repos = [...new Set(g.ofType("implementation").map((n) => field(n, "repo")).filter((r) => !!r))].sort();
   const rows = /* @__PURE__ */ new Map();
   const row = (id) => {
     if (!rows.has(id))
-      rows.set(id, { node: g.byId.get(id), from: [], to: [], toReviewed: false, toEdges: [] });
+      rows.set(id, { node: g.byId.get(id), from: [], to: [] });
     return rows.get(id);
   };
   const knownFalse = [];
@@ -12156,39 +13179,39 @@ function parity(g, from, to) {
     if (code.type !== "implementation")
       continue;
     const repo = repoOf(e.from);
-    if (repo !== from && repo !== to)
+    if (repo !== from2 && repo !== to)
       continue;
     const target = g.byId.get(e.to);
     if (target.type === "integration") {
       if (e.status !== "contradicted")
-        deps[repo === from ? "from" : "to"].add(e.to);
+        deps[repo === from2 ? "from" : "to"].add(e.to);
       continue;
     }
     if (isBuilt(target))
       continue;
     if (e.status === "contradicted") {
-      if (repo === from)
+      if (repo === from2)
         knownFalse.push({ edge: e, code, node: target });
       continue;
     }
     const r = row(e.to);
-    if (repo === from && !r.from.includes(code))
+    if (repo === from2 && !r.from.includes(code))
       r.from.push(code);
-    if (repo === to) {
-      if (!r.to.includes(code))
-        r.to.push(code);
-      r.toEdges.push(e);
-    }
+    if (repo === to && !r.to.includes(code))
+      r.to.push(code);
   }
   const order = (a, b) => a.node.type.localeCompare(b.node.type) || a.node.title.localeCompare(b.node.title);
-  const all = [...rows.values()].map(({ toEdges, ...r }) => ({ ...r, toReviewed: toEdges.some((e) => e.status === "confirmed") })).sort(order);
+  const all = [...rows.values()].sort(order);
+  const inFrom = (ref) => !!ref?.startsWith(`code:${from2}/`);
   return {
-    from,
+    from: from2,
     to,
     repos,
     carried: all.filter((r) => r.from.length && r.to.length),
     missing: all.filter((r) => r.from.length && !r.to.length),
     added: all.filter((r) => !r.from.length && r.to.length),
+    toDecide: decisions(g).filter((d) => isOpen(d) && d.sides.some((s) => s.option.code.some(inFrom))),
+    wrong: wrongs(g).filter((w) => inFrom(w.ref)),
     knownFalse,
     thirdParties: [...deps.from].filter((id) => !deps.to.has(id)).map((id) => g.byId.get(id)).sort((a, b) => a.title.localeCompare(b.title))
   };
@@ -12205,8 +13228,16 @@ function parityText(g, p) {
   if (!p.repos.includes(p.to))
     out.push(`No code on the map has \`repo: ${p.to}\` yet. If it should, check the spelling. ${repos}`);
   out.push("");
-  if (p.knownFalse.length) {
-    out.push(`Known false in ${p.from}. Decide what the new system should do before copying the old behavior:`);
+  if (p.toDecide.length) {
+    out.push(`Nobody has decided (${p.toDecide.length}). Ask before you build the screen each one is on:`);
+    for (const d of p.toDecide)
+      out.push(`  ${d.gap.question} ${sidesText(d)}${d.gap.route_to ? `  [ask ${d.gap.route_to}]` : ""}`);
+    out.push("");
+  }
+  if (p.wrong.length || p.knownFalse.length) {
+    out.push(`Known false in ${p.from}. The new system shouldn't copy these:`);
+    for (const w of p.wrong)
+      out.push(`  ${wrongSentence(g, w).replace(/`/g, "")}`);
     for (const k of p.knownFalse)
       out.push(`  ${k.code.title} does not ${verb(k.edge)} ${k.node.title}. ${k.edge.note ?? ""}`);
     out.push("");
@@ -12222,7 +13253,7 @@ function parityText(g, p) {
   if (p.carried.length) {
     out.push(`Carried over (${p.carried.length}):`);
     for (const r of p.carried)
-      out.push(`  ${t(r.node)}: ${names2(r.from)} \u2192 ${names2(r.to)}${r.toReviewed ? "" : "  [claimed, not reviewed]"}`);
+      out.push(`  ${t(r.node)}: ${names2(r.from)} \u2192 ${names2(r.to)}`);
     out.push("");
   }
   if (p.added.length) {
@@ -12231,7 +13262,7 @@ function parityText(g, p) {
       out.push(`  ${t(r.node)}: ${names2(r.to)}`);
     out.push("");
   }
-  out.push(`This compares what the map records, not the code itself: knowledge nobody has written down about ${p.from} is not counted.`);
+  out.push(`This compares what the map records, not the two systems. A test that passes on both is what shows they do the same.`);
   return out.join("\n").trimEnd();
 }
 
@@ -12268,7 +13299,16 @@ function changedSince(codeDir, commit) {
   const refs = git2("for-each-ref", `--contains=${commit}`, "--format=%(refname:lstrip=2)", "refs/heads", "refs/remotes").split("\n").map((r) => r.trim());
   return { files, commits: [], elsewhere: [...new Set(refs.filter((r) => r && !r.endsWith("/HEAD")).map((r) => r.replace(/^origin\//, "")))] };
 }
-function drift(g, commitsFor, repoName, sinceCommit = () => void 0) {
+function once2(fn) {
+  const had = /* @__PURE__ */ new Map();
+  return (key2) => {
+    if (!had.has(key2))
+      had.set(key2, fn(key2));
+    return had.get(key2);
+  };
+}
+function drift(g, commitsIn, repoName, sinceIn = () => void 0) {
+  const commitsFor = once2(commitsIn), sinceCommit = once2(sinceIn);
   const dated = [];
   const undated = [];
   for (const n of g.ofType("implementation")) {
@@ -12297,11 +13337,10 @@ function drift(g, commitsFor, repoName, sinceCommit = () => void 0) {
     if (hits.length)
       row(d, [...new Set(hits.flatMap((c) => c.files.filter((f) => matchesAny(f, d.globs))))].sort(), hits);
   }
-  const read = new Map([...new Set(dated.flatMap((d) => d.at ?? []))].map((c) => [c, sinceCommit(c)]));
   for (const d of dated) {
     if (!d.at)
       continue;
-    const since = read.get(d.at);
+    const since = sinceCommit(d.at);
     if (!since)
       unknown.push({ node: d.node, at: d.at });
     else {
@@ -12310,12 +13349,34 @@ function drift(g, commitsFor, repoName, sinceCommit = () => void 0) {
         row(d, files, since.commits.filter((c) => c.files.some((f) => files.includes(f))), since.elsewhere);
     }
   }
+  const again = [];
+  let readings = 0;
+  for (const u of g.ofType("use_case")) {
+    const r = u.reading;
+    if (!r)
+      continue;
+    const places = stepsOf(u).filter((s) => s.read).flatMap((s) => s.code).map(refOf).filter((p) => !!p && (!repoName || p.repo === repoName));
+    const files = [...new Set(places.map((p) => p.path))];
+    if (!files.length)
+      continue;
+    const repos = [...new Set(places.map((p) => p.repo))], at = r.commits[repos[0]];
+    const since = at ? sinceCommit(at) : void 0;
+    if (at && !since) {
+      unknown.push({ node: u, at });
+      continue;
+    }
+    readings++;
+    const moved = since ? since.files : r.on ? commitsFor(r.on).filter((c) => c.date > r.on).flatMap((c) => c.files) : [];
+    const hit = files.filter((f) => moved.includes(f)).sort();
+    if (hit.length)
+      again.push({ useCase: u, on: r.on, ...at ? { at } : {}, files: hit, steps: stepsTouched(g, hit, repoName).filter((s) => s.useCase === u) });
+  }
   const first = (n) => n.status === "confirmed" ? 0 : 1;
   changed.sort((a, b) => first(a.node) - first(b.node) || b.commits - a.commits || a.node.title.localeCompare(b.node.title));
-  return { changed, undated: undated.sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title)), unknown, checked: dated.length - unknown.length };
+  return { again: again.sort((a, b) => b.files.length - a.files.length || a.useCase.title.localeCompare(b.useCase.title)), readings, changed, undated: undated.sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title)), unknown, checked: dated.length - unknown.length };
 }
 function driftText(g, d) {
-  const t = (n) => `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`;
+  const t = (n) => g.trust(n.id) === "read" ? n.title : `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`;
   const some = (names2) => `${names2.slice(0, 10).join(", ")}${names2.length > 10 ? `, and ${names2.length - 10} more` : ""}`;
   const row = (r, how) => [
     `${t(r.node)}  ${r.node.id}`,
@@ -12327,7 +13388,15 @@ function driftText(g, d) {
   const elsewhere = d.changed.filter((r) => r.elsewhere);
   const since = d.changed.filter((r) => !r.elsewhere);
   const out = [];
+  if (d.again.length) {
+    out.push(`Read these again: the code isn't what it was when they were read (${d.again.length} of ${d.readings}):`);
+    for (const r of d.again)
+      out.push([`${r.useCase.title}  ${r.useCase.id}`, `  read ${r.on}${r.at ? ` at ${r.at}` : ""}; changed since: ${some(r.files)}`, ...r.steps.map((s) => `  ${s.app ? `${s.app.title}: ` : ""}${stepLabel(s.step)}`)].join("\n"));
+  } else if (d.readings)
+    out.push(`No use case has to be read again: none of the code behind them has changed (${d.readings} compared).`);
   if (!d.checked) {
+    if (d.readings && !d.unknown.length)
+      return out.join("\n\n");
     out.push(d.unknown.length ? "Nothing was compared." : d.undated.length ? "Nothing was compared: no code on the map says when it was last checked against the code (`review.verified_at`), so there is no day to look from. A survey writes that day on the code it reads." : "Nothing was compared: no code on the map with `paths` is in this repo.");
   } else if (!d.changed.length)
     out.push(`No code has changed since it was last checked (${d.checked} compared).`);
@@ -12351,8 +13420,8 @@ Fetch the whole history if this is a shallow clone, or the branch it was read fr
 }
 
 // dist/src/init.js
-import { existsSync as existsSync3, mkdirSync, writeFileSync as writeFileSync3 } from "node:fs";
-import { basename, join as join6, resolve as resolve2 } from "node:path";
+import { existsSync as existsSync4, mkdirSync as mkdirSync2, writeFileSync as writeFileSync4 } from "node:fs";
+import { basename, join as join7, resolve as resolve2 } from "node:path";
 var readme = (name2) => `# ${name2}
 
 An [Orbit](https://github.com/cooperbrandon1/orbit) knowledge repo: what the business needs, who it is for, and the code, databases and servers that deliver it.
@@ -12360,12 +13429,13 @@ An [Orbit](https://github.com/cooperbrandon1/orbit) knowledge repo: what the bus
 \`\`\`
 orbit.config.yaml   name, and any extra node or link types
 nodes/<type>/       one YAML file per node
-gaps/               open questions
+read/               what the code does, as last read. Written by the survey skill, never by hand
+gaps/               what to decide, guesses at why, questions, and their answers
 transcripts/        what people said in interviews, word for word; the source behind each claim
 sessions/           where each interview stands, so the next one can pick up
 \`\`\`
 
-Add knowledge by talking: in Claude Code, install the plugin and ask to be interviewed.
+Start with an app: in Claude Code, install the plugin and ask it to read the app's code onto the map. It reads what the app does, and asks people only what the code can't settle.
 
 \`\`\`
 /plugin marketplace add cooperbrandon1/orbit
@@ -12378,38 +13448,39 @@ var claudeMd = (name2) => `# ${name2} (Orbit knowledge repo)
 
 This folder is an Orbit knowledge repo, not code. Use the Orbit plugin's skills here:
 
-- **knowledge-interview** when someone wants to talk through how something works, add to the map, or pick up an unfinished interview. Check \`sessions/\` first.
+- **knowledge-survey** to read an app's code onto the map: what people do in it, the rules it follows, and the places where it goes against what somebody said. Also when \`orbit drift\` says to read something again.
+- **knowledge-interview** when someone wants to answer what is waiting on them, talk through how something should work, pastes answers copied from the map, or picks up an unfinished interview. Check \`sessions/\` first.
 - **knowledge-import** to read existing documents onto the map as Unreviewed knowledge, each claim citing its document and the day it was last edited.
-- **knowledge-survey** to hold a code repo up against the map: record the code, link it to what the map already holds, and turn the rest into questions. It never invents a use case or a rule to explain code.
 - **knowledge-answer** for questions about the business or system.
 - **knowledge-check** to test a requirement or planned change against the rules.
 - **knowledge-rewrite** to build the new version of an app from the map, one use case at a time.
 
-Rules: every node and link you write is \`status: proposed\`. Never mark anything confirmed and never add a reviewer. Run \`orbit validate\` before committing.
+Rules: \`read/\` is what the code does, and only a survey writes there. What people said stays as they said it: never change it, never pick a side for somebody, never mark anything confirmed and never add a reviewer. \`orbit answer\` only writes down what a person has just told you. Run \`orbit validate\` before committing.
 `;
 function initRepo(dir, name2) {
   const root = resolve2(dir);
   const title = name2 ?? basename(root);
   const created = [], kept = [];
-  mkdirSync(root, { recursive: true });
-  const file = (rel, text) => {
-    const p = join6(root, rel);
-    if (existsSync3(p))
+  mkdirSync2(root, { recursive: true });
+  const file = (rel, text3) => {
+    const p = join7(root, rel);
+    if (existsSync4(p))
       return kept.push(rel);
-    mkdirSync(join6(p, ".."), { recursive: true });
-    writeFileSync3(p, text);
+    mkdirSync2(join7(p, ".."), { recursive: true });
+    writeFileSync4(p, text3);
     created.push(rel);
   };
   file("orbit.config.yaml", `name: ${JSON.stringify(title)}
 `);
-  for (const d of ["nodes", "gaps", "transcripts", "sessions"]) {
-    if (existsSync3(join6(root, d)))
+  for (const d of ["nodes", "read", "gaps", "transcripts", "sessions"]) {
+    if (existsSync4(join7(root, d)))
       kept.push(`${d}/`);
     else
       file(`${d}/.gitkeep`, "");
   }
   file("README.md", readme(title));
   file("CLAUDE.md", claudeMd(title));
+  file(".gitattributes", "read/** linguist-generated=true\n");
   file(".gitignore", "orbit-map.html\nnode_modules/\n.orbit/local.yaml\n");
   return { root, created, kept };
 }
@@ -12419,7 +13490,7 @@ function initText(r) {
     lines.push("", "Created:", ...r.created.map((f) => `  ${f}`));
   if (r.kept.length)
     lines.push("", "Already there, left alone:", ...r.kept.map((f) => `  ${f}`));
-  lines.push("", r.created.length ? "Next: commit it, then ask Claude to interview you." : "Nothing to do.");
+  lines.push("", r.created.length ? "Next: commit it, then ask Claude to read one of your apps onto the map." : "Nothing to do.");
   return lines.join("\n");
 }
 
@@ -12430,25 +13501,29 @@ Connects what the business needs to the code and infrastructure that deliver it.
 Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
 
   init [dir] [--name <name>]     Start a knowledge repo: config, folders, README. Never overwrites.
-  validate                       Check every node, link and review, and point out names nothing reads. Exits 1 on errors.
-  coverage                       How much code traces up to people and objectives; dark code; known false.
+  validate                       Check every node, link, reading and question. Exits 1 on errors.
+  coverage                       What has been read from the code, what people have said, and what is left to decide.
   trace <id|name> [--down]       Paths from a node up to personas and objectives (or what it is built on).
-  context <id|name|path>...      Markdown for an agent: rules that apply, who it serves, what is known false.
+  context <id|name|path>...      Markdown for an agent: what the code does, what it should do and why, what nobody has
+                                 decided, and what is known false.
   affected <file>... [--from-git <base> --code-dir <dir>] [--repo <name>] [--markdown]
                                  What a code change touches. --markdown writes a pull request comment.
   diff --base <ref> [--actor <user>] [--approved-by <user,user>]
                                  Review rules across a change to the knowledge repo. Exits 1 on violations.
                                  --approved-by: who approved the pull request; named reviewers must be among them.
-  survey --code-dir <dir> [--repo <name>] [--under <folder>] [--strict]
-                                 A code repo held up against the map: what the map expects and has no code for,
-                                 what the map names that is gone, and the code the map does not know.
-                                 --strict exits 1 when a code node's paths match no file, or (with --repo) a
-                                 code: source or a call's \`at\` names a file or symbol the repo doesn't have.
+  survey --code-dir <dir> [--repo <name>] [--under <folder>] [--schema <database>=<file>]... [--strict]
+                                 A code repo held up against the map: what to look for in it, what hasn't been read,
+                                 what the map gets wrong about it, and the code the map does not know.
+                                 --schema: the tables and columns a database really has, as a file of names: the SQL that
+                                 makes them, or a list like table,column. Code that writes to a column that is gone
+                                 fails when it runs, and only this shows it.
+                                 --strict exits 1 when a code node's paths match no file, or (with --repo) the map names a
+                                 file, symbol or table the code doesn't have.
   parity --from <repo> --to <repo>
                                  For a rewrite: the use cases and rules one system covers that another does not yet.
   drift --code-dir <dir> [--repo <name>]
-                                 Code changed since the knowledge about it was last checked, or read from another copy
-                                 and different in this one. Reads git; writes nothing.
+                                 What to read again: code changed since it was read, or read from another copy and
+                                 different in this one. Reads git; writes nothing.
   similar [--base <ref>] [--limit <n>] [--markdown]
                                  Things that may be written twice, and rules on the same use case to read together.
                                  --base: only pairs that include something this change added or edited.
@@ -12462,11 +13537,14 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   distinct <id> <id> --reason "<how they differ>" [--by <user>]
                                  After a person says two similar nodes are different: record it on both, so
                                  \`similar\` stops asking.
-  confirm <id> --by <user> [--link <type>><to> | --steps <app|all>]
+  answer <question> --by <person> (--option <n> | --yes | --says "<words>") [--why "<reason>"]
+  answer --from <file>           Write down what somebody answered: the side they picked, a yes to the guess at why, or
+                                 their own words. A pick that changes a rule changes the rule. --from takes a block of
+                                 answers copied from the page (- reads it from the terminal). Records what a person
+                                 said, never what an agent thinks.
+  confirm <id> --by <user> [--link <type>><to>]
                                  A person checked someone else's claim and it is right. --link: one of its links.
-                                 --steps: the steps an agent read out of code or logs are how it is done, in one app
-                                 or all of them.
-  override <id> --by <user> --reason "<why my word is enough>" [--set <field>=<text>]... [--steps <app|all>]
+  override <id> --by <user> --reason "<why my word is enough>" [--set <field>=<text>]...
                                  A person says it is wrong and gives the right version, or vouches for it on their
                                  own word. Single source, stamped with their name and the day.
   reject <id> --by <user> --reason "<why it is wrong>" [--link <type>><to>]
@@ -12477,11 +13555,11 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   search <words>                 Find nodes. What has every word comes first, then the closest, each with the words it
                                  doesn't mention.
   agenda [topic|id] [--for <person>] [--category business|technical] [--limit <n>]
-                                 An interview agenda: what to confirm, correct, and draw out.
+                                 For an interview: everything worth asking, what holds up work first.
   gaps [--for <person>] [--category business|technical] [--limit <n>]
-                                 Reports that the map doesn't match, open questions, and those the map implies,
-                                 sorted by who can answer: business (how people work) or technical (how it is
-                                 built and where it runs). --for: theirs, and the ones nobody is named for.
+                                 What somebody is waiting on: what to decide, the guesses at why, and what the code
+                                 doesn't say. Sorted by who can answer: business (how people work) or technical (how
+                                 it is built and where it runs). --for: theirs, and the ones nobody is named for.
   servers                        Every server and the apps and code that run on it.
   databases                      Every database and the apps and code that use it.
   data [concept]                 Which code reads and writes each kind of business data, by database: what apps share
@@ -12494,10 +13572,12 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  a virtual include points to (/includes=../Includes); without one it's a question.
   blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
-  viz [--out <file>] [--focus <id>] [--demo-calls]
-                                 Write the map as one HTML file (default: orbit-map.html).
-                                 --demo-calls: Confirm, Override and Reject buttons on the Home pages that work in the
-                                 browser only, to try the page out. Nothing is saved.
+  viz [--out <file>] [--focus <id>] [--results <file>]...
+                                 Write the map as one HTML file (default: orbit-map.html). What people pick on it is
+                                 kept in their browser until they copy it out; \`answer --from\` takes the copy.
+                                 --results: what automated tests last said about each use case, shown beside it and
+                                 kept out of the map. One small JSON or YAML file per test run; docs/commands.md has
+                                 its shape.
 
 Options: --json for machine-readable output where it applies. --help.`;
 var limitOf = (v) => v === void 0 ? void 0 : Math.max(0, Number(v) || 0);
@@ -12517,8 +13597,8 @@ function runReader(codeDir, repoName, known, maps2) {
       virtual.push({ prefix, repo: r });
   };
   for (const [prefix, r] of Object.entries(known)) {
-    const dir = r === repo ? codeDir : join7(dirname2(resolve3(codeDir)), r);
-    if (r === repo || existsSync4(dir) && statSync3(dir).isDirectory())
+    const dir = r === repo ? codeDir : join8(dirname3(resolve3(codeDir)), r);
+    if (r === repo || existsSync5(dir) && statSync3(dir).isDirectory())
       add(prefix, r, dir);
     else
       notes.push(`${prefix} is ${r} (orbit.config.yaml), but there's no ${r} folder next to ${codeDir}. Copy it there, or rerun with --map ${prefix}=<folder>.`);
@@ -12532,11 +13612,11 @@ function runReader(codeDir, repoName, known, maps2) {
   }
   const files = [];
   for (const [r, d] of folders) {
-    if (!existsSync4(d) || !statSync3(d).isDirectory())
+    if (!existsSync5(d) || !statSync3(d).isDirectory())
       return { notes, error: `${d} is not a folder.` };
     for (const path of listCodeFiles(d))
       if (readable(path))
-        files.push({ repo: r, path, text: readFileSync5(join7(d, path), "latin1") });
+        files.push({ repo: r, path, text: readFileSync6(join8(d, path), "latin1") });
   }
   return { report: readIncludes(repo, files, virtual), notes };
 }
@@ -12564,6 +13644,7 @@ function main(argv) {
       markdown: { type: "boolean" },
       out: { type: "string", short: "o" },
       focus: { type: "string" },
+      results: { type: "string", multiple: true },
       base: { type: "string" },
       actor: { type: "string" },
       "approved-by": { type: "string" },
@@ -12582,7 +13663,13 @@ function main(argv) {
       reason: { type: "string" },
       set: { type: "string", multiple: true },
       link: { type: "string" },
-      steps: { type: "string" },
+      option: { type: "string" },
+      yes: { type: "boolean" },
+      says: { type: "string" },
+      why: { type: "string" },
+      on: { type: "string" },
+      schema: { type: "string", multiple: true },
+      /** From when the page had a mode to try its buttons in. They always work now. */
       "demo-calls": { type: "boolean" },
       dir: { type: "string", short: "C" },
       map: { type: "string", multiple: true },
@@ -12590,7 +13677,7 @@ function main(argv) {
     }
   });
   if (values.version) {
-    const pkg = JSON.parse(readFileSync5(new URL("../../package.json", import.meta.url), "utf8"));
+    const pkg = JSON.parse(readFileSync6(new URL("../../package.json", import.meta.url), "utf8"));
     console.log(pkg.version);
     return 0;
   }
@@ -12599,9 +13686,9 @@ function main(argv) {
     console.log(HELP);
     return cmd ? 0 : 1;
   }
-  const isKnowledgeDir = (p) => existsSync4(join7(p, "nodes")) || existsSync4(join7(p, "orbit.config.yaml")) || existsSync4(join7(p, "orbit.config.yml"));
+  const isKnowledgeDir = (p) => existsSync5(join8(p, "nodes")) || existsSync5(join8(p, "orbit.config.yaml")) || existsSync5(join8(p, "orbit.config.yml"));
   if (cmd === "includes") {
-    const known2 = values.dir && existsSync4(values.dir) ? load(values.dir).config.web_addresses : {};
+    const known2 = values.dir && existsSync5(values.dir) ? load(values.dir).config.web_addresses : {};
     return includesCommand(values["code-dir"] ?? rest[0], values.repo, known2, values.map ?? [], !!values.json);
   }
   if (cmd === "init") {
@@ -12615,7 +13702,7 @@ function main(argv) {
     args = rest.slice(1);
   }
   if (!isKnowledgeDir(dir)) {
-    const meant = values.dir ?? (rest.length && existsSync4(rest[0]) && statSync3(rest[0]).isDirectory() ? rest[0] : dir);
+    const meant = values.dir ?? (rest.length && existsSync5(rest[0]) && statSync3(rest[0]).isDirectory() ? rest[0] : dir);
     const initCmd = meant === "." ? "orbit init" : `orbit init ${meant}`;
     console.error(`${resolve3(meant)} is not an Orbit knowledge repo: it has no orbit.config.yaml or nodes/ folder.
 Run \`${initCmd}\` to start one there, or pass the folder that holds your knowledge.`);
@@ -12628,13 +13715,13 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
   const category = CATEGORIES.find((c) => c.id === values.category)?.id;
   const known = !values.category || !!category;
   const badCategory = `--category is business or technical; got "${values.category}".`;
-  const about = (text, show) => {
-    const found2 = named(g, text);
+  const about = (text3, show) => {
+    const found2 = named(g, text3);
     if (found2.length > 1) {
-      console.error(`"${text}" could be ${found2.map((n) => `${n.title} (${n.id})`).join(" or ")}. Give the id.`);
+      console.error(`"${text3}" could be ${found2.map((n) => `${n.title} (${n.id})`).join(" or ")}. Give the id.`);
       return 1;
     }
-    show(found2[0]?.id ?? text);
+    show(found2[0]?.id ?? text3);
     return found2.length ? 0 : 1;
   };
   switch (cmd) {
@@ -12680,7 +13767,7 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
         files = changedFiles(values["code-dir"] ?? ".", values["from-git"]);
       const a = affected(g, files, values.repo);
       if (values.json)
-        json({ ...a, code: a.code.map((c) => ({ id: c.node.id, files: c.files })), delivered: a.delivered.map((n) => n.id), later: a.later.map((h) => ({ id: h.node.id, after: h.beside.id })), dependents: a.dependents.map((d) => ({ id: d.node.id, on: d.on.id, calls: d.calls, reviewed: d.reviewed })), reached: a.reached.map((n) => n.id), personas: a.personas.map((n) => n.id), objectives: a.objectives.map((n) => n.id), governedBy: a.governedBy.map((n) => n.id) });
+        json({ ...a, code: a.code.map((c) => ({ id: c.node.id, files: c.files })), delivered: a.delivered.map((n) => n.id), later: a.later.map((h) => ({ id: h.node.id, after: h.beside.id })), dependents: a.dependents.map((d) => ({ id: d.node.id, on: d.on.id, calls: d.calls })), toDecide: a.toDecide.map((d) => d.gap.id), wrong: a.wrong.map((w) => ({ code: w.code.id, ref: w.ref, rule: w.rule?.id, does: w.does, should: w.should })), reached: a.reached.map((n) => n.id), personas: a.personas.map((n) => n.id), objectives: a.objectives.map((n) => n.id), governedBy: a.governedBy.map((n) => n.id) });
       else if (values.markdown) {
         const md = affectedMarkdown(g, a);
         if (values.out)
@@ -12705,14 +13792,29 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       const files = listCodeFiles(values["code-dir"]);
       const s = survey(g, files, values.repo, values.under);
       s.copy = copyOf(values["code-dir"], today());
+      const schemas = /* @__PURE__ */ new Map();
+      for (const x of values.schema ?? []) {
+        const [, db, file] = x.match(/^(?:database:)?([^=]+)=(.+)$/) ?? [];
+        if (!db)
+          return usage(`--schema takes <database>=<file>, like trade-desk-db=tables.csv; got "${x}".`);
+        if (!g.byId.has(`database:${db}`))
+          return usage(`--schema names ${db}, and there is no database:${db} on the map.`);
+        if (!existsSync5(file))
+          return usage(`There is no schema file at ${file}.`);
+        schemas.set(`database:${db}`, readSchema(readFileSync6(file, "utf8")));
+      }
       if (values.repo) {
-        const texts = new Map(sourceFiles(g, values.repo, files).map((f) => [f, readFileSync5(join7(values["code-dir"], f), "utf8")]));
-        s.broken = brokenSources(g, values.repo, files, (f) => texts.get(f));
+        const texts = new Map(sourceFiles(g, values.repo, files).map((f) => [f, readFileSync6(join8(values["code-dir"], f), "utf8")]));
+        s.broken = [...brokenSources(g, values.repo, files, (f) => texts.get(f)), ...brokenTables(g, values.repo, (f) => texts.get(f), schemas)];
+      }
+      if (schemas.size) {
+        const code = files.filter((f) => /\.(asp|aspx|ascx|inc|vb|vbs|cs|cls|bas|frm|js|ts|sql|php|java|py)$/i.test(f) && (!s.under || f.startsWith(s.under)));
+        s.notThere = notInDatabase([...schemas.values()], code.map((path) => ({ path, uses: sqlWrites(readFileSync6(join8(values["code-dir"], path), "latin1")) })));
       }
       const reader = runReader(values["code-dir"], values.repo, repo.config.web_addresses, values.map ?? []);
       if (values.json) {
         const ids = (ns) => ns.map((n) => n.id);
-        json({ ...s, wanting: { useCases: ids(s.wanting.useCases), rules: ids(s.wanting.rules) }, gone: s.gone.map((x) => ({ id: x.node.id, paths: x.paths })), broken: (s.broken ?? []).map((b) => ({ id: b.node.id, source: b.source, problem: b.problem })), mapped: s.mapped.map((x) => ({ id: x.node.id, files: x.files, traces: x.traces })), noPaths: ids(s.noPaths), includes: reader.report ?? null, includeNotes: reader.error ? [reader.error, ...reader.notes] : reader.notes });
+        json({ ...s, wanting: { useCases: ids(s.wanting.useCases), rules: ids(s.wanting.rules) }, unread: ids(s.unread), gone: s.gone.map((x) => ({ id: x.node.id, paths: x.paths })), broken: (s.broken ?? []).map((b) => ({ id: b.node.id, source: b.source, problem: b.problem })), mapped: s.mapped.map((x) => ({ id: x.node.id, files: x.files, traces: x.traces })), noPaths: ids(s.noPaths), includes: reader.report ?? null, includeNotes: reader.error ? [reader.error, ...reader.notes] : reader.notes });
       } else {
         print(surveyText(g, s));
         print(["", "What builds what in, read from the code's own lines:", "", reader.report ? includesText(reader.report) : "", ...reader.error ? [reader.error] : [], ...reader.notes].join("\n"));
@@ -12724,8 +13826,8 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
         return usage("parity needs --from <repo> and --to <repo>, as named in the `repo` field of code nodes.");
       const p = parity(g, values.from, values.to);
       if (values.json) {
-        const rows = (rs) => rs.map((r) => ({ id: r.node.id, from: r.from.map((n) => n.id), to: r.to.map((n) => n.id), toReviewed: r.toReviewed }));
-        json({ from: p.from, to: p.to, carried: rows(p.carried), missing: rows(p.missing), added: rows(p.added), knownFalse: p.knownFalse.map((k) => ({ from: k.code.id, to: k.node.id, type: k.edge.type, note: k.edge.note })), thirdParties: p.thirdParties.map((n) => n.id) });
+        const rows = (rs) => rs.map((r) => ({ id: r.node.id, from: r.from.map((n) => n.id), to: r.to.map((n) => n.id) }));
+        json({ from: p.from, to: p.to, carried: rows(p.carried), missing: rows(p.missing), added: rows(p.added), toDecide: p.toDecide.map((d) => d.gap.id), wrong: p.wrong.map((w) => ({ code: w.code.id, ref: w.ref, does: w.does, should: w.should })), knownFalse: p.knownFalse.map((k) => ({ from: k.code.id, to: k.node.id, type: k.edge.type, note: k.edge.note })), thirdParties: p.thirdParties.map((n) => n.id) });
       } else
         print(parityText(g, p));
       return p.repos.includes(p.from) ? 0 : 1;
@@ -12741,7 +13843,7 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       }
       const d = drift(g, (since) => commitsSince(codeDir, since), values.repo, (commit) => changedSince(codeDir, commit));
       if (values.json)
-        json({ checked: d.checked, changed: d.changed.map((r) => ({ id: r.node.id, since: r.since, at: r.at, elsewhere: r.elsewhere, commits: r.commits, last: r.last, files: r.files, rests: r.rests.map((n) => n.id), steps: r.steps.map((s) => ({ useCase: s.useCase.id, step: s.step.id })) })), undated: d.undated.map((n) => n.id), unknown: d.unknown.map((u) => ({ id: u.node.id, at: u.at })) });
+        json({ again: d.again.map((r) => ({ useCase: r.useCase.id, on: r.on, at: r.at, files: r.files, steps: r.steps.map((s) => s.step.id) })), checked: d.checked, changed: d.changed.map((r) => ({ id: r.node.id, since: r.since, at: r.at, elsewhere: r.elsewhere, commits: r.commits, last: r.last, files: r.files, rests: r.rests.map((n) => n.id), steps: r.steps.map((s) => ({ useCase: s.useCase.id, step: s.step.id })) })), undated: d.undated.map((n) => n.id), unknown: d.unknown.map((u) => ({ id: u.node.id, at: u.at })) });
       else
         print(driftText(g, d));
       return 0;
@@ -12792,6 +13894,33 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
         throw e;
       }
     }
+    case "answer": {
+      try {
+        let w;
+        if (values.from) {
+          if (values.from !== "-" && !existsSync5(values.from))
+            return usage(`There is no file at ${values.from}.`);
+          w = answerFiles(dir, { block: readFileSync6(values.from === "-" ? 0 : values.from, "utf8") });
+        } else {
+          if (args.length !== 1)
+            return usage("answer needs one question's id. `orbit gaps` lists them.");
+          if (!values.by)
+            return usage("answer needs --by <person>: who answered.");
+          const option = values.option === void 0 ? void 0 : Number(values.option);
+          if (option !== void 0 && !Number.isInteger(option))
+            return usage(`--option is a number, counting from 1; got "${values.option}".`);
+          w = answerFiles(dir, { id: args[0], given: { by: values.by, option, yes: values.yes, says: values.says, why: values.why, on: values.on } });
+        }
+        values.json ? json({ files: [...w.files.keys()], lines: w.lines, message: w.message, notify: w.notify }) : print(answerText(w));
+        return 0;
+      } catch (e) {
+        if (e instanceof AnswerError) {
+          console.error(e.message);
+          return 1;
+        }
+        throw e;
+      }
+    }
     case "confirm":
     case "override":
     case "reject": {
@@ -12807,12 +13936,7 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
             return usage(`--set takes <field>=<text>; got "${kv}".`);
           set[kv.slice(0, eq)] = kv.slice(eq + 1);
         }
-        const steps = values.steps && values.steps !== "all" ? named(g, values.steps).find((n) => n.type === "app")?.id ?? values.steps : values.steps;
-        if (steps && cmd === "reject")
-          return usage("reject takes no --steps. When a step is wrong, say so in an interview or a pull request, so what is right gets written down.");
-        if (steps && values.link)
-          return usage("Confirm a link or the steps, one at a time.");
-        const call = cmd === "confirm" ? { kind: "confirm", by: values.by, steps } : cmd === "override" ? { kind: "override", by: values.by, reason: values.reason ?? "", set, steps } : { kind: "reject", by: values.by, reason: values.reason ?? "" };
+        const call = cmd === "confirm" ? { kind: "confirm", by: values.by } : cmd === "override" ? { kind: "override", by: values.by, reason: values.reason ?? "", set } : { kind: "reject", by: values.by, reason: values.reason ?? "" };
         const r = stampFile(dir, args[0], call, { link: values.link ? parseLinkRef(values.link) : void 0 });
         values.json ? json({ file: r.file, message: r.message, notify: r.notify }) : print(stampText(r));
         return 0;
@@ -12853,7 +13977,7 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       print(serversText(g));
       return 0;
     case "shared":
-      values.json ? json(sharedCode(g).map((s) => ({ id: s.node.id, title: s.node.title, apps: s.apps.map((a) => ({ id: a.app.id, direct: a.direct })), belongsTo: s.belongsTo.map((n) => n.id), builds: s.builds.map((n) => n.id), calls: s.calls.map((n) => n.id), databases: s.databases.map((n) => n.id), knownFalse: s.knownFalse.map((e) => ({ type: e.type, to: e.to, note: e.note })), order: s.order, cycle: s.cycle }))) : print(sharedText(g));
+      values.json ? json(sharedCode(g).map((s) => ({ id: s.node.id, title: s.node.title, apps: s.apps.map((a) => ({ id: a.app.id, direct: a.direct })), belongsTo: s.belongsTo.map((n) => n.id), builds: s.builds.map((n) => n.id), calls: s.calls.map((n) => n.id), databases: s.databases.map((n) => n.id), knownFalse: s.knownFalse.map((e) => ({ type: e.type, to: e.to, note: e.note })), wrong: s.wrong.map((w) => ({ ref: w.ref, does: w.does, should: w.should })), order: s.order, cycle: s.cycle }))) : print(sharedText(g));
       return 0;
     case "blast":
       if (!args[0])
@@ -12862,21 +13986,30 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
     case "gaps":
       if (!known)
         return usage(badCategory);
-      values.json ? json(askedOf(questions(g), { forPerson: values.for, category })) : print(gapsText(g, limitOf(values.limit), { forPerson: values.for, category }));
+      values.json ? json(askedOf(waiting(g), { forPerson: values.for, category })) : print(gapsText(g, limitOf(values.limit), { forPerson: values.for, category }));
       return 0;
     case "viz": {
       const out = values.out ?? "orbit-map.html";
-      write(out, renderMap(g, values.focus, values["demo-calls"] ? { mode: "demo" } : void 0));
-      print(`Wrote ${out} (${repo.nodes.length} nodes).`);
+      if (values.focus && !g.byId.has(values.focus))
+        return usage(`--focus names ${values.focus}, which isn't on the map.`);
+      for (const f of values.results ?? [])
+        if (!existsSync5(f))
+          return usage(`There is no results file at ${f}. Run the tests first, or leave --results out.`);
+      const read = (values.results ?? []).map((f) => readResults(g, readFileSync6(f, "utf8"), f));
+      for (const n of read.flatMap((r) => r.notes))
+        console.error(n);
+      const results = latest(read.flatMap((r) => r.results));
+      write(out, renderMap(g, { focus: values.focus, ...read.length ? { results } : {} }));
+      print(`Wrote ${out} (${repo.nodes.length} nodes${read.length ? `, ${results.length} test result${results.length === 1 ? "" : "s"}` : ""}).`);
       return 0;
     }
     default:
       return usage(`Unknown command "${cmd}".`);
   }
 }
-function write(path, text) {
-  mkdirSync2(dirname2(path), { recursive: true });
-  writeFileSync4(path, text);
+function write(path, text3) {
+  mkdirSync3(dirname3(path), { recursive: true });
+  writeFileSync5(path, text3);
 }
 function usage(msg) {
   console.error(`${msg}

@@ -3,7 +3,6 @@ import { TRUST_WORDS, type Edge, type KNode } from "./model.js";
 import { appsOf } from "./apps.js";
 import { databasesOf } from "./databases.js";
 import { appsBuilding, isLibrary, librariesOf } from "./shared.js";
-import { linkTrust } from "./why.js";
 
 // Which code reads and writes the same business data. `reads` and `writes` go from an app or code to the concept the
 // data is about ("Standing order"), not to a table. Two apps on one database may share nothing in it, and two apps
@@ -42,7 +41,7 @@ export interface SharedData {
 }
 
 /** The libraries a piece of code builds in, through other libraries too. */
-function librariesIn(g: Graph, id: string): string[] {
+export function librariesIn(g: Graph, id: string): string[] {
   const seen = new Set<string>([id]);
   const queue = [id];
   for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
@@ -146,11 +145,9 @@ const names = (xs: KNode[]) => xs.map((x) => x.title).join(", ");
 /** "TradeDesk/orders (Trade desk)": the code and whose it is. */
 export const touchName = (t: Touch): string => (t.node.type === "app" || !t.apps.length || names(t.apps) === t.node.title ? t.node.title : `${t.node.title} (${names(t.apps)})`);
 
-/** "Price book pages (Price book) reads Wholesale price tier. Unreviewed link, inferred." */
-export function dataReachLine(d: DataReach, t: DataReach["others"][number]): string {
-  const trust = `${TRUST_WORDS[linkTrust(t.link.status)]} link${t.link.evidence === "inferred" ? ", inferred" : ""}`;
-  return `${touchName(t)} ${t.writes ? "also writes" : "reads"} ${d.concept.title}. ${trust}.${t.unsure ? " Whether it is the same database isn't recorded." : ""}`;
-}
+/** "Price book pages (Price book) reads Wholesale price tier." */
+export const dataReachLine = (d: DataReach, t: DataReach["others"][number]): string =>
+  `${touchName(t)} ${t.writes ? "also writes" : "reads"} ${d.concept.title}.${t.unsure ? " Whether it is the same database isn't recorded." : ""}`;
 
 /** For the CLI: who reads and writes each kind of data, one concept or all of them. */
 export function dataText(g: Graph, conceptId?: string): string {

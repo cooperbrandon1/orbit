@@ -3,7 +3,7 @@ import { field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
 import { TRUST_WORDS } from "./model.js";
 import { checkedAt } from "./sources.js";
-import { stepsTouched, touchedLine } from "./steps.js";
+import { refOf, stepLabel, stepsOf, stepsTouched, touchedLine } from "./steps.js";
 /** Why a folder's history can't be read, or undefined when it can. */
 export function noHistory(codeDir) {
     try {
@@ -44,7 +44,17 @@ export function changedSince(codeDir, commit) {
     const refs = git("for-each-ref", `--contains=${commit}`, "--format=%(refname:lstrip=2)", "refs/heads", "refs/remotes").split("\n").map((r) => r.trim());
     return { files, commits: [], elsewhere: [...new Set(refs.filter((r) => r && !r.endsWith("/HEAD")).map((r) => r.replace(/^origin\//, "")))] };
 }
-export function drift(g, commitsFor, repoName, sinceCommit = () => undefined) {
+/** The same day or commit is asked about for many use cases, and each answer is a run of git. */
+function once(fn) {
+    const had = new Map();
+    return (key) => {
+        if (!had.has(key))
+            had.set(key, fn(key));
+        return had.get(key);
+    };
+}
+export function drift(g, commitsIn, repoName, sinceIn = () => undefined) {
+    const commitsFor = once(commitsIn), sinceCommit = once(sinceIn);
     const dated = [];
     const undated = [];
     for (const n of g.ofType("implementation")) {
@@ -78,11 +88,10 @@ export function drift(g, commitsFor, repoName, sinceCommit = () => undefined) {
         if (hits.length)
             row(d, [...new Set(hits.flatMap((c) => c.files.filter((f) => matchesAny(f, d.globs))))].sort(), hits);
     }
-    const read = new Map([...new Set(dated.flatMap((d) => d.at ?? []))].map((c) => [c, sinceCommit(c)]));
     for (const d of dated) {
         if (!d.at)
             continue;
-        const since = read.get(d.at);
+        const since = sinceCommit(d.at);
         if (!since)
             unknown.push({ node: d.node, at: d.at });
         else {
@@ -91,12 +100,34 @@ export function drift(g, commitsFor, repoName, sinceCommit = () => undefined) {
                 row(d, files, since.commits.filter((c) => c.files.some((f) => files.includes(f))), since.elsewhere);
         }
     }
+    const again = [];
+    let readings = 0;
+    for (const u of g.ofType("use_case")) {
+        const r = u.reading;
+        if (!r)
+            continue;
+        const places = stepsOf(u).filter((s) => s.read).flatMap((s) => s.code).map(refOf).filter((p) => !!p && (!repoName || p.repo === repoName));
+        const files = [...new Set(places.map((p) => p.path))];
+        if (!files.length)
+            continue;
+        const repos = [...new Set(places.map((p) => p.repo))], at = r.commits[repos[0]];
+        const since = at ? sinceCommit(at) : undefined;
+        if (at && !since) {
+            unknown.push({ node: u, at });
+            continue;
+        }
+        readings++;
+        const moved = since ? since.files : r.on ? commitsFor(r.on).filter((c) => c.date > r.on).flatMap((c) => c.files) : [];
+        const hit = files.filter((f) => moved.includes(f)).sort();
+        if (hit.length)
+            again.push({ useCase: u, on: r.on, ...(at ? { at } : {}), files: hit, steps: stepsTouched(g, hit, repoName).filter((s) => s.useCase === u) });
+    }
     const first = (n) => (n.status === "confirmed" ? 0 : 1);
     changed.sort((a, b) => first(a.node) - first(b.node) || b.commits - a.commits || a.node.title.localeCompare(b.node.title));
-    return { changed, undated: undated.sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title)), unknown, checked: dated.length - unknown.length };
+    return { again: again.sort((a, b) => b.files.length - a.files.length || a.useCase.title.localeCompare(b.useCase.title)), readings, changed, undated: undated.sort((a, b) => first(a) - first(b) || a.title.localeCompare(b.title)), unknown, checked: dated.length - unknown.length };
 }
 export function driftText(g, d) {
-    const t = (n) => `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`;
+    const t = (n) => (g.trust(n.id) === "read" ? n.title : `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`);
     const some = (names) => `${names.slice(0, 10).join(", ")}${names.length > 10 ? `, and ${names.length - 10} more` : ""}`;
     const row = (r, how) => [
         `${t(r.node)}  ${r.node.id}`,
@@ -108,7 +139,16 @@ export function driftText(g, d) {
     const elsewhere = d.changed.filter((r) => r.elsewhere);
     const since = d.changed.filter((r) => !r.elsewhere);
     const out = [];
+    if (d.again.length) {
+        out.push(`Read these again: the code isn't what it was when they were read (${d.again.length} of ${d.readings}):`);
+        for (const r of d.again)
+            out.push([`${r.useCase.title}  ${r.useCase.id}`, `  read ${r.on}${r.at ? ` at ${r.at}` : ""}; changed since: ${some(r.files)}`, ...r.steps.map((s) => `  ${s.app ? `${s.app.title}: ` : ""}${stepLabel(s.step)}`)].join("\n"));
+    }
+    else if (d.readings)
+        out.push(`No use case has to be read again: none of the code behind them has changed (${d.readings} compared).`);
     if (!d.checked) {
+        if (d.readings && !d.unknown.length)
+            return out.join("\n\n");
         out.push(d.unknown.length
             ? "Nothing was compared."
             : d.undated.length

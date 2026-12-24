@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 import { load, loadFrom, type FileSource, type Repo } from "../src/load.js";
 import { Graph } from "../src/graph.js";
+import { coverage } from "../src/coverage.js";
 
 export const FIXTURE = fileURLToPath(new URL("../../test/fixture", import.meta.url));
 export const EXAMPLE = fileURLToPath(new URL("../../examples/bakery", import.meta.url));
@@ -23,6 +24,12 @@ export function memRepo(docs: Record<string, unknown>[], extra: Record<string, s
   };
   return loadFrom(src, "/mem");
 }
+
+/** Coverage with nodes as ids, so two maps that differ in links can be compared figure by figure. */
+export const figures = (g: Graph) => {
+  const c = coverage(g);
+  return { ...c, wrong: c.wrong.map((w) => `${w.ref} ${w.does}`) };
+};
 
 export const persona = (slug = "shopper", more: Record<string, unknown> = {}) => ({
   id: `persona:${slug}`,

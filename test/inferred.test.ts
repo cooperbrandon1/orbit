@@ -89,11 +89,12 @@ test("diff: taking the inferred mark off needs a person's words or their call", 
   assert.deepEqual(diffRepos(base, said, "sam").problems.filter((p) => p.level === "error"), []);
 });
 
-test("coverage doesn't count code explained only by a guess, and doesn't call it dark either", () => {
+test("coverage counts what a use case read from the code explains, and never counts it as something a person stands behind", () => {
   const c = coverage(new Graph(memRepo([persona(), guessed(), code()])));
-  assert.equal(c.codeToPersona.hit, 0);
-  assert.deepEqual(c.inferredOnly, ["implementation:reindex"]);
+  assert.equal(c.codeToPersona.hit, 1);
   assert.deepEqual(c.darkCode, []);
+  assert.deepEqual([c.reviewed.hit, c.reviewed.total], [0, 2]);
+  assert.deepEqual([c.useCasesWithWhy.hit, c.useCasesWithWhy.total], [0, 1]);
 });
 
 test("gaps ask whether each guess is right, best supported first, routed to the owner and never to the author", () => {
@@ -122,6 +123,6 @@ test("corroboration counts separate documents once each and code once", () => {
 
 test("context tells an agent to treat Inferred as a guess and says what it was read from", () => {
   const md = contextMarkdown(new Graph(memRepo([persona(), guessed(), code()])), ["implementation:reindex"]);
-  assert.match(md, /Treat Inferred knowledge as a guess/);
+  assert.match(md, /Treat Inferred as a guess/);
   assert.match(md, /Use case: Rebuild product search \(Inferred, read from code\)/);
 });

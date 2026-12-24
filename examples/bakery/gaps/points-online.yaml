@@ -1,0 +1,20 @@
+id: gap:points-online
+question: Can customers earn and spend points online?
+category: business
+status: open
+# The app keeps it to the Online shop: the Store till's own steps have nothing to decide.
+about:
+  - use_case:earn-loyalty-points
+  - use_case:redeem-loyalty-points
+  - app:online-shop
+options:
+  - says: Yes, online and at the counter
+    said_by:
+      - dana@2026-10-15
+    rule: Points are earned and spent online and at the counter.
+  - says: Only at the counter
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+    rule: Points are earned and spent only at the counter.
+route_to: dana
+raised_by: sam

@@ -1,5 +1,6 @@
 id: gap:report-mailer-recipients
-question: What does the Monday report mailer send, and who reads it?
+question: Who gets the Monday report?
+notes: The address is a setting on the server.
 category: business
 status: open
 about:

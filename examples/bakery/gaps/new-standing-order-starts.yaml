@@ -1,0 +1,17 @@
+id: gap:new-standing-order-starts
+question: Which day does a new standing order start?
+category: business
+status: open
+about:
+  - rule:pickup-on-a-bake-day
+options:
+  - says: The store's next bake day
+    code:
+      - code:bakery-orders/src/Wholesale/Portal/StandingOrderChange.cs#EffectiveFrom
+  - says: The next day, even if the store doesn't bake
+    code:
+      - code:TradeDesk/orders/standing.asp
+      - code:Includes/inc_dates.asp#GetNextBakeDay
+    rule: A pickup day must be a bake day for the store, except that a new standing order starts the next day whether or not the store bakes.
+route_to: rosa
+raised_by: sam

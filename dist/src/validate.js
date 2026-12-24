@@ -1,4 +1,5 @@
-import { Graph } from "./graph.js";
+import { Graph, fieldList } from "./graph.js";
+import { matchesAny } from "./glob.js";
 import { DATABASE_FIELDS, EVIDENCE, SERVER_FIELDS, STATUSES } from "./model.js";
 import { distinctOf, mergedInto, replacesOf } from "./merge.js";
 import { NEEDS_SOURCE, VERIFIED_AT, isSpoken } from "./sources.js";
@@ -8,7 +9,8 @@ import { stepProblems } from "./steps.js";
 import { unreadMessage } from "./fields.js";
 import { conceptsNamed } from "./names.js";
 import { loops } from "./sequence.js";
-import { gapLeaks, hasVersion, leakMessage, nodeLeaks } from "./safety.js";
+import { gapLeaks, hasVersion, leakMessage, nodeLeaks, readingLeaks } from "./safety.js";
+import { gapProblems } from "./gap-check.js";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Everything wrong with a repo. Errors fail CI; warnings point at knowledge worth adding. */
@@ -55,8 +57,18 @@ export function validate(repo) {
             err(file, id, "`paths` must be a list of globs.");
         for (const m of callFieldProblems(n))
             err(file, id, m);
-        for (const p of stepProblems(n, (x) => byId.get(x)?.type))
+        const typeOf = (x) => byId.get(x)?.type;
+        for (const p of stepProblems(n, typeOf))
             problems.push({ ...p, file, id });
+        if (n.reading) {
+            const read = n.reading.file;
+            for (const p of stepProblems(n, typeOf, true))
+                problems.push({ ...p, file: read, id });
+            for (const l of readingLeaks(n.reading))
+                err(read, id, leakMessage(l));
+            if (read.split("/").pop().replace(/\.ya?ml$/i, "") !== id.split(":")[1])
+                warn(read, id, `Name this file ${id.split(":")[1]}.yaml, after the use case, so the next reading replaces it.`);
+        }
         for (const l of nodeLeaks(n))
             err(file, id, leakMessage(l));
         for (const f of ["os", "platform", "engine"]) {
@@ -187,6 +199,13 @@ export function validate(repo) {
                 err(file, id, `${where}: a known-false link needs a \`note\` saying why.`);
             if (l.evidence && !EVIDENCE.includes(l.evidence))
                 err(file, id, `${where}: evidence must be one of ${EVIDENCE.join(", ")}.`);
+            if (l.at && n.type !== "implementation")
+                err(file, id, `${where}: only a link from code has \`at\`, the files it is true of.`);
+            else if (l.at) {
+                const globs = fieldList(n, "paths");
+                for (const a of l.at.filter((x) => !globs.length || !matchesAny(x.split("#")[0], globs)))
+                    err(file, id, globs.length ? `${where}: \`at\` names ${a}, which isn't in this code's \`paths\`. Write it from the top of the repo, like orders/standing.asp.` : `${where}: \`at\` names files, and this code has no \`paths\` yet. Add those first.`);
+            }
             if (l.status === "confirmed" && n.status !== "confirmed" && n.status !== "stale") {
                 err(file, id, `${where}: a link can only be confirmed on a node whose own review is recorded; confirm the node first.`);
             }
@@ -210,7 +229,8 @@ export function validate(repo) {
         const ins = g.edgesOf(n.id).filter((e) => e.to === n.id && e.status !== "contradicted");
         if (n.type === "rule" && !outs.some((l) => l.type === "constrains"))
             warn(n.file, n.id, "This rule constrains no use case yet.");
-        if (n.type === "rule" && !outs.some((l) => l.type === "about"))
+        // A rule read out of the code is there to be kept. What it is about can wait for somebody to say it.
+        if (n.type === "rule" && n.review.evidence !== "inferred" && !outs.some((l) => l.type === "about"))
             warn(n.file, n.id, "This rule is not about any concept yet.");
         if (n.type === "concept" && !ins.some((e) => ["about", "implements", "reads", "writes"].includes(e.type)) && !g.edgesOf(n.id).some((e) => e.type === "relates_to") && !named.has(n.id)) {
             warn(n.file, n.id, "No rule or code links to this concept, and nothing on the map uses its name.");
@@ -248,6 +268,8 @@ export function validate(repo) {
             if (!gap.sources.length)
                 err(gap.file, gap.id, "A report needs `sources`: where it was seen (`session:…`, `code:…`, `doc:…`).");
         }
+        for (const p of gapProblems(g, gap))
+            problems.push({ ...p, file: gap.file, id: gap.id });
     }
     return problems;
 }

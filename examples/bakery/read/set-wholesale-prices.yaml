@@ -1,0 +1,40 @@
+of: use_case:set-wholesale-prices
+read: 2026-12-24
+steps:
+  - id: set-tiers
+    title: Set where each tier starts
+    person: Types how many loaves a week each of the three tiers starts at.
+    system: Saves them, with who changed them and when.
+    code:
+      - code:PriceBook/admin/tiers.asp
+      - code:Includes/conn.asp
+    changes:
+      - trade-desk-db.tblTiers
+  - id: set-prices
+    title: Set the prices
+    person: Types what each bread costs in each tier, with a note.
+    system: Saves them, dated with that sales day.
+    code:
+      - code:PriceBook/admin/prices.asp
+      - code:Includes/inc_dates.asp#GetBusinessDay
+      - code:Includes/inc_validation.asp#StripTags
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblProducts
+    changes:
+      - trade-desk-db.tblPrices
+  - id: preview-account
+    title: Preview an account
+    when: finance wants to see what one account would pay
+    person: Types an account number.
+    system: Shows the account's tier and what it would pay.
+    code:
+      - code:PriceBook/admin/preview.asp
+      - code:TradeDesk/inc/inc_pricing.asp#fnGetTier
+      - code:Includes/inc_dates.asp#SqlDate
+      - code:Includes/conn.asp
+    reads:
+      - trade-desk-db.tblProducts
+      - trade-desk-db.tblPrices
+      - trade-desk-db.tblTiers
+      - trade-desk-db.tblDeliveries

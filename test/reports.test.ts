@@ -4,7 +4,7 @@ import { stringify } from "yaml";
 import { memRepo, persona, EXAMPLE } from "./helpers.js";
 import { agendaMarkdown, contextMarkdown, questions } from "../src/commands.js";
 import { validate } from "../src/validate.js";
-import { mapData } from "../src/viz.js";
+import { pagesData } from "../src/pages.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 
@@ -48,7 +48,7 @@ test("a report needs what was found, what it is about and where it was seen", ()
   assert.ok(errs(report({ found: undefined })).some((m) => m.includes("needs `found`")));
   assert.ok(errs(report({ sources: [] })).some((m) => m.includes("needs `sources`")));
   assert.ok(errs(report({ about: [] })).some((m) => m.includes("needs `about`")));
-  assert.ok(errs(report({ kind: "complaint" })).some((m) => m.includes('"question" or "report"')));
+  assert.ok(errs(report({ kind: "complaint" })).some((m) => /"question"/.test(m) && /"report"/.test(m) && /"why"/.test(m)));
   assert.equal(withReport({ id: "gap:plain", question: "Who sets the fee?", status: "open", about: [] }).gaps[0].kind, "question", "kind defaults to question");
 });
 
@@ -86,9 +86,8 @@ test("something a person said while working is their word, not a dated document"
   assert.ok(questions(g).some((q) => q.kind === "Unreviewed" && q.about === "rule:fee-is-three-percent"));
 });
 
-test("the map carries reports with what was found", () => {
-  const data = mapData(new Graph(load(EXAMPLE)));
-  const r = data.gaps.find((x) => x.id === "gap:delivery-window-length")!;
-  assert.equal(r.kind, "report");
-  assert.match(r.found!, /90-minute/);
+test("a report on a page says what was found, then who found it", () => {
+  const r = pagesData(new Graph(load(EXAMPLE)), "").asks.find((q) => q.about.includes("use_case:plan-daily-bake") && q.kind === "Doesn't match")!;
+  assert.match(r.ask, /work from paper\. What does the code do here, and which is right\?$/);
+  assert.equal(r.because, "Dana found it.");
 });

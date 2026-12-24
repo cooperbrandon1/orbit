@@ -2,10 +2,10 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { load, loadFrom } from "./load.js";
-import { SUBSTANTIVE_FIELDS } from "./model.js";
+import { SUBSTANTIVE_FIELDS, isRead } from "./model.js";
 import { mergedInto } from "./merge.js";
 import { isSpoken } from "./sources.js";
-import { stampChanges, statedSteps, stepsOf } from "./steps.js";
+import { statedSteps } from "./steps.js";
 const git = (dir, args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
 /** Files of the knowledge root as they were at a git revision. */
 export function gitSource(root, ref) {
@@ -49,17 +49,8 @@ const stampedLinks = (a, b) => {
     }
     return out;
 };
-/**
- * What arrives on a node with its own mark: steps read out of code, and proposed links beside the up/down chain, like
- * the new app a use case also happens in. Each is checked on its own, so none of it undoes the review of the node.
- */
-const arrivedOn = (a, b, sideways) => {
-    const had = (l) => a.links.some((x) => x.type === l.type && x.to === l.to);
-    return {
-        steps: stampChanges(a, b).drafted,
-        links: b.links.filter((l) => l.status === "proposed" && sideways.has(l.type) && !had(l)).map((l) => `${l.type}>${l.to}`),
-    };
-};
+/** Proposed links beside the up/down chain that arrive on a node, like the new app a use case also happens in. None of them undoes the review of the node. */
+const arrivedOn = (a, b, sideways) => b.links.filter((l) => l.status === "proposed" && sideways.has(l.type) && !a.links.some((x) => x.type === l.type && x.to === l.to)).map((l) => `${l.type}>${l.to}`);
 const substantiveChanges = (a, b, m, arrived) => {
     const out = [];
     if (a.title !== b.title)
@@ -67,8 +58,8 @@ const substantiveChanges = (a, b, m, arrived) => {
     for (const f of SUBSTANTIVE_FIELDS)
         if (f !== "title" && !isDeepStrictEqual(a.fields[f], b.fields[f]))
             out.push(f);
-    // Inferred steps carry their own mark, so drafting them leaves what a person reviewed as it was. So does saying one is right.
-    if (!isDeepStrictEqual(statedSteps(a), statedSteps(b, stampChanges(a, b).confirmed)))
+    // Steps read out of the code aren't part of what a person reviewed.
+    if (!isDeepStrictEqual(statedSteps(a), statedSteps(b)))
         out.push("steps");
     const to = (id) => m.retarget.get(id) ?? id;
     const stamped = stampedLinks(a, b);
@@ -121,9 +112,9 @@ export function diffRepos(base, head, actor, approvedBy) {
     for (const [id, b] of after) {
         const a = before.get(id);
         const newReviewers = (b.review.reviewed_by ?? []).filter((p) => !(a?.review.reviewed_by ?? []).includes(p));
-        const fresh = a ? arrivedOn(a, b, sideways) : { steps: [], links: [] };
-        const substantive = a ? substantiveChanges(a, b, merges, fresh.links) : [];
-        const arrived = [...fresh.steps.map((s) => `step ${s}`), ...fresh.links.filter((l) => !merges.takenOver.get(id)?.has(l)).map((l) => l.replace(">", " "))];
+        const fresh = a ? arrivedOn(a, b, sideways) : [];
+        const substantive = a ? substantiveChanges(a, b, merges, fresh) : [];
+        const arrived = fresh.filter((l) => !merges.takenOver.get(id)?.has(l)).map((l) => l.replace(">", " "));
         // Confirming someone else's knowledge and touching nothing else: the change is the review.
         const reviewOnly = !!a && !substantive.length && !arrived.length && a.review.author === b.review.author && b.review.author !== actor;
         if (actor && newReviewers.includes(actor) && !reviewOnly) {
@@ -140,14 +131,6 @@ export function diffRepos(base, head, actor, approvedBy) {
                 if (l.status === "confirmed" && b.review.author && same(l.stamp.by, b.review.author))
                     err(b, `${l.stamp.by} wrote ${b.title}, so someone else confirms its links.`);
             }
-            const steps = stampChanges(a, b);
-            for (const s of steps.stamped)
-                if (actor && !same(s.stamp.by, actor))
-                    err(b, `The stamp on step ${s.id} names ${s.stamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
-            for (const s of steps.edited)
-                err(b, `Step ${s.id} was reworded after ${s.stamp.by} confirmed it. Take its stamp off, or have someone confirm the new words.`);
-            for (const s of steps.deleted)
-                warn(b, `Step ${s.id} was deleted, and ${s.stamp.by} had confirmed it on ${s.stamp.on}. Ask them before this is merged.`);
         }
         if (approvedBy) {
             for (const p of newReviewers) {
@@ -158,9 +141,6 @@ export function diffRepos(base, head, actor, approvedBy) {
         }
         if (!a) {
             changes.push({ id, kind: "added", statusTo: b.status, substantive: [] });
-            for (const s of stepsOf(b))
-                if (actor && s.stamp && !same(s.stamp.by, actor))
-                    err(b, `The stamp on step ${s.id} names ${s.stamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
             if (b.status === "confirmed" && !b.review.bypass) {
                 if (actor && b.review.author === actor)
                     err(b, "New knowledge arrives as proposed. Someone other than its author confirms it in a later change.");
@@ -176,18 +156,18 @@ export function diffRepos(base, head, actor, approvedBy) {
                 err(b, "Taking `review.evidence: inferred` off says a person stands behind it now. Add their words as a source (`interview:…` or `session:…`), or have them override it.");
             }
         }
-        // A stamp keeps the mark, so a step with neither reads as one a person described.
-        const readOut = new Set(stepsOf(a).filter((s) => s.inferred || s.stamp).map((s) => s.id));
-        const nowStated = stepsOf(b).filter((s) => !s.inferred && !s.stamp && readOut.has(s.id));
+        // A step that loses the mark reads as one a person described.
+        const own = (n, mark) => (Array.isArray(n.fields.steps) ? n.fields.steps : []).filter((s) => (s?.evidence === "inferred") === mark).map((s) => s?.id);
+        const nowStated = own(b, false).filter((s) => own(a, true).includes(s));
         if (nowStated.length && !newStamp && !(b.review.sources ?? []).some((s) => isSpoken(s) && !(a.review.sources ?? []).includes(s))) {
-            err(b, `Taking \`evidence: inferred\` off ${nowStated.map((s) => s.id).join(", ")} says a person described it. Add their words as a source (\`interview:…\` or \`session:…\`), or have them confirm it with \`orbit confirm --steps\`.`);
+            err(b, `Taking \`evidence: inferred\` off ${nowStated.join(", ")} says a person described it. Add their words as a source (\`interview:…\` or \`session:…\`), or leave it as read from the code.`);
         }
         const statusChanged = a.status !== b.status;
-        const confirmedSteps = stampChanges(a, b).confirmed;
-        if (!substantive.length && !statusChanged && !confirmedSteps.length && !arrived.length && isDeepStrictEqual(a.review, b.review))
+        if (!substantive.length && !statusChanged && !arrived.length && isDeepStrictEqual(a.review, b.review))
             continue;
-        changes.push({ id, kind: "changed", statusFrom: a.status, statusTo: b.status, substantive, ...(confirmedSteps.length ? { confirmedSteps } : {}), ...(arrived.length ? { arrived } : {}) });
-        if (b.status === "confirmed") {
+        changes.push({ id, kind: "changed", statusFrom: a.status, statusTo: b.status, substantive, ...(arrived.length ? { arrived } : {}) });
+        // Code is read, so an edit to it asks nobody for a review: `orbit survey --strict` holds it against the code.
+        if (b.status === "confirmed" && !isRead(b.type)) {
             const independent = newReviewers.filter((p) => p !== b.review.author && (p !== actor || reviewOnly));
             if (a.status !== "confirmed") {
                 if (actor && actor === b.review.author && !b.review.bypass)
@@ -229,19 +209,27 @@ export function diffRepos(base, head, actor, approvedBy) {
         if (a.status === "confirmed")
             problems.push({ level: "warning", file: a.file, id, message: "Confirmed knowledge was deleted. If it is wrong, record it as contradicted with a note instead." });
     }
-    return { changes, problems };
+    const readingOf = (n) => (n?.reading ? { ...n.reading, file: "" } : undefined);
+    const read = [...after.values()].filter((n) => n.reading && !isDeepStrictEqual(readingOf(before.get(n.id)), readingOf(n))).map((n) => n.id);
+    const wasOpen = new Map(base.gaps.map((x) => [x.id, x.status]));
+    const answered = head.gaps.filter((x) => x.status === "answered" && wasOpen.get(x.id) !== "answered").map((x) => x.id);
+    return { changes, read, answered, problems };
 }
 export function diffAgainst(root, ref, actor, approvedBy) {
     return diffRepos(loadFrom(gitSource(root, ref), root), load(root), actor, approvedBy);
 }
 export function diffText(r) {
-    if (!r.changes.length && !r.problems.length)
+    if (!r.changes.length && !r.problems.length && !r.read.length && !r.answered.length)
         return "No knowledge changed.";
     const out = [];
     for (const c of r.changes) {
         const status = c.kind === "merged" ? ` into ${c.into}` : c.kind === "changed" && c.statusFrom !== c.statusTo ? ` ${c.statusFrom} → ${c.statusTo}` : c.statusTo ? ` (${c.statusTo})` : "";
-        out.push(`${c.kind.padEnd(8)} ${c.id}${status}${c.substantive.length ? `  [${c.substantive.join(", ")}]` : ""}${c.confirmedSteps ? `  steps confirmed: ${c.confirmedSteps.join(", ")}` : ""}${c.arrived ? `  to confirm: ${c.arrived.join(", ")}` : ""}`);
+        out.push(`${c.kind.padEnd(8)} ${c.id}${status}${c.substantive.length ? `  [${c.substantive.join(", ")}]` : ""}${c.arrived ? `  new links: ${c.arrived.join(", ")}` : ""}`);
     }
+    for (const id of r.answered)
+        out.push(`${"answered".padEnd(8)} ${id}`);
+    if (r.read.length)
+        out.push(`${"read".padEnd(8)} ${r.read.join(", ")}  (from the code; nothing to review)`);
     if (r.problems.length) {
         out.push("");
         for (const p of r.problems)

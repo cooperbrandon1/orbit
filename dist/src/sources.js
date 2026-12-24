@@ -1,6 +1,8 @@
 const DATED = /@(\d{4}-\d{2}-\d{2})$/;
 /** Sources where a person said the claim themselves, as opposed to a page they once wrote. */
-export const isSpoken = (s) => s.startsWith("interview:") || s.startsWith("session:");
+export const isSpoken = (s) => s.startsWith("interview:") || s.startsWith("session:") || s.startsWith("answer:");
+/** The day somebody said it, when a spoken source carries one: `interview:2026-10-14-rosa`, `answer:cutoff-clock@2026-12-24`. */
+export const spokenOn = (n) => (n.review.sources ?? []).filter(isSpoken).map((s) => s.match(/\d{4}-\d{2}-\d{2}/)?.[0]).find((d) => !!d);
 /**
  * Set when unreviewed knowledge rests on documents alone: nobody has said it (in an interview or while working
  * with an agent) and nobody has confirmed it. The document's date is a fact to show, not a score: old pages are
@@ -82,6 +84,10 @@ export function sourceView(raw) {
     if (kind === "session") {
         const d = rest.match(/^(\d{4}-\d{2}-\d{2})-?(.*)$/);
         return { kind: "session", label: d?.[2] ? `Said while working: ${d[2].replace(/-/g, " ")}` : "Said while working", date: d?.[1], raw };
+    }
+    if (kind === "answer") {
+        const [question, date] = rest.split("@");
+        return { kind: "answer", label: `Decided: ${question.replace(/-/g, " ")}`, ...(date ? { date } : {}), raw };
     }
     if (kind === "code") {
         const [path, symbol] = rest.split("#");

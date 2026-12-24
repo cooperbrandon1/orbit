@@ -23,6 +23,7 @@ Catch the conflict between a requirement and how the business works while it is 
    orbit affected <knowledge-dir> <file> [...]          # when you know the files
    ```
 4. Compare the requirement with every rule in play, sentence by sentence. Look for:
+   - **Not decided:** the change touches something under "Nobody has decided these yet". Building it picks a side for somebody, so it waits for their answer.
    - **Conflicts:** the requirement asks for something a rule forbids, or ignores a condition a rule depends on.
    - **Known false:** the change would build on code recorded as not doing what it seems to do.
    - **Reach:** use cases, personas and objectives the change touches that the requirement doesn't mention, and code in other repos that depends on what changes ("Code that depends on it" in `orbit affected`, with the requests it makes). A change to a route that code elsewhere calls can break it without touching its repo. So can a change to what a use case leaves behind: read what comes after it.
@@ -33,8 +34,8 @@ Catch the conflict between a requirement and how the business works while it is 
 
 Lead with what could go wrong, then what to confirm. Keep it short:
 
-1. **Conflicts** (if any): the requirement's words, the rule's statement, its trust word and node id, and why they clash.
-2. **Known false nearby:** "X does not enforce Y", with the recorded reason. Then any open reports on the rules in play ("Reported as not matching" in `orbit context`).
+1. **To decide first** (if any): each question with both sides, who says and does each, and who to ask. Then **conflicts:** the requirement's words, the rule's statement, its trust word and node id, and why they clash.
+2. **Known false nearby:** what the code does, what somebody decided it should do, and who. Then any open reports on the rules in play ("Reported as not matching" in `orbit context`).
 3. **Rules that apply:** title, trust word, one-line statement.
 4. **Who it reaches:** personas and objectives, and the code elsewhere that depends on it, with each link's trust word. An unreviewed or inferred link is a dependency to confirm with whoever owns that code before changing a route it calls.
 5. **Questions to settle before building**, business ones first, then technical, each with who to ask (`owner` or `review.author`).

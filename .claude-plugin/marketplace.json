@@ -12,7 +12,7 @@
         "path": "plugin",
         "ref": "release"
       },
-      "description": "Build an Orbit knowledge map from interviews, documents and code surveys, reconcile what is written twice, publish the map, check requirements against its rules, build the new version of an app from it, and answer questions with trust labels."
+      "description": "Read what an app does out of its code, ask people only what the code can't settle, import documents, publish the map, check requirements against its rules, build the new version of an app from it, and answer questions about the business and the system."
     }
   ],
   "metadata": {

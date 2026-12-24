@@ -1,6 +1,6 @@
 {
   "name": "orbit-knowledge",
-  "version": "0.24.0",
+  "version": "0.26.0",
   "description": "Orbit: a knowledge map for software teams, kept as YAML in git. Connects what the business needs to the code and infrastructure that deliver it.",
   "license": "Apache-2.0",
   "type": "module",
@@ -24,7 +24,7 @@
     "check": "npm run test && node dist/src/cli.js validate examples/bakery && node dist/src/cli.js coverage examples/bakery",
     "demo:flat": "npm run build && node dist/demo/build.js",
     "demo:page": "npm run build && node dist/demo/page-build.js",
-    "example:map": "npm run build && node dist/src/cli.js viz examples/bakery --out site/index.html",
+    "example:map": "npm run build && node dist/src/cli.js viz examples/bakery --results examples/bakery-tests/results.json --out site/index.html",
     "plugin:cli": "npm run build && node scripts/plugin-cli.mjs"
   },
   "dependencies": {

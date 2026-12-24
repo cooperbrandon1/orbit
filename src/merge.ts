@@ -129,6 +129,7 @@ export function merge(root: string, fromId: string, intoId: string, opts: { by?:
     const copy: Record<string, unknown> = { to: l.to, type: l.type, status: l.status === "confirmed" && !canHoldConfirmed ? "proposed" : l.status };
     if (l.note) copy.note = l.note;
     if (l.evidence) copy.evidence = l.evidence;
+    if (l.at) copy.at = l.at;
     links.add(doc.createNode(copy));
     have.add(keyOf(l.type, l.to));
   }

@@ -10,8 +10,11 @@ export const NODE_FIELDS = [
     "environment", "os", "platform", "hosting", "engine", "replaces", "distinct_from",
 ];
 export const REVIEW_FIELDS = ["author", "reviewed_by", "sources", "bypass", "verified_at", "stamp", "evidence"];
-export const LINK_FIELDS = ["to", "type", "status", "note", "evidence", "stamp"];
-export const GAP_FIELDS = ["id", "kind", "category", "question", "found", "route_to", "about", "raised_by", "sources", "notes", "status"];
+export const LINK_FIELDS = ["to", "type", "status", "note", "evidence", "stamp", "at"];
+export const GAP_FIELDS = ["id", "kind", "category", "question", "found", "options", "guess", "answer", "route_to", "about", "raised_by", "sources", "notes", "status"];
+export const OPTION_FIELDS = ["says", "more", "said_by", "code", "rule"];
+export const ANSWER_FIELDS = ["option", "says", "agreed", "why", "by", "on", "code"];
+export const READING_FIELDS = ["of", "read", "commits", "nothing_in", "steps", "traffic"];
 /** Fields that hold a claim back. Lose one to a typo and the claim looks more trusted than it is. */
 const HOLDS_BACK = new Set(["status", "review", "links", "review.evidence", "links[].status", "links[].evidence", "steps[].evidence"]);
 /** `reviewedBy` and `reviewed-by` are `reviewed_by` to whoever wrote them. */
@@ -62,7 +65,12 @@ export function unreadInNode(doc, extra = []) {
         ...links.flatMap((l) => unreadIn(keysOf(l), LINK_FIELDS, "links[].")),
     ];
 }
-export const unreadInGap = (doc) => unreadIn(keysOf(doc), GAP_FIELDS).map((u) => ({ ...u, holdsBack: false }));
+export const unreadInGap = (doc) => [
+    ...unreadIn(keysOf(doc), GAP_FIELDS),
+    ...(Array.isArray(doc.options) ? doc.options : []).flatMap((o) => unreadIn(keysOf(o), OPTION_FIELDS, "options[].")),
+    ...unreadIn(keysOf(doc.answer), ANSWER_FIELDS, "answer."),
+].map((u) => ({ ...u, holdsBack: false }));
+export const unreadInReading = (doc) => unreadIn(keysOf(doc), READING_FIELDS).map((u) => ({ ...u, holdsBack: false }));
 /** What to say about one name, and how many other files it is in. */
 export function unreadMessage(u, others) {
     const also = others ? ` It is in ${others} other file${others === 1 ? "" : "s"} too.` : "";

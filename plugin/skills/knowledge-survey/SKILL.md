@@ -1,186 +1,207 @@
 ---
 name: knowledge-survey
-description: Hold a code repository up against the Orbit knowledge map: find the code for use cases and rules the map already names, record the code the map does not know, propose links to knowledge that exists, and turn everything else into questions for a person. On a map that is empty or nearly so, it can draft personas, use cases, rules and concepts from the code, each marked Inferred with the code it was read from, for people to react to. Use when someone wants to "scan this repo", "map this codebase", "add this folder to the map", "get started from the code", "draft personas and use cases from the code", "see what this repo is for", or prepare an interview about a system nobody has documented.
+description: Read an app's code onto the Orbit knowledge map: what people can do in it, step by step, with the files each step runs and the tables it reads and changes, the rules the code follows, and the places where the code goes against what somebody said or two places do the same thing differently, each as one question with both sides for a person to pick. Also reads it again when the code has changed. Use when someone wants to "scan this repo", "map this codebase", "read this app", "add this folder to the map", "get started from the code", "see what this app does", or prepare a rewrite of a system nobody has documented.
 ---
 
 # Knowledge survey
 
 **Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
-A repo is one part of the business, not the center of the map. Code does not justify itself by existing: reading it tells you what it does, never whether the business wants that, who needs it, or whether it is a leftover. So a survey produces three things:
+The code says what the software does. Read it and write that down; nobody has to confirm it. What the software should do, and why, comes from people. So a survey leaves a person only what the code can't settle:
 
-1. **Code facts:** code and third-party nodes, their `paths`, the routes they serve and the requests they make, and `depends_on` links you can point at in the source.
-2. **Proposed links** from that code to business knowledge **already on the map**.
-3. **Questions** for a person about everything the map cannot yet explain.
+- **To decide:** the code goes against what somebody said, or two places do the same thing differently.
+- **Why:** nobody has said why the business wants something. You guess, and a person says yes or puts it right.
+- **What the code doesn't say:** who gets a report, which folder an address on the server points to.
 
-By default that is all. Code that fits nothing on the map stays dark and gets a question; dark code is an honest answer.
-
-**Draft mode** adds a fourth: **inferred drafts** of personas, use cases, rules and concepts, read out of the code, for when nobody has written anything down and an empty map gives people nothing to react to. Each draft is marked Inferred and cites the code it was read from, and it stays a guess until a person says it in their own words (Draft mode, below). Never draft an objective from code: code says what the system does, not what the business wants.
+Everything nobody asks about stays as the code has it, in a new version too.
 
 ## Start
 
 1. **Find both repos:** the knowledge repo (`orbit.config.yaml` and `nodes/`) and the code repo. Real company code and knowledge never go in the public Orbit framework repo.
-2. **Ask who is running the survey** and record their git host username. They are `review.author` on the nodes you write and `raised_by` on the questions: they are committing your reading of the code, and so cannot be the one who later confirms it.
-3. **Read the map before the code:**
+2. **Ask who is running the survey** and record their git host username. They are `raised_by` on the questions.
+3. **See where things stand:**
    ```
    orbit coverage <knowledge-dir>
    orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name>
+   orbit drift <knowledge-dir> --code-dir <code-dir> --repo <repo-name>
    ```
-   If the map is empty, say so and offer two ways in: an interview first (fifteen minutes on what the business does and who it is for gives the survey something to attach to), or **draft mode**, which drafts personas and use cases from this slice for people to react to. Go on with plain questions if they prefer neither. Offer draft mode again when a slice comes back mostly dark. Use it only when the person running the survey chooses it.
-4. **Check which copy of the code this is.** `orbit survey` prints its commit and branch, and says so when the folder isn't in git or has changes nobody has committed; commit those first. Ask whether there is another copy: legacy apps often have a staging site that has moved ahead of production. If there is, put both in one repo, production as the first commit and staging on a branch from it, and read the one people use today unless the person says otherwise. `orbit affected <knowledge-dir> --from-git <production branch> --code-dir <staging checkout> --repo <repo-name>` then lists what staging changes, and each difference that touches a use case is a question: is this going live, or was it abandoned?
-5. **Agree a slice.** One folder, service or feature per session, not the whole repo. In a repo with many projects, narrow the survey to it: `orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name> --under <folder>`. Paths still match against the whole repo, so nothing outside the slice is called gone. The full survey shows what is left, so the next session starts where this one stopped.
+   `survey` lists what to look for, what hasn't been read and what the map gets wrong. `drift` lists what changed since it was read; read those again first.
+4. **Check which copy of the code this is.** `orbit survey` prints its commit and branch, and says so when the folder isn't in git or has changes nobody has committed. Commit those first. Ask whether there is another copy: old apps often have a staging site that has moved ahead of production. If there is, put both in one repo, production as the first commit and staging on a branch from it, and read the one people use today unless the person says otherwise.
+5. **Ask for the tables and columns** the database really has, as a file of names with no data in it:
+   ```sql
+   SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2
+   ```
+   Pass it as `--schema <database-slug>=<file>`. Code outlives its database: a page can still save into a column somebody dropped years ago, and reading only the code says that works. Without the file, go on, and say in the summary that nothing was checked against the database. Keep the file out of the knowledge repo.
+6. **Pick one app, the most used first.** Web server logs say which; so will the person. Read one app per session, or one part of a big one (`--under <folder>`).
 
-**Read narrowly.** Reading code is most of what a survey costs. List the slice's files and search them (for class and function names, validations, thresholds, date and money arithmetic, calls to other services) before opening anything. Open entry points, handlers and the files those searches point to, and read the part that matters, not the whole file. Skip generated code, migrations, vendored libraries, build output and test files unless a question needs one. When the slice is done, stop: write up what you found and open the pull request rather than starting the next slice in the same session.
+## List everything it can do before you read any of it
 
-## Work the survey in its own order
+One page can handle a dozen buttons, so a list of pages is not a list of what people do. Search for, and write down:
 
-The order is the point: the business first, the code second.
+- each form and what it posts, each button and link that does something, each branch on a posted value or an action in the address (`Select Case Request("cmd")`)
+- each route, and each screen with something to press
+- what runs on its own: scheduled tasks, scripts somebody starts by hand, jobs in the database
+- stored procedures and components the code calls, and which of them you can read
 
-**1. What the map expects and has no code for.** For each use case nothing implements and each rule no code enforces, look for it in this repo. Found: write or extend the code node, and add the link (`realizes`, `enforces`) as `status: proposed`, `evidence: inferred`, with a `note` naming the file and symbol. Not found after a fair look: leave it. It may live in another repo, be done by hand, or not exist.
+For each, note who can get to it (the sign-in check, the role, the menu it is on). Tell the person how many there are before going on, and agree which to start with: the most used, or the ones on the screen being rebuilt next.
 
-**2. What the map names that is gone.** Paths that match no file. Don't delete the node. Find where the code went and propose the new `paths`, or raise a question if it has really been removed: a rule may have lost the only thing enforcing it.
+**Can people still get there?** Old apps are full of routines nothing leads to. For each one, find the button or link that starts it, and what stops it before it runs: a button that is hidden or greyed out, a check at the top of the page, a constraint in the database. Leave what nothing leads to out of the readings, and list it in the summary, since a new version can drop it.
 
-**3. Code the map does not know.** For each coherent piece in the slice (a service, a job, a module; not a file):
+## Read a use case
 
-- Write a code node. The `summary` says what the code does in plain words, with no claim about why: "Recomputes loyalty points every night from the last 90 days of orders", not "Keeps customers engaged".
-- Set `repo` and `paths` (globs), `review.sources` to what you read (`code:<repo>/<path>#<symbol>`), and `review.verified_at` to the day and the commit you read, as `orbit survey` prints it (`2026-12-24@3f2a9c1d20`). `orbit drift` compares the code with that commit and skips code that has neither, so a node without it is never flagged. When you read code that an unconfirmed node already covers and the node still says it right, move it to today's. Leave it alone on a confirmed node.
-- Add `depends_on` links to code and third parties you can see it import or name in this repo (a package reference, a typed client, an SDK), with `evidence: observed`.
-- Code that never runs on its own gets `library: true`: an include file (`.inc`, or an `.asp` file only ever included, like `inc_dates.asp`), a class library, a COM component. Title code the way developers name it (`inc_dates.asp`, `Bakery.Common`, `TradeDesk/orders`) and put in `also_called` only names people or documents use for it; never make one up. Write one node per library, not per file, and a `depends_on` from each piece of code that builds it in, with `evidence: observed` and the line in the `note` (`<!--#include file="../inc/inc_pricing.asp"--> in standing.asp`, `<HintPath>..\lib\Bakery.Common.dll</HintPath> in RecipeBook.Web.vbproj`). `orbit survey` reads what builds what in for you, before you open any file: its "What builds what in" section lists classic ASP includes, JS and TS imports, pages' scripts and stylesheets, CSS imports, project and DLL references and CreateObject, each with a line to quote in the note; the files other files build in (candidates for `library: true`, with everything that builds each in); packages; files that look like they hold connection details; and a question for everything it can't resolve. It uses no model and prints no file content, so most files never need opening. A web address (`virtual="/includes/…"`, `src="/js/…"`) depends on which folder it points to on the server, which the code can't tell you. When the survey asks ("Which folder is /legal?"), ask the person, record the answer under `web_addresses` in the knowledge repo's `orbit.config.yaml` (`/legal: Legal`, the repo's name, with a comment saying who said it), and run the survey again: it finds that repo as a folder next to the code, so nobody is asked twice. Links through an address are `evidence: stated`; `file=` includes, relative imports and references are `evidence: observed`. A path alias (`@/components`) is set in tsconfig.json or the bundler config: read that one file for it. Packages are nobody's code on the map unless the organization builds them. The reader works on a plain folder; on a copy of code that isn't in git, suggest `git init` and one commit first, so `--strict` has real paths to check and later copies can be diffed. An include that opens a connection holds credentials more often than not: name it from where it is included and never open it for its values. The same file copied into several apps is a question for whoever knows the rule it carries, not two links.
-- Record the routes it serves as `endpoints`, each the method and the full path, controller prefix included: `POST /preorders/{orderId}/cancel`.
-- Record the requests it makes to other services as `calls`, each with `at` (file and symbol) and `host` (the config key the base address comes from, like `config:Orders:BaseUrl`, or the address when it is written in the code). Leave `host` out rather than guess. When the address comes from config, don't decide which service the call reaches, even if the name makes it look obvious: the host is set per environment and can't be read from the code. Record the call and let `orbit calls` match it (Hand it over, below).
-- When it reads or changes stored data about a concept already on the map, propose `reads` or `writes` to that concept (`status: proposed`, `evidence: inferred`), with the table, file and statement in the `note`: "standing.asp inserts into tblStandingOrders." `writes` covers adding, changing and deleting; code that does both gets `writes` only. Never write a table as a node or a list. No concept fits: raise a question. A component or stored procedure you can't read may write data too: ask what it touches, and don't guess from its name.
-- Then look for what it serves **on the map**. If an existing use case, rule or concept clearly fits, propose the link (`inferred`, with a note). If nothing fits, don't stretch the nearest node to cover it. Leave it dark and ask.
+A use case is one thing somebody comes to get done, whatever pages it takes. `orbit search` before you add one: if the map has it under another name, use that. When the same thing is done in two apps, it is one use case with steps for each.
 
-**What the map already says about this code.** When the code you read disagrees with an existing node or a link's note about that code (the note says it averages orders, the code averages deliveries), raise a question that quotes both and names the rule it bears on. A suggestion in your reply isn't enough: nobody reads it after the pull request is merged.
+A use case, a persona or a rule that isn't on the map yet goes in `nodes/` marked as read from the code: `status: proposed`, `review: { evidence: inferred, sources: [code:<repo>/<path>#<symbol>] }`. Personas come from roles, sign-in checks and who a page is addressed to. Say what the code does. Leave `goal` and `rationale` out unless somebody said them. Never write an objective.
 
-**Dead code inside a mapped folder** (an old copy of a page nothing links to or includes) gets its own code node with no `realizes`, and a question. Don't let a node's `paths` glob fold it into live code, and don't call a slice fully mapped while a question about dark code in it is open.
-
-**4. Things in the code that look like rules.** Validations, thresholds, date and money arithmetic, status transitions, permission checks, special cases for one customer.
-
-- The map has a rule it matches: propose `enforces` with the file and symbol in the note.
-- The map has a rule it **disagrees with**: don't decide who is right, and don't record a known-false claim yourself. Ask: "The rule says store local time; `CutoffCheck.IsLate` uses the server clock. Is the rule wrong, or the code?"
-- The map has no such rule: ask. "Orders over 500 skip the fraud check (`Risk.cs#ShouldScreen`). Is that a rule, a bug or a leftover, and who decided it?"
-
-## Draft mode
-
-For a system nobody has documented. The order above still holds: attach code to what the map has first, and draft only for what is left dark.
-
-- **What to draft.** Personas from what the code says about who uses it: roles and permission checks, separate areas of a site (`/admin`, `/trade`), who a page or an email is addressed to. Use cases from what people can do: routes and screens, forms, jobs that produce something someone reads. Rules from what the code enforces: validations, thresholds, cutoffs, status transitions. Concepts from words the code defines: an enum, a status, a type with a name the business would use. No objectives: if the slice suggests one, ask.
-- **Say what the code does, never why.** A use case's `summary` says what someone can do and what they get, in plain words: "Every Monday morning, someone gets a spreadsheet of last week's preorders by store." A rule's `statement` says what the code enforces, testably, with the clock or the unit it really uses: "An order placed after 14:00 on the server's clock goes to the next bake day." Leave `rationale` and `goal` out: the code can't say them, and a made-up reason is the most convincing kind of wrong.
-- **Steps of a use case**, drafted or already on the map, when the code or logs show an order: a page that posts to the next one, a wizard, sessions that move through the same pages. Write them on the use case, each with `evidence: inferred`, `code` (file and symbol, never a line number) and `at` (the address, with nothing from the `?` on). Something people only sometimes do is `side_trip: true`. When the use case happens in more than one app, each step names its `app`. Steps count as one draft per use case. They leave a Reviewed use case's own trust word alone, so never touch a step without the mark, or one with a `stamp`: a person stands behind those. When the code says something else now, raise a question.
-- **What a use case starts from.** When a page works from something another use case on the map leaves (it lists orders only that one adds, or waits for a status only that one sets), propose `comes_after` from the later use case to the earlier one, `evidence: inferred`, with the table, status and file in the `note`. They are often in different apps. Link to the one right before, not to everything upstream.
-- **Traffic**, only from logs the person gives you, already cleaned of usernames, addresses and query strings. Write one `traffic` entry per log source and window: `source`, `from`, `to`, `counted` (`sessions`, `visits` or `requests`) and `steps` (step id to count). Never write a count without its dates. A page nobody visited in the window is a question ("is this yearly, or dead?"), not a finding.
-- **Mark it.** `status: proposed`, `review.evidence: inferred`, `review.author` the person running the survey, and `review.sources` every place you read it from (`code:<repo>/<path>#<symbol>`). Its links are `status: proposed`, `evidence: inferred`, each with a `note` saying what in the code tied them. The `realizes` or `enforces` link from the code is a reading of the code, so it is `inferred` too.
-- **The more places agree, the better the draft.** A use case seen in a route, a screen and a job is worth more than one seen in a single method. Give every place in `review.sources`; the map counts them, and `orbit gaps` asks about the best supported first. If documents the person stands behind say the same thing, an import can add them as sources later.
-- **Name someone to ask.** Ask who knows the work in the app, and set `owner` on it. Every question about its use cases, steps and rules then goes to them; without a name they all land under "nobody named".
-- **Cap it.** At most fifteen drafts per slice, best supported first. Everything past the cap stays a question. A hundred guesses nobody will read is worse than none: people stop reading them, and then they start believing them.
-- **Search before drafting.** `orbit search` and `orbit similar` for each draft: if the map has the thing under another name, link to it instead. A search result ending in "Doesn't mention: …" is a near miss: open it before you decide it is, or isn't, the same thing.
-- **Rules that disagree with the map** are still questions, never drafts: when a rule on the map says store local time and the code uses the server clock, don't draft a second rule.
-- **Tell the person what they are holding.** In the summary and the pull request, list the drafts apart from the code facts, and say plainly: these were read out of code, nobody has said them, and each needs someone who knows the area to say whether it is right and why. `orbit agenda` asks about them first among guesses; a knowledge-interview with that person turns each one into their own words, or into Known false.
+Then write how it is done, in `read/<use-case-slug>.yaml`. This folder is yours: nobody edits it by hand, and you overwrite a file when you read its code again. Keep a step's `id` when it is still the same step, because counts and tests are tied to it.
 
 ```yaml
-id: use_case:review-weekly-preorders
-type: use_case
-title: Review last week's preorders by store
-status: proposed
-summary: Every Monday morning, someone gets a spreadsheet of the past seven days' preorders, store by store, with the late ones marked.
-review:
-  author: sam                  # who ran the survey; they can't be the one to settle it
-  evidence: inferred
-  sources:
-    - code:bakery-orders/src/Jobs/ReportMailer.cs#SendAsync
-    - code:bakery-orders/src/Jobs/ReportMailer.cs#NextRun
-links:
-  - to: persona:store-manager
-    type: serves
-    status: proposed
-    evidence: inferred
-    note: Grouped by store with late orders flagged, which reads like a store manager's weekly check. The recipient comes from config, so the code can't say who it is.
+of: use_case:place-standing-order
+read: 2026-12-24                  # today
+commits:
+  TradeDesk: "3f2a9c1d20"         # as `orbit survey` prints it, in quotes
+nothing_in: [app:wholesale-portal]  # apps whose code you read and that don't do this
+steps:
+  - id: set-up
+    app: app:trade-desk           # when it is done in more than one app
+    title: Set up the order
+    person: Picks a bread, how many loaves a week and a delivery day, and saves.
+    system: Shows the account's tier and prices, saves the order and starts it the next day.
+    code:                         # every file it runs, with the function when a file holds several
+      - code:TradeDesk/orders/standing.asp
+      - code:Includes/inc_dates.asp#GetNextBakeDay
+    reads: [trade-desk-db.tblProducts, trade-desk-db.tblPrices]
+    changes: [trade-desk-db.tblStandingOrders]
+    calls: [integration:mailpost]   # or its name in plain words when nobody knows what it is
+    at: [/tradedesk/orders/standing.asp]
+  - id: change-or-pause
+    app: app:trade-desk
+    title: Change or pause it
+    when: something about it has to change   # the words after "When", for what only happens sometimes
+    code: [code:TradeDesk/orders/edit.asp]
 ```
 
-**Drafting raises both kinds of question, so keep them apart.** Reading a route to guess who uses it turns up "who is this for?" and "which site is this?" together. The first goes to someone who knows the work, the second to someone who knows the system (Questions, below).
+- **`person`** is what they do, **`system`** what the software does in answer, in words the person would use. No function names, table names or reasons.
+- **Three to six steps.** Leave out signing in and moving between pages.
+- **Follow every call.** Open what the page includes and what those call, down to the statement that saves. Most wrong readings come from stopping at a function's name: `GetNextBakeDay` adds one day and never looks at which days the store bakes.
+- **Name tables with their database** (`trade-desk-db.tblTiers`). Add the database to the map first if it isn't there; a name for it is enough, and the person tells you which one the connection reaches. Never open a config file for its values.
+- **A stored procedure or component you can't read** goes in `calls` by name, and what it does is a question.
+- **Counts** from logs the person gives you, already cleaned of usernames, addresses and query strings, go in `traffic`: `source`, `from`, `to`, `counted` (`sessions`, `visits` or `requests`), `app` and `steps` (step id to count). A log shows the page, not the button: when several steps share an address, the count covers them all, and Orbit says so.
 
-A draft is not an answer to the question it covers. Keep the question ("Who reads the Monday spreadsheet?") open beside it: the guess helps the person answer, and doesn't replace them answering.
+**Then read it back.** Take each sentence and find the line that makes it true, as if somebody else had written it: which day, whose clock, before or after what, for everyone or only some. Fix what is wrong and keep a tally. If more than one in ten was wrong, read the rest of the app back the same way before you go on, and put the tally in the summary.
 
-## Questions
+## What the code follows
 
-One file per question in `gaps/<slug>.yaml`:
+Limits, prices, dates and money, who may do what, what happens to a status, a special case for one customer. For each one:
+
+- **The map has the rule and the code follows it:** `enforces` from the code to the rule, with what it does in plain words in the `note` and the file in `at`.
+- **The map has the rule and the code does something else:** a decision (below).
+- **The map has no such rule:** write one, marked as read from the code: "A preorder over 200 items needs a store manager's approval." It stays as it is in a new version unless somebody says otherwise.
+
+A setting, a price table or a list of codes in the database can drive any of these. Say where the value comes from, and never copy a value out of a config file.
+
+## Differences are decisions
+
+When the code goes against what somebody said, or two places do the same thing differently, write one question with both sides. Never pick one, and never record one as known false: that is what a pick does.
+
+**First prove it is a real difference.** Asking somebody to settle one that isn't costs their trust.
+
+1. People can still get to the code on both sides, and each is in a step you read. `orbit validate` refuses a side no step runs.
+2. Nothing stops the case earlier. Three routines that lend out a device looked like a disagreement until the page that hides the button for a retired one was read too.
+3. Both sides answer the same question for the same people.
 
 ```yaml
-id: gap:orders-over-500-skip-screening
-question: Orders over 500 skip the fraud check. Is that a rule, a bug or a leftover, and who decided it?
-category: business      # business or technical: who can answer it
+# gaps/standing-change-starts.yaml
+id: gap:standing-change-starts
+question: When does a change to a standing order start?   # one line, in their words
+category: business
 status: open
-about: [implementation:risk-screening]
-sources: [code:shop/src/Risk.cs#ShouldScreen]
+about: [rule:standing-changes-after-cutoff]    # the rule it is about; else the use case, and the app when it is only about one
+options:
+  - says: After the next cutoff                # what the rule says now, so it needs no `rule` of its own
+    code: [code:bakery-orders/src/Wholesale/Portal/StandingOrderChange.cs#EffectiveFrom]
+  - says: Straight away
+    code: [code:TradeDesk/orders/edit.asp]
+    rule: A change to a standing order starts straight away.   # what the rule would say if this is picked
+route_to: rosa                                 # who knows the work; the app's `owner` when nobody is named on the rule
 raised_by: sam
-route_to: rosa          # only when you know who would know
 ```
 
-**Put every question on a side**, by who can answer it:
+- **`says`** is a few words that answer the question. **`more`** is one line on what it means for them, when that isn't plain.
+- With no rule on the map, give every option a `rule` and name the use case in `about`. Somebody who said something without it being a rule goes in `said_by: [priya@2026-10-16]`, a document as `doc:…`.
+- **Raise them for what is being built or changed next.** An app can have dozens. Write them all down, and ask about one screen's worth at a time.
+- A plain question that reading the code answers ("does the cutoff move on holidays?") is answered with what you read: `status: answered`, `answer: { says: …, on: …, code: […] }`.
 
-| `category` | It asks | Examples |
-|---|---|---|
-| `business` | how people work and what the business wants | Who reads the Monday spreadsheet, and what do they do next? What happens when a café changes a standing order after the cutoff? Is the 500 limit a rule or a leftover? |
-| `technical` | how it is built and where it runs | Which site serves the Price book? Which folder is `/legal`? Are these two repos one app? Which database does the `Orders` connection reach? Should these projects share a repo? |
+## Why
 
-- **Ask one person one thing.** "What does the mailer send, where does it run, and who reads it?" needs two people, so write two questions, each `about` the same code.
-- **Business questions follow the person's work**, in order: who does this, what sets it off, what they do, what happens next, what happens when it goes wrong. Say what the system does in their words, then ask. No file names, class names or routes in the question: those go in `sources`.
-- **Technical questions name the thing**: the file, repo, site, address or job. Someone who knows the code should be able to answer without looking it up.
-- **Code that disagrees with a rule** is a business question when the open point is what should hold, and a technical one when it is what the code does.
-- When you can't tell who would know, pick the side the answer is about. Don't leave `category` out: `orbit validate` warns about any question it can't sort.
+Look for the reason before you guess one: comments beside the code, a changelog, commit messages, a help page, the documents on the map. When somebody wrote it down, use their words, with where and when, as the source.
 
-If `orbit gaps` shows questions under "Not sorted yet" from an earlier survey, sort the ones about this slice while you are here.
-
-Merge near-duplicates. Twenty good questions beat two hundred; if a slice raises more than about thirty, the slice was too big or the questions too small.
-
-## Record it
-
-Code nodes follow the same file rules as everything else: `nodes/implementation/<slug>.yaml`, id `implementation:<slug>`; third parties in `nodes/integration/`. Everything you write is `status: proposed`, including links. Never set `confirmed`, never fill in `reviewed_by`, never take `review.evidence: inferred` off a draft, never delete a node someone else wrote.
+When nobody did, and nothing on the map says why the business wants a use case, write a guess:
 
 ```yaml
-id: implementation:risk-screening
-type: implementation
-title: Risk screening
-status: proposed
-summary: Scores each order before payment and holds the ones above a threshold for manual review.
-repo: shop
-paths:
-  - src/Risk/**
-endpoints:
-  - POST /risk/screenings
-calls:
-  - call: GET /customers/{id}/history
-    at: src/Risk/History.cs#Load
-    host: config:Customers:BaseUrl
-review:
-  author: sam
-  sources: [survey:2026-11-15-shop, code:shop/src/Risk/Screen.cs#Score]
-  verified_at: 2026-11-15@3f2a9c1d20   # the day and the commit you read, as `orbit survey` prints them
-links:
-  - to: integration:fraudwatch
-    type: depends_on
-    status: proposed
-    evidence: observed
-  - to: use_case:check-out
-    type: realizes
-    status: proposed
-    evidence: inferred
-    note: Called from CheckoutController.Pay before the charge.
+# gaps/why-schedule-staff.yaml
+id: gap:why-schedule-staff
+kind: why
+question: Why build the week's shifts from the bake plan?
+guess: So nobody is paid to bake on a day with nothing to bake.
+notes: There's only a bake shift when something is planned.     # what you guessed it from
+status: open
+about: [use_case:schedule-staff]       # several, when one reason covers them
+route_to: rosa
+raised_by: sam
 ```
 
-If the map has apps, propose `part_of` from each code node to the app it serves (`status: proposed`, `evidence: inferred`, a `note` saying what tied them: a project name, a deployment, a route prefix). Never create an app from code: what an app is called and what people use it for come from people. Don't write servers, databases, `runs_on` or `uses` links either: the same deployment config points at different machines and databases in each environment, so where something runs and keeps its data comes from people or documents. Code that opens a named connection gets a technical question: "`OrderRepository` opens the `Orders` connection. Which database is that, and what else uses it?" Never open a config file for its values (appsettings, web.config, .env, anything with a connection string): record the key name, never what it is set to. Code that looks like an app nobody has named gets a business question: "`src/Portal/` serves pages to outside users under /trade. Is that an app people know by name?"
+One plain sentence somebody could say no to. If all you have is the title again in other words, leave it out: Orbit lists use cases with no reason and no guess.
+
+## The code itself
+
+One node per coherent piece in `nodes/implementation/`: a folder of pages, a service, a job, a library.
+
+- **`summary`** says what it does, a sentence for each thing, in plain words. No author, no `status`, and nobody reviews it.
+- **`repo`**, **`paths`** (globs) and `review.verified_at`, the day and commit you read, as `orbit survey` prints it.
+- **`part_of`** the app it belongs to. A use case's steps already say which code delivers it, so `realizes` is only for code no step names yet.
+- **`depends_on`** the code and third parties it uses, with the line you can point at in the `note` and the files in `at`.
+- **`library: true`** for code that only runs inside what builds it in: an include file, a class library, a COM component. `orbit survey` lists what builds what in, read from the code's own lines, with the line to quote. A web address in an include (`virtual="/includes/…"`) depends on which folder it points to on the server: ask, record the answer under `web_addresses` in `orbit.config.yaml`, and run the survey again.
+- **`endpoints`** it serves (`POST /preorders/{orderId}/cancel`) and **`calls`** it makes, each with `at` and the `host` when the code names one (`config:Orders:BaseUrl`). Don't decide what a call reaches from its name: `orbit calls` matches them, and a person settles the ones it can't.
+- An include that opens a connection usually holds a password. Name it from where it is included and never open it.
+- Code nothing leads to gets a node of its own and no step, so a live folder's `paths` don't hide it.
+
+People name apps and say where things run. When code looks like an app nobody has named, ask what people call it. Which server or database a deployment reaches is a question for whoever runs it.
+
+## What the code doesn't say
+
+Anything else goes in `gaps/` as a plain question: `category: business` for how people work, `technical` for how it is built and where it runs. One question for one person, in words they can answer without opening anything. Files and functions go in `sources`.
+
+When a person tells you something happens differently from what you read, read it again. If the code still says otherwise, they may be working around it: write a report (`kind: report`, their words in `found`).
 
 ## Hand it over
 
-1. Run `orbit validate <knowledge-dir>` and fix every error.
-2. Run `orbit calls <knowledge-dir>`. It matches the calls on the map against the endpoints on the map, across repos, in either order: this slice's calls against code surveyed earlier, and this slice's endpoints against calls already recorded. For each possible connection that touches this slice, ask the person running the survey whether they know: "Wholesale portal POSTs /preorders to the address in `Orders:BaseUrl`. Preorder API serves POST /preorders. Is that where it goes?"
-   - Yes: add the `depends_on` link `orbit calls --json` gives for it (`link`: proposed, `evidence: inferred`, a note naming the call and the endpoint). If they name the config key or address, add it to the target's `hosts`, so later calls to it match without asking.
-   - No, it goes somewhere else: record the host on whatever they name, which rules out the wrong match. If that is a service the map doesn't have, write it as code or a third party.
-   - No, and they don't know where it goes: that is their call to record, not yours. Give them the command: `orbit reject <knowledge-dir> <caller-id> --link depends_on><target-id> --by <them> --reason "<their words>"`. It adds the link already known false, so the match isn't asked again.
-   - They don't know: leave it. `orbit gaps` and `orbit agenda` keep asking, routed to whoever wrote the calling code.
-   Calls nothing on the map serves are dependencies nobody has recorded. Ask what serves them; if nobody here knows, they stay on the agenda too.
-3. Run `orbit survey` again and show the difference: what is now on the map, what is still dark, how many questions were raised.
-4. Summarize for the person, business first: which use cases and rules now have code tied to them, which still have none, what the code does that nobody has explained. List the questions under two headings, Business and Technical, each grouped by who to ask. In draft mode, list the drafts last and on their own, as guesses.
-5. Branch `knowledge/survey-<repo>-<slice>`, commit, and open a pull request titled "Survey: <repo> <slice>". Say in the description that every link is a reading of the code and needs someone who knows the area. In draft mode, say too that the personas, use cases, rules and concepts in it are Inferred: approving the pull request records the guesses, it doesn't make them true.
-6. Offer the next step: `orbit agenda <knowledge-dir> --category business` carries the drafts and the questions for someone who knows the work, `--category technical` the ones for someone who knows the system, and `--for <username>` narrows either to one person. A knowledge-interview is how they get answered. `orbit agenda` on its own carries both, and a knowledge-interview with whoever knows the area is how they get answered. The answers, in that person's words, are where use cases and rules come from; a draft is only something to answer against.
+```
+orbit validate <knowledge-dir>
+orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name> --schema <database-slug>=<file> --strict
+orbit calls <knowledge-dir>
+orbit gaps <knowledge-dir>
+```
+
+`--strict` fails when a reading names a file, a function or a table the code doesn't have. With `--schema`, the survey also lists code that saves into tables and columns the database no longer has: that fails when it runs, so correct the step and tell the person, since it is a bug people live with today.
+
+For each possible connection `orbit calls` lists in what you read, ask the person whether that is where it goes. A yes adds the link it gives with `--json`. A no is theirs to record: give them `orbit reject <knowledge-dir> <caller-id> --link depends_on><target-id> --by <them> --reason "<their words>"`.
+
+Tell the person, in this order:
+
+1. what there is to decide, by who it is for
+2. what people can do in the app, and how much of it has been read
+3. what nothing leads to, and what fails when it runs
+4. how many sentences the read-back put right, and whether the tables were checked
+
+Branch `knowledge/read-<app>`, commit, and open a pull request titled "Read: <app>". Say that nothing in `read/` or on code needs a review, and that the questions are what needs people. A map with file and table names in it is as sensitive as the code: keep it where the code may go.
+
+Then offer to build the map (knowledge-publish) so people can answer on the page, or to go through the decisions with whoever they are for (knowledge-interview).
+
+## Never
+
+- Pick a side, or write down an answer nobody gave.
+- Set `confirmed`, fill in `reviewed_by`, or run `orbit confirm`, `override` or `reject`.
+- Write a reason as if somebody had said it.
+- Touch a node's words when a person stands behind them. Raise a decision or a report.
+- Copy a password, key, connection string, config value, network address or anybody's personal data.

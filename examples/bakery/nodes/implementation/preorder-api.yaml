@@ -1,8 +1,7 @@
 id: implementation:preorder-api
 type: implementation
 title: Preorder API
-status: confirmed
-summary: Accepts preorders, applies the cutoff and bake-day rules, and takes payment.
+summary: Takes orders from the shop and from the Wholesale portal. Turns down a pickup day the store doesn't bake, and more than 200 items without a manager's approval. Moves an order to the next bake day once the store's cutoff has passed, by the store's clock. Charges the card. Wholesale accounts are billed later.
 repo: bakery-orders
 paths:
   - src/Orders/**
@@ -16,39 +15,49 @@ hosts:
   - orders.bakery.example
   - config:Orders:BaseUrl
 review:
-  author: sam
-  reviewed_by:
-    - jon
+  verified_at: 2026-12-24
   sources:
     - code:bakery-orders
 links:
-  - to: use_case:place-preorder
-    type: realizes
-    status: confirmed
   - to: rule:late-orders-move-to-next-bake
     type: enforces
-    status: confirmed
+    note: Moves a late order to the following bake day, by the store's own clock.
+    at:
+      - src/Orders/Preorders/CutoffPolicy.cs
   - to: rule:pickup-on-a-bake-day
     type: enforces
-    status: confirmed
+    note: Turns down a day the store doesn't bake.
+    at:
+      - src/Orders/Preorders/PreorderService.cs
   - to: implementation:bake-calendar
     type: depends_on
-    status: confirmed
+    at:
+      - src/Orders/Preorders/PreorderService.cs#PlaceAsync
+      - src/Orders/Preorders/CutoffPolicy.cs
   - to: integration:paygate
     type: depends_on
-    status: confirmed
     evidence: observed
+    at:
+      - src/Orders/Preorders/PreorderService.cs#PlaceAsync
   - to: integration:textbell
     type: depends_on
-    status: proposed
     note: Never seen directly. Order confirmations arrive by SMS, and responses carry a TextBell message id.
     evidence: inferred
   - to: app:online-shop
     type: part_of
-    status: proposed
   - to: server:shop-web-host
     type: runs_on
-    status: proposed
   - to: database:orders-db
     type: uses
-    status: proposed
+    at:
+      - src/Orders/Data/OrderRepository.cs
+  - to: rule:store-times-are-local
+    type: enforces
+    note: Checks the cutoff by the store's own clock.
+    at:
+      - src/Orders/Preorders/CutoffPolicy.cs
+  - to: rule:big-preorders-need-a-manager
+    type: enforces
+    note: Turns down more than 200 items without a manager's approval.
+    at:
+      - src/Orders/Preorders/PreorderLimits.cs

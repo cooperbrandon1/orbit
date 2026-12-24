@@ -24,8 +24,8 @@ links:
   - to: app:trade-desk
     type: happens_in
     status: proposed
-  - to: use_case:place-standing-order
+  - to: use_case:confirm-delivery
     type: comes_after
     status: proposed
     evidence: inferred
-    note: The month's invoice is added up from the standing orders placed.
+    note: view.asp adds up the month's rows in tblDeliveries, a line for each delivery.

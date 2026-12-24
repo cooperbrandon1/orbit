@@ -5,7 +5,10 @@
 
 import type { Repo } from "../src/load.js";
 import type { KNode } from "../src/model.js";
-import { stepsOf } from "../src/steps.js";
+import { stepsOf, tableName } from "../src/steps.js";
+import { decisions, wrongs } from "../src/decisions.js";
+import { Graph } from "../src/graph.js";
+import { isWhy } from "../src/model.js";
 
 const FIELDS: [string, string][] = [
   ["summary", ""],
@@ -49,8 +52,9 @@ function nodeText(n: KNode, title: (id: string) => string, verb: (type: string) 
     for (const v of asList(n.fields[f])) out.push(label ? `${label}: ${v}` : v);
   }
   for (const s of stepsOf(n)) {
-    const what = [s.person, s.system ? `The system: ${s.system}` : "", s.code.length ? `Code: ${s.code.map((c) => c.slice(5)).join(", ")}.` : ""].filter(Boolean).join(" ");
-    out.push(`${s.sideTrip ? "Side trip" : "Step"}${s.app ? ` in ${title(s.app)}` : ""}: ${s.title}.${what ? ` ${what}` : ""}`);
+    const list = (word: string, xs: string[]) => (xs.length ? `${word}: ${xs.join(", ")}.` : "");
+    const what = [s.person, s.system ? `The system: ${s.system}` : "", list("Code", s.code.map((c) => c.slice(5))), list("Calls", s.calls.map(title)), list("Reads", s.reads.map(tableName)), list("Changes", s.changes.map(tableName))].filter(Boolean).join(" ");
+    out.push(`${s.sideTrip ? `Sometimes${s.when ? `, when ${s.when}` : ""}` : "Step"}${s.app ? ` in ${title(s.app)}` : ""}: ${s.title}.${what ? ` ${what}` : ""}`);
   }
   const links = n.links.map((l) =>
     l.status === "contradicted"
@@ -83,7 +87,19 @@ export function flatMarkdown(repo: Repo): string {
     out.push(`## ${heading}`, "");
     for (const n of nodes) out.push(...nodeText(n, title, verb));
   }
-  const open = repo.gaps.filter((x) => x.status === "open").sort((a, b) => a.id.localeCompare(b.id));
+  // Both sides of everything there was to decide, and which of them somebody picked.
+  const g = new Graph(repo), all = decisions(g), code = (cs: { ref: string }[]) => (cs.length ? ` (${cs.map((c) => c.ref.slice(5)).join(", ")})` : "");
+  const picked = all.filter((d) => d.picked !== null), waiting = all.filter((d) => d.picked === null);
+  if (picked.length) {
+    out.push("## Decided", "");
+    for (const d of picked) out.push(`- ${d.gap.question} ${d.sides[d.picked!].option.says}.${d.gap.answer?.why ? ` ${d.gap.answer.why}` : ""}${d.gap.notes ? ` ${d.gap.notes}` : ""}${wrongs(g).filter((w) => w.ref && w.asked === d.gap.question).map((w) => ` Wrong in ${w.ref!.slice(5)}: ${w.does}.`).join("")}`);
+    out.push("");
+  }
+  if (waiting.length) out.push("## Not decided", "", ...waiting.map((d) => `- ${d.gap.question}${d.gap.notes ? ` ${d.gap.notes}` : ""} ${d.sides.map((s) => `${s.option.says}${code(s.code)}`).join(", or ")}.`), "");
+  const read = repo.gaps.filter((x) => x.status === "answered" && x.answer?.says && !isWhy(x)), whys = repo.gaps.filter(isWhy);
+  if (read.length) out.push("## Answered", "", ...read.map((x) => `- ${x.question} ${x.answer!.says}`), "");
+  if (whys.length) out.push("## Why", "", ...whys.map((x) => `- ${x.question} ${x.answer?.says ?? (x.guess ? `A guess: ${x.guess}` : "Nobody has said.")}`), "");
+  const open = repo.gaps.filter((x) => x.status === "open" && !x.options.length && !isWhy(x)).sort((a, b) => a.id.localeCompare(b.id));
   if (open.length) {
     out.push("## Open questions", "");
     for (const x of open) {

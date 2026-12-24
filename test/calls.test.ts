@@ -145,7 +145,7 @@ test("affected lists the code in other repos that depends on a change, and the r
   assert.equal(a.dependents.length, 1);
   assert.equal(a.dependents[0].node.id, "implementation:shop-site");
   assert.deepEqual(a.dependents[0].calls, ["GET /orders/{id}/items"]);
-  assert.match(affectedMarkdown(g, a), /shop site \(shop-web\) on orders api: GET \/orders\/\{id\}\/items\. Unreviewed link, inferred\./);
+  assert.match(affectedMarkdown(g, a), /shop site \(shop-web\) on orders api: GET \/orders\/\{id\}\/items\.\n/);
 });
 
 test("validate names a route it can't read and fields on the wrong type", () => {

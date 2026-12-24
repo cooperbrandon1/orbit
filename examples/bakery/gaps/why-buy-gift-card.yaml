@@ -1,0 +1,13 @@
+id: gap:why-buy-gift-card
+kind: why
+question: Why sell gift cards online?
+guess: Somebody new comes in to spend it.
+notes: A card is bought online and works in any store.
+category: business
+status: open
+about:
+  - use_case:buy-gift-card
+route_to: dana
+raised_by: sam
+sources:
+  - code:bakery-orders/src/GiftCards/GiftCardService.cs#SellAsync

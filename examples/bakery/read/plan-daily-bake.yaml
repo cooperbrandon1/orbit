@@ -1,0 +1,38 @@
+of: use_case:plan-daily-bake
+read: 2026-12-24
+steps:
+  - id: open-the-list
+    app: app:back-office
+    title: Open tomorrow's list
+    person: Opens the order list once the cutoff has passed.
+    system: Adds up every order for the day, bread by bread.
+    code:
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#OrderListAsync
+    reads:
+      - orders-db.preorders
+      - orders-db.preorder_lines
+  - id: pick-a-recipe
+    app: app:recipe-book
+    title: Pick a recipe
+    person: Goes down the list of recipes and opens one.
+    code:
+      - code:RecipeBook/RecipeBook.Web/Recipes.aspx
+    reads:
+      - back-office-db.tblRecipes
+  - id: scale-it
+    app: app:recipe-book
+    title: Scale it to what's ordered
+    person: Presses Scale to orders.
+    system: Adds up tomorrow's loaves of that bread, works out each ingredient in grams and lists the allergens.
+    code:
+      - code:RecipeBook/RecipeBook.Web/Scale.aspx.vb
+      - code:Bakery.Common/src/Bakery.Common/RecipeScaler.vb#ScaleTo
+      - code:Bakery.Common/src/Bakery.Common/AllergenLookup.vb#ForRecipe
+      - code:Bakery.Common/src/Bakery.Common/Db.vb
+    reads:
+      - back-office-db.tblOrders
+      - back-office-db.tblRecipes
+      - back-office-db.tblRecipeIngredients
+      - back-office-db.tblIngredients
+      - back-office-db.tblIngredientAllergens
+      - back-office-db.tblAllergens

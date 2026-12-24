@@ -1,0 +1,10 @@
+id: gap:tables-nothing-fills
+question: What fills in the tables the code only reads?
+notes: Deliveries, accounts, products and recipes among them. The code reads them and nothing in it adds them.
+category: technical
+status: open
+about:
+  - database:trade-desk-db
+  - database:orders-db
+  - database:back-office-db
+raised_by: sam

@@ -1,26 +1,29 @@
 id: implementation:catering-quote-builder
 type: implementation
 title: Catering quote builder
-status: proposed
-summary: Prices catering orders and checks the lead time.
+summary: Turns down an event less than 72 hours away, unless the production lead has approved it. Prices each item from the catering menu, with the allergens in its current recipe. Picks the last bake day up to the event.
 repo: bakery-orders
 paths:
   - src/Catering/Quotes/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:quote-catering-event
-    type: realizes
-    status: proposed
   - to: rule:catering-needs-72-hours
     type: enforces
-    status: proposed
+    note: Turns down an event less than 72 hours away, unless the production lead has approved it.
+    at:
+      - src/Catering/Quotes/LeadTime.cs
   - to: rule:label-allergens-from-current-recipe
     type: enforces
-    status: proposed
+    note: Lists each item's allergens from its current recipe.
+    at:
+      - src/Catering/Quotes/QuoteBuilder.cs
   - to: implementation:bake-calendar
     type: depends_on
-    status: proposed
   - to: app:back-office
     type: part_of
-    status: proposed
+  - to: rule:event-bake-is-the-last-before-it
+    type: enforces
+    note: Picks the last bake day up to the event.
+    at:
+      - src/Catering/Quotes/QuoteBuilder.cs

@@ -1,6 +1,7 @@
 // The Orbit model: five layers, ten core node types, seventeen link types.
 // Layers from why to how: objectives, roles (who), use cases (what they do), implementation, rules and concepts.
 export const TRUST_WORDS = {
+    read: "Read from the code",
     reviewed: "Reviewed",
     "single-source": "Single source",
     unreviewed: "Unreviewed",
@@ -9,7 +10,7 @@ export const TRUST_WORDS = {
     "known-false": "Known false",
 };
 /** Weakest first. A sentence or a path is only as trusted as its weakest hop. */
-export const TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed"];
+export const TRUST_ORDER = ["known-false", "inferred", "needs-recheck", "unreviewed", "single-source", "reviewed", "read"];
 export const LAYERS = [
     { id: "objectives", label: "Objectives", question: "Why does the business want this?" },
     { id: "roles", label: "Roles", question: "Who needs it?" },
@@ -64,26 +65,34 @@ export const CORE_LINK_TYPES = [
 ];
 export const STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 export const EVIDENCE = ["stated", "observed", "inferred"];
-export const GAP_KINDS = ["question", "report"];
+export const GAP_KINDS = ["question", "report", "why"];
 export const CATEGORIES = [
     { id: "business", label: "Business questions" },
     { id: "technical", label: "Technical questions" },
 ];
 /** Recorded questions nobody has put on a side, and what they are about doesn't settle it. */
 export const UNSORTED_LABEL = "Not sorted yet";
+/** Whether a question is why the business wants something. */
+export const isWhy = (x) => x.kind === "why" || !!x.guess;
 /** True for knowledge an agent read out of code or documents that no person has said yet, whatever its status. */
 export const isInferred = (n) => n.review.evidence === "inferred";
+/** The code itself and the third parties it calls. Read from the code, so nobody writes them down or signs them off. */
+export const isRead = (type) => type === "implementation" || type === "integration";
+/** `answer:<question>@<day>`: a person decided it when they were asked. */
+export const isDecided = (source) => source.startsWith("answer:");
 export function trustOf(n) {
-    switch (n.status) {
-        case "contradicted":
-            return "known-false";
-        case "stale":
-            return "needs-recheck";
-        case "confirmed":
-            return n.review.bypass ? "single-source" : "reviewed";
-        default:
-            return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
-    }
+    if (n.status === "contradicted")
+        return "known-false";
+    if (n.status === "stale")
+        return "needs-recheck";
+    if (isRead(n.type))
+        return "read";
+    if (n.status === "confirmed")
+        return n.review.bypass ? "single-source" : "reviewed";
+    if (n.review.evidence === "inferred")
+        return "inferred";
+    // Somebody was asked and picked it, so one person vouches for it.
+    return n.review.sources?.some(isDecided) ? "single-source" : "unreviewed";
 }
 /** What a server is, beyond its summary: its operating system, what it runs apps on, and where it is hosted. */
 export const SERVER_FIELDS = ["os", "platform", "hosting"];

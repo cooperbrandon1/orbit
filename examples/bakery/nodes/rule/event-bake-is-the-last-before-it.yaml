@@ -1,0 +1,13 @@
+id: rule:event-bake-is-the-last-before-it
+type: rule
+title: An event's bake is the last one before it
+statement: The bake for an event is the last bake day up to it.
+# Read out of the code. Nobody has said why, so a new version keeps it as it is.
+review:
+  author: sam
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Catering/Quotes/QuoteBuilder.cs#BuildAsync
+links:
+  - to: use_case:quote-catering-event
+    type: constrains

@@ -1,12 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXAMPLE } from "./helpers.js";
+import { EXAMPLE, figures } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { runningOn, serversOf } from "../src/servers.js";
 import { questions, serversText } from "../src/commands.js";
-import { coverage } from "../src/coverage.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { validate } from "../src/validate.js";
 import { whySentences } from "../src/why.js";
 
@@ -34,8 +33,8 @@ test("servers change no code coverage figure", () => {
   without.nodes = without.nodes.filter((n) => n.type !== "server");
   for (const n of without.nodes) n.links = n.links.filter((l) => l.type !== "runs_on");
   // Every figure but the share of reviewed nodes, which counts the servers themselves.
-  const { reviewed: _a, ...a } = coverage(new Graph(without));
-  const { reviewed: _b, ...b } = coverage(bakery());
+  const { reviewed: _a, ...a } = figures(new Graph(without));
+  const { reviewed: _b, ...b } = figures(bakery());
   assert.deepEqual(a, b);
 });
 
@@ -70,8 +69,11 @@ test("runs_on only goes from an app or code to a server, and an empty server is 
   assert.ok(validate(load(EXAMPLE)).some((p) => p.level === "warning" && p.id === "server:old-reports-box"));
 });
 
-test("a server's page lists what runs there and the people who depend on it", () => {
-  const page = listData(bakery(), "2026-12-07").pages.find((p: { id: string }) => p.id === "server:office-server")!;
+test("a server's page lists what runs there, and the apps whose code does", () => {
+  const page = pagesData(bakery(), "2026-12-07").pages.find((p: { id: string }) => p.id === "server:office-server")!;
   assert.ok(page.sections.some((s: { heading: string }) => s.heading === "Runs here"));
-  assert.ok(page.derived.some((d) => d.heading === "People who depend on it" && d.items.some((i) => i.id === "persona:finance-analyst")));
+  const repo = load(EXAMPLE);
+  repo.nodes.find((n) => n.id === "implementation:refund-tool")!.links.push({ to: "server:shop-web-host", type: "runs_on", status: "proposed" });
+  const shop = pagesData(new Graph(repo), "").pages.find((p) => p.id === "server:shop-web-host")!;
+  assert.deepEqual(shop.sections.find((s) => s.heading === "Apps whose code runs here")!.items.map((i) => i.id), ["app:store-till"]);
 });

@@ -11,7 +11,8 @@ import { sharedCode, sharedText } from "./shared.js";
 import { dataText, sharedData } from "./data.js";
 import { named } from "./names.js";
 import { CATEGORIES } from "./model.js";
-import { agendaMarkdown, askedOf, contextMarkdown, coverageText, databasesText, gapsText, questions, serversText, traceText } from "./commands.js";
+import { agendaMarkdown, askedOf, contextMarkdown, coverageText, databasesText, gapsText, serversText, traceText, waiting } from "./commands.js";
+import { AnswerError, answerFiles, answerText } from "./answer.js";
 import { search, searchText } from "./search.js";
 import { affected, affectedMarkdown, affectedText, changedFiles } from "./affected.js";
 import { diffAgainst, diffText, gitSource } from "./diff.js";
@@ -20,8 +21,10 @@ import { callsText, matchCalls, proposedLink } from "./calls.js";
 import { distinct, merge, MergeError, writeText } from "./merge.js";
 import { parseLinkRef, stampFile, StampError, stampText } from "./stamp.js";
 import { renderMap } from "./viz.js";
+import { latest, readResults } from "./results.js";
 import { includesText, readable, readIncludes } from "./includes.js";
-import { brokenSources, copyOf, listCodeFiles, sourceFiles, survey, surveyText } from "./survey.js";
+import { brokenSources, brokenTables, copyOf, listCodeFiles, sourceFiles, survey, surveyText } from "./survey.js";
+import { notInDatabase, readSchema, sqlWrites } from "./tables.js";
 import { today } from "./today.js";
 import { parity, parityText } from "./parity.js";
 import { changedSince, commitsSince, drift, driftText, noHistory } from "./drift.js";
@@ -34,25 +37,29 @@ Connects what the business needs to the code and infrastructure that deliver it.
 Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
 
   init [dir] [--name <name>]     Start a knowledge repo: config, folders, README. Never overwrites.
-  validate                       Check every node, link and review, and point out names nothing reads. Exits 1 on errors.
-  coverage                       How much code traces up to people and objectives; dark code; known false.
+  validate                       Check every node, link, reading and question. Exits 1 on errors.
+  coverage                       What has been read from the code, what people have said, and what is left to decide.
   trace <id|name> [--down]       Paths from a node up to personas and objectives (or what it is built on).
-  context <id|name|path>...      Markdown for an agent: rules that apply, who it serves, what is known false.
+  context <id|name|path>...      Markdown for an agent: what the code does, what it should do and why, what nobody has
+                                 decided, and what is known false.
   affected <file>... [--from-git <base> --code-dir <dir>] [--repo <name>] [--markdown]
                                  What a code change touches. --markdown writes a pull request comment.
   diff --base <ref> [--actor <user>] [--approved-by <user,user>]
                                  Review rules across a change to the knowledge repo. Exits 1 on violations.
                                  --approved-by: who approved the pull request; named reviewers must be among them.
-  survey --code-dir <dir> [--repo <name>] [--under <folder>] [--strict]
-                                 A code repo held up against the map: what the map expects and has no code for,
-                                 what the map names that is gone, and the code the map does not know.
-                                 --strict exits 1 when a code node's paths match no file, or (with --repo) a
-                                 code: source or a call's \`at\` names a file or symbol the repo doesn't have.
+  survey --code-dir <dir> [--repo <name>] [--under <folder>] [--schema <database>=<file>]... [--strict]
+                                 A code repo held up against the map: what to look for in it, what hasn't been read,
+                                 what the map gets wrong about it, and the code the map does not know.
+                                 --schema: the tables and columns a database really has, as a file of names: the SQL that
+                                 makes them, or a list like table,column. Code that writes to a column that is gone
+                                 fails when it runs, and only this shows it.
+                                 --strict exits 1 when a code node's paths match no file, or (with --repo) the map names a
+                                 file, symbol or table the code doesn't have.
   parity --from <repo> --to <repo>
                                  For a rewrite: the use cases and rules one system covers that another does not yet.
   drift --code-dir <dir> [--repo <name>]
-                                 Code changed since the knowledge about it was last checked, or read from another copy
-                                 and different in this one. Reads git; writes nothing.
+                                 What to read again: code changed since it was read, or read from another copy and
+                                 different in this one. Reads git; writes nothing.
   similar [--base <ref>] [--limit <n>] [--markdown]
                                  Things that may be written twice, and rules on the same use case to read together.
                                  --base: only pairs that include something this change added or edited.
@@ -66,11 +73,14 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   distinct <id> <id> --reason "<how they differ>" [--by <user>]
                                  After a person says two similar nodes are different: record it on both, so
                                  \`similar\` stops asking.
-  confirm <id> --by <user> [--link <type>><to> | --steps <app|all>]
+  answer <question> --by <person> (--option <n> | --yes | --says "<words>") [--why "<reason>"]
+  answer --from <file>           Write down what somebody answered: the side they picked, a yes to the guess at why, or
+                                 their own words. A pick that changes a rule changes the rule. --from takes a block of
+                                 answers copied from the page (- reads it from the terminal). Records what a person
+                                 said, never what an agent thinks.
+  confirm <id> --by <user> [--link <type>><to>]
                                  A person checked someone else's claim and it is right. --link: one of its links.
-                                 --steps: the steps an agent read out of code or logs are how it is done, in one app
-                                 or all of them.
-  override <id> --by <user> --reason "<why my word is enough>" [--set <field>=<text>]... [--steps <app|all>]
+  override <id> --by <user> --reason "<why my word is enough>" [--set <field>=<text>]...
                                  A person says it is wrong and gives the right version, or vouches for it on their
                                  own word. Single source, stamped with their name and the day.
   reject <id> --by <user> --reason "<why it is wrong>" [--link <type>><to>]
@@ -81,11 +91,11 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   search <words>                 Find nodes. What has every word comes first, then the closest, each with the words it
                                  doesn't mention.
   agenda [topic|id] [--for <person>] [--category business|technical] [--limit <n>]
-                                 An interview agenda: what to confirm, correct, and draw out.
+                                 For an interview: everything worth asking, what holds up work first.
   gaps [--for <person>] [--category business|technical] [--limit <n>]
-                                 Reports that the map doesn't match, open questions, and those the map implies,
-                                 sorted by who can answer: business (how people work) or technical (how it is
-                                 built and where it runs). --for: theirs, and the ones nobody is named for.
+                                 What somebody is waiting on: what to decide, the guesses at why, and what the code
+                                 doesn't say. Sorted by who can answer: business (how people work) or technical (how
+                                 it is built and where it runs). --for: theirs, and the ones nobody is named for.
   servers                        Every server and the apps and code that run on it.
   databases                      Every database and the apps and code that use it.
   data [concept]                 Which code reads and writes each kind of business data, by database: what apps share
@@ -98,10 +108,12 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  a virtual include points to (/includes=../Includes); without one it's a question.
   blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
-  viz [--out <file>] [--focus <id>] [--demo-calls]
-                                 Write the map as one HTML file (default: orbit-map.html).
-                                 --demo-calls: Confirm, Override and Reject buttons on the Home pages that work in the
-                                 browser only, to try the page out. Nothing is saved.
+  viz [--out <file>] [--focus <id>] [--results <file>]...
+                                 Write the map as one HTML file (default: orbit-map.html). What people pick on it is
+                                 kept in their browser until they copy it out; \`answer --from\` takes the copy.
+                                 --results: what automated tests last said about each use case, shown beside it and
+                                 kept out of the map. One small JSON or YAML file per test run; docs/commands.md has
+                                 its shape.
 
 Options: --json for machine-readable output where it applies. --help.`;
 /** --limit for the long lists: a number, 0 for no cap, the default when not given. */
@@ -175,6 +187,7 @@ function main(argv) {
             markdown: { type: "boolean" },
             out: { type: "string", short: "o" },
             focus: { type: "string" },
+            results: { type: "string", multiple: true },
             base: { type: "string" },
             actor: { type: "string" },
             "approved-by": { type: "string" },
@@ -193,7 +206,13 @@ function main(argv) {
             reason: { type: "string" },
             set: { type: "string", multiple: true },
             link: { type: "string" },
-            steps: { type: "string" },
+            option: { type: "string" },
+            yes: { type: "boolean" },
+            says: { type: "string" },
+            why: { type: "string" },
+            on: { type: "string" },
+            schema: { type: "string", multiple: true },
+            /** From when the page had a mode to try its buttons in. They always work now. */
             "demo-calls": { type: "boolean" },
             dir: { type: "string", short: "C" },
             map: { type: "string", multiple: true },
@@ -295,7 +314,7 @@ function main(argv) {
                 files = changedFiles(values["code-dir"] ?? ".", values["from-git"]);
             const a = affected(g, files, values.repo);
             if (values.json)
-                json({ ...a, code: a.code.map((c) => ({ id: c.node.id, files: c.files })), delivered: a.delivered.map((n) => n.id), later: a.later.map((h) => ({ id: h.node.id, after: h.beside.id })), dependents: a.dependents.map((d) => ({ id: d.node.id, on: d.on.id, calls: d.calls, reviewed: d.reviewed })), reached: a.reached.map((n) => n.id), personas: a.personas.map((n) => n.id), objectives: a.objectives.map((n) => n.id), governedBy: a.governedBy.map((n) => n.id) });
+                json({ ...a, code: a.code.map((c) => ({ id: c.node.id, files: c.files })), delivered: a.delivered.map((n) => n.id), later: a.later.map((h) => ({ id: h.node.id, after: h.beside.id })), dependents: a.dependents.map((d) => ({ id: d.node.id, on: d.on.id, calls: d.calls })), toDecide: a.toDecide.map((d) => d.gap.id), wrong: a.wrong.map((w) => ({ code: w.code.id, ref: w.ref, rule: w.rule?.id, does: w.does, should: w.should })), reached: a.reached.map((n) => n.id), personas: a.personas.map((n) => n.id), objectives: a.objectives.map((n) => n.id), governedBy: a.governedBy.map((n) => n.id) });
             else if (values.markdown) {
                 const md = affectedMarkdown(g, a);
                 if (values.out)
@@ -321,16 +340,31 @@ function main(argv) {
             const files = listCodeFiles(values["code-dir"]);
             const s = survey(g, files, values.repo, values.under);
             s.copy = copyOf(values["code-dir"], today());
-            // Sources are checked against the code: read only the files they name.
+            const schemas = new Map();
+            for (const x of values.schema ?? []) {
+                const [, db, file] = x.match(/^(?:database:)?([^=]+)=(.+)$/) ?? [];
+                if (!db)
+                    return usage(`--schema takes <database>=<file>, like trade-desk-db=tables.csv; got "${x}".`);
+                if (!g.byId.has(`database:${db}`))
+                    return usage(`--schema names ${db}, and there is no database:${db} on the map.`);
+                if (!existsSync(file))
+                    return usage(`There is no schema file at ${file}.`);
+                schemas.set(`database:${db}`, readSchema(readFileSync(file, "utf8")));
+            }
+            // What the map says is checked against the code: read only the files it names, unless there is a schema to hold them all to.
             if (values.repo) {
                 const texts = new Map(sourceFiles(g, values.repo, files).map((f) => [f, readFileSync(join(values["code-dir"], f), "utf8")]));
-                s.broken = brokenSources(g, values.repo, files, (f) => texts.get(f));
+                s.broken = [...brokenSources(g, values.repo, files, (f) => texts.get(f)), ...brokenTables(g, values.repo, (f) => texts.get(f), schemas)];
+            }
+            if (schemas.size) {
+                const code = files.filter((f) => /\.(asp|aspx|ascx|inc|vb|vbs|cs|cls|bas|frm|js|ts|sql|php|java|py)$/i.test(f) && (!s.under || f.startsWith(s.under)));
+                s.notThere = notInDatabase([...schemas.values()], code.map((path) => ({ path, uses: sqlWrites(readFileSync(join(values["code-dir"], path), "latin1")) })));
             }
             // What builds what in, read from the code's own lines, so a survey never needs a separate step for it.
             const reader = runReader(values["code-dir"], values.repo, repo.config.web_addresses, values.map ?? []);
             if (values.json) {
                 const ids = (ns) => ns.map((n) => n.id);
-                json({ ...s, wanting: { useCases: ids(s.wanting.useCases), rules: ids(s.wanting.rules) }, gone: s.gone.map((x) => ({ id: x.node.id, paths: x.paths })), broken: (s.broken ?? []).map((b) => ({ id: b.node.id, source: b.source, problem: b.problem })), mapped: s.mapped.map((x) => ({ id: x.node.id, files: x.files, traces: x.traces })), noPaths: ids(s.noPaths), includes: reader.report ?? null, includeNotes: reader.error ? [reader.error, ...reader.notes] : reader.notes });
+                json({ ...s, wanting: { useCases: ids(s.wanting.useCases), rules: ids(s.wanting.rules) }, unread: ids(s.unread), gone: s.gone.map((x) => ({ id: x.node.id, paths: x.paths })), broken: (s.broken ?? []).map((b) => ({ id: b.node.id, source: b.source, problem: b.problem })), mapped: s.mapped.map((x) => ({ id: x.node.id, files: x.files, traces: x.traces })), noPaths: ids(s.noPaths), includes: reader.report ?? null, includeNotes: reader.error ? [reader.error, ...reader.notes] : reader.notes });
             }
             else {
                 print(surveyText(g, s));
@@ -343,8 +377,8 @@ function main(argv) {
                 return usage("parity needs --from <repo> and --to <repo>, as named in the `repo` field of code nodes.");
             const p = parity(g, values.from, values.to);
             if (values.json) {
-                const rows = (rs) => rs.map((r) => ({ id: r.node.id, from: r.from.map((n) => n.id), to: r.to.map((n) => n.id), toReviewed: r.toReviewed }));
-                json({ from: p.from, to: p.to, carried: rows(p.carried), missing: rows(p.missing), added: rows(p.added), knownFalse: p.knownFalse.map((k) => ({ from: k.code.id, to: k.node.id, type: k.edge.type, note: k.edge.note })), thirdParties: p.thirdParties.map((n) => n.id) });
+                const rows = (rs) => rs.map((r) => ({ id: r.node.id, from: r.from.map((n) => n.id), to: r.to.map((n) => n.id) }));
+                json({ from: p.from, to: p.to, carried: rows(p.carried), missing: rows(p.missing), added: rows(p.added), toDecide: p.toDecide.map((d) => d.gap.id), wrong: p.wrong.map((w) => ({ code: w.code.id, ref: w.ref, does: w.does, should: w.should })), knownFalse: p.knownFalse.map((k) => ({ from: k.code.id, to: k.node.id, type: k.edge.type, note: k.edge.note })), thirdParties: p.thirdParties.map((n) => n.id) });
             }
             else
                 print(parityText(g, p));
@@ -361,7 +395,7 @@ function main(argv) {
             }
             const d = drift(g, (since) => commitsSince(codeDir, since), values.repo, (commit) => changedSince(codeDir, commit));
             if (values.json)
-                json({ checked: d.checked, changed: d.changed.map((r) => ({ id: r.node.id, since: r.since, at: r.at, elsewhere: r.elsewhere, commits: r.commits, last: r.last, files: r.files, rests: r.rests.map((n) => n.id), steps: r.steps.map((s) => ({ useCase: s.useCase.id, step: s.step.id })) })), undated: d.undated.map((n) => n.id), unknown: d.unknown.map((u) => ({ id: u.node.id, at: u.at })) });
+                json({ again: d.again.map((r) => ({ useCase: r.useCase.id, on: r.on, at: r.at, files: r.files, steps: r.steps.map((s) => s.step.id) })), checked: d.checked, changed: d.changed.map((r) => ({ id: r.node.id, since: r.since, at: r.at, elsewhere: r.elsewhere, commits: r.commits, last: r.last, files: r.files, rests: r.rests.map((n) => n.id), steps: r.steps.map((s) => ({ useCase: s.useCase.id, step: s.step.id })) })), undated: d.undated.map((n) => n.id), unknown: d.unknown.map((u) => ({ id: u.node.id, at: u.at })) });
             else
                 print(driftText(g, d));
             return 0;
@@ -415,6 +449,35 @@ function main(argv) {
                 throw e;
             }
         }
+        case "answer": {
+            try {
+                let w;
+                if (values.from) {
+                    if (values.from !== "-" && !existsSync(values.from))
+                        return usage(`There is no file at ${values.from}.`);
+                    w = answerFiles(dir, { block: readFileSync(values.from === "-" ? 0 : values.from, "utf8") });
+                }
+                else {
+                    if (args.length !== 1)
+                        return usage("answer needs one question's id. `orbit gaps` lists them.");
+                    if (!values.by)
+                        return usage("answer needs --by <person>: who answered.");
+                    const option = values.option === undefined ? undefined : Number(values.option);
+                    if (option !== undefined && !Number.isInteger(option))
+                        return usage(`--option is a number, counting from 1; got "${values.option}".`);
+                    w = answerFiles(dir, { id: args[0], given: { by: values.by, option, yes: values.yes, says: values.says, why: values.why, on: values.on } });
+                }
+                values.json ? json({ files: [...w.files.keys()], lines: w.lines, message: w.message, notify: w.notify }) : print(answerText(w));
+                return 0;
+            }
+            catch (e) {
+                if (e instanceof AnswerError) {
+                    console.error(e.message);
+                    return 1;
+                }
+                throw e;
+            }
+        }
         case "confirm":
         case "override":
         case "reject": {
@@ -430,13 +493,7 @@ function main(argv) {
                         return usage(`--set takes <field>=<text>; got "${kv}".`);
                     set[kv.slice(0, eq)] = kv.slice(eq + 1);
                 }
-                // An app can be named the way people say it, like anywhere else.
-                const steps = values.steps && values.steps !== "all" ? named(g, values.steps).find((n) => n.type === "app")?.id ?? values.steps : values.steps;
-                if (steps && cmd === "reject")
-                    return usage("reject takes no --steps. When a step is wrong, say so in an interview or a pull request, so what is right gets written down.");
-                if (steps && values.link)
-                    return usage("Confirm a link or the steps, one at a time.");
-                const call = cmd === "confirm" ? { kind: "confirm", by: values.by, steps } : cmd === "override" ? { kind: "override", by: values.by, reason: values.reason ?? "", set, steps } : { kind: "reject", by: values.by, reason: values.reason ?? "" };
+                const call = cmd === "confirm" ? { kind: "confirm", by: values.by } : cmd === "override" ? { kind: "override", by: values.by, reason: values.reason ?? "", set } : { kind: "reject", by: values.by, reason: values.reason ?? "" };
                 const r = stampFile(dir, args[0], call, { link: values.link ? parseLinkRef(values.link) : undefined });
                 values.json ? json({ file: r.file, message: r.message, notify: r.notify }) : print(stampText(r));
                 return 0;
@@ -478,7 +535,7 @@ function main(argv) {
             print(serversText(g));
             return 0;
         case "shared":
-            values.json ? json(sharedCode(g).map((s) => ({ id: s.node.id, title: s.node.title, apps: s.apps.map((a) => ({ id: a.app.id, direct: a.direct })), belongsTo: s.belongsTo.map((n) => n.id), builds: s.builds.map((n) => n.id), calls: s.calls.map((n) => n.id), databases: s.databases.map((n) => n.id), knownFalse: s.knownFalse.map((e) => ({ type: e.type, to: e.to, note: e.note })), order: s.order, cycle: s.cycle }))) : print(sharedText(g));
+            values.json ? json(sharedCode(g).map((s) => ({ id: s.node.id, title: s.node.title, apps: s.apps.map((a) => ({ id: a.app.id, direct: a.direct })), belongsTo: s.belongsTo.map((n) => n.id), builds: s.builds.map((n) => n.id), calls: s.calls.map((n) => n.id), databases: s.databases.map((n) => n.id), knownFalse: s.knownFalse.map((e) => ({ type: e.type, to: e.to, note: e.note })), wrong: s.wrong.map((w) => ({ ref: w.ref, does: w.does, should: w.should })), order: s.order, cycle: s.cycle }))) : print(sharedText(g));
             return 0;
         case "blast":
             if (!args[0])
@@ -487,12 +544,21 @@ function main(argv) {
         case "gaps":
             if (!known)
                 return usage(badCategory);
-            values.json ? json(askedOf(questions(g), { forPerson: values.for, category })) : print(gapsText(g, limitOf(values.limit), { forPerson: values.for, category }));
+            values.json ? json(askedOf(waiting(g), { forPerson: values.for, category })) : print(gapsText(g, limitOf(values.limit), { forPerson: values.for, category }));
             return 0;
         case "viz": {
             const out = values.out ?? "orbit-map.html";
-            write(out, renderMap(g, values.focus, values["demo-calls"] ? { mode: "demo" } : undefined));
-            print(`Wrote ${out} (${repo.nodes.length} nodes).`);
+            if (values.focus && !g.byId.has(values.focus))
+                return usage(`--focus names ${values.focus}, which isn't on the map.`);
+            for (const f of values.results ?? [])
+                if (!existsSync(f))
+                    return usage(`There is no results file at ${f}. Run the tests first, or leave --results out.`);
+            const read = (values.results ?? []).map((f) => readResults(g, readFileSync(f, "utf8"), f));
+            for (const n of read.flatMap((r) => r.notes))
+                console.error(n);
+            const results = latest(read.flatMap((r) => r.results));
+            write(out, renderMap(g, { focus: values.focus, ...(read.length ? { results } : {}) }));
+            print(`Wrote ${out} (${repo.nodes.length} nodes${read.length ? `, ${results.length} test result${results.length === 1 ? "" : "s"}` : ""}).`);
             return 0;
         }
         default:
