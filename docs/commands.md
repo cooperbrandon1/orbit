@@ -2,40 +2,45 @@
 
 ```
 orbit init [dir] [--name <name>]              Start a knowledge repo. Never overwrites.
-orbit validate [dir]                          Check every node, link and review, and point out names nothing reads. Exits 1 on errors.
-orbit coverage [dir]                          Code traced to people and objectives; dark code; code explained only by inferred knowledge; known false.
+orbit validate [dir]                          Check every node, link, reading and question, and point out names nothing reads. Exits 1 on errors.
+orbit coverage [dir]                          What has been read from the code, what people have said, what is left to decide; dark code; known false.
 orbit trace [dir] <id> [--down]               Paths up to personas and objectives, or what it is built on.
 orbit blast [dir] <id>                        What stops if a server, database, third party, app or use case goes down, or shared code breaks, and what it relies on.
-orbit context [dir] <id|path>...              Markdown for an agent: rules that apply, who it serves, what comes before and after, what is false.
+orbit context [dir] <id|path>...              Markdown for an agent: what the code does, what nobody has decided, what is false, the rules that
+                                              apply, who it serves and why, what comes before and after.
 orbit affected [dir] <file>... [--markdown]   What a code change touches: use cases and the steps it is in, the use cases that start from what
                                               those leave, and code in other repos that depends on it.
                                               --from-git <base> --code-dir <dir> reads the diff.
 orbit diff [dir] --base <ref> --actor <user>  Review rules across a change. Exits 1 on violations.
            [--approved-by <user,user>]        Named reviewers must be among the people who approved the pull request.
-orbit survey [dir] --code-dir <dir>           A code repo against the map: what the map expects and has no code for,
-           [--repo <name>] [--strict]         what it names that is gone, and the code it does not know.
+orbit survey [dir] --code-dir <dir>           A code repo against the map: what to look for, what hasn't been read, what it names that is gone,
+           [--repo <name>] [--strict]         and the code it does not know. --strict exits 1 when a file, function or table isn't in the code.
+           [--schema <database>=<file>]...    The tables and columns a database really has: finds code that saves into ones it dropped.
            [--under <folder>]                 One project of a big repo per session; paths still match the whole repo.
 orbit parity [dir] --from <repo> --to <repo>  For a rewrite: the use cases and rules one system covers that another does not yet.
-orbit drift [dir] --code-dir <dir>            Code changed since the knowledge about it was last checked, or read from another copy (staging,
-           [--repo <name>]                    say) and different in this one, and what rests on it. Writes nothing.
+orbit drift [dir] --code-dir <dir>            What to read again: use cases and code changed since they were read, or read from another copy
+           [--repo <name>]                    (staging, say) and different in this one, and what rests on them. Writes nothing.
 orbit calls [dir]                             Requests code makes matched to routes other code serves, across repos:
                                               possible connections to ask about, and calls nothing on the map serves.
 orbit similar [dir] [--base <ref>]            What may be written twice, and rules to read together. --markdown: a PR comment.
 orbit merge [dir] <old-id> <kept-id>          After someone says two nodes are the same: keep one, move everything to it.
 orbit distinct [dir] <id> <id> --reason "…"   After someone says they differ: record it on both, so nobody asks again.
-orbit confirm [dir] <id> --by <user>          A person checked someone else's claim and it is right. --link <type>><to> for a link. Refused for Inferred knowledge: override it in your words.
-           [--steps <app|all>]                The steps read out of code or logs are how it is done, in one app or all of them.
+orbit answer [dir] <question> --by <person>   Write down what somebody answered: the side they picked, a yes to the guess at why, or their own
+           --option <n> | --yes | --says "…"  words. A pick that changes a rule changes the rule, and lists who said the old one.
+           [--why "…"]
+orbit answer [dir] --from <file>              The same for a block of answers copied from the map's page. - reads it from the terminal.
+orbit confirm [dir] <id> --by <user>          A person checked someone else's claim and it is right. --link <type>><to> for a link. Refused for
+                                              Inferred knowledge (override it in your words) and for code (it is read from the code).
 orbit override [dir] <id> --by <user>         A person says it is wrong and gives the right version (--set <field>=<text>),
            --reason "…"                       or vouches for it on their own word. Single source, stamped with their name.
-                                              --steps <app|all> covers the steps of a use case as well.
 orbit reject [dir] <id> --by <user>           A person says it is wrong and nothing replaces it. Known false, stamped.
            --reason "…"                       --link <type>><to> rejects a link, or records one nobody drew yet as known false.
                                               Each of these three writes the node and prints the commit message.
 orbit search [dir] <words>                    Find nodes. A question works as it was asked: what has every word comes first, then the
                                               closest, each with the words it doesn't mention.
-orbit agenda [dir] [topic|id] [--for <user>]  An interview agenda: what to confirm, correct and draw out.
+orbit agenda [dir] [topic|id] [--for <user>]  An interview agenda: everything worth asking, what holds up work first.
            [--category business|technical]
-orbit gaps [dir] [--for <user>]               Reports that the map doesn't match, open questions, and those the map implies,
+orbit gaps [dir] [--for <user>]               What somebody is waiting on: what to decide, the guesses at why, and what the code doesn't say,
            [--category business|technical]     sorted by who can answer: how people work, or how it's built and where it runs.
 orbit servers [dir]                           Every server and the apps and code that run on it.
 orbit databases [dir]                         Every database and the apps and code that use it.
@@ -43,8 +48,9 @@ orbit data [dir] [concept]                    Which code reads and writes each k
                                               share data without calling each other, and data written in more than one place.
 orbit shared [dir]                            Code built into more than one app, what it builds in, and the order to port it in.
 orbit includes --code-dir <dir> [--map /includes=<dir>]...  What builds what in, read from include and reference lines, with no model and no knowledge repo.
-orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --demo-calls: try the page's Confirm, Override and
-                                              Reject buttons in the browser; nothing is saved.
+orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --focus opens it on one node's page.
+           [--results <file>]...              Shows what automated tests last said about each use case (see "Test results").
+                                              What people pick on it stays in their browser until they copy it out for `answer --from`.
 ```
 
 `trace`, `context`, `blast` and `data` take a node's id, its title or any other name it goes by (`also_called`).
@@ -54,3 +60,28 @@ orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --demo-
 `--json` works on `validate`, `coverage`, `affected`, `diff`, `survey`, `parity`, `drift`, `calls`, `similar`, `confirm`, `override`, `reject`, `search`, `gaps` and `data`.
 
 Every command takes the knowledge repo's folder first (or `-C <dir>`), except `includes`, which reads code and needs none.
+
+## Test results
+
+`orbit viz --results <file>` shows whether each use case works. A test that passed says the software did what the test expected; whether anyone wants it to is for people to say. A filled number on a step means a test has run it, and an empty one that it has only been read. Results stay out of the knowledge repo, since they go out of date with every run.
+
+Any test runner will do, as long as something writes this file, as JSON or YAML:
+
+```json
+{
+  "ran": "2026-12-23",
+  "results": [
+    { "use_case": "place-standing-order", "app": "trade-desk", "result": "passed" },
+    { "use_case": "cancel-order", "result": "failed", "step": "order-is-closed", "says": "Expected \"Cancelled\", and it still read \"Placed\"." },
+    { "use_case": "close-month", "result": "passed", "ran": "2026-12-01" }
+  ]
+}
+```
+
+- `use_case` and `app` are ids, short or in full (`use_case:cancel-order`). Give `app` when the use case is done in more than one.
+- `result` is `passed` or `failed`. For a failure, `step` is the step it stopped at and `says` is what went wrong, in one line.
+- `ran` is the day, once at the top or on a result of its own.
+- A use case can have several tests, one result each. If one of them failed that day, the use case shows as failed.
+- Give `--results` more than once for several files. The last run of each use case in each app is what shows.
+
+Anything in the file that isn't on the map is left out, and `orbit viz` says so. A failure message that looks like it holds an address or a password is left out too. The example's made-up results are in [`examples/bakery-tests`](../examples/bakery-tests/results.json).

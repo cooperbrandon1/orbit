@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXAMPLE, memRepo, persona } from "./helpers.js";
+import { EXAMPLE, figures, memRepo, persona } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { appsOf, membersOf } from "../src/apps.js";
 import { agendaMarkdown, contextMarkdown, questions } from "../src/commands.js";
 import { search } from "../src/search.js";
-import { coverage } from "../src/coverage.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
+import { renderMap } from "../src/viz.js";
 import { validate } from "../src/validate.js";
-import { mapData } from "../src/viz.js";
 import { whySentences } from "../src/why.js";
 
 const bakery = () => new Graph(load(EXAMPLE));
@@ -31,7 +30,7 @@ test("apps sit beside the why chain: no traversal, why sentence or coverage figu
   // Taking every app link away changes no coverage figure.
   const without = load(EXAMPLE);
   for (const n of without.nodes) n.links = n.links.filter((l) => l.type !== "happens_in" && l.type !== "part_of");
-  assert.deepEqual(coverage(new Graph(without)), coverage(g));
+  assert.deepEqual(figures(new Graph(without)), figures(g));
 });
 
 test("search finds an app by any of the names people use for it", () => {
@@ -57,14 +56,12 @@ test("validate warns about an app nobody is recorded using", () => {
   assert.equal(ps[0].level, "warning");
 });
 
-test("the map and the List view carry apps, their other names and who uses them", () => {
+test("an app's page carries its other names and who uses it", () => {
   const g = bakery();
-  const node = mapData(g).nodes.find((n) => n.id === "app:store-till") as { also_called?: string[] };
-  assert.deepEqual(node.also_called, ["POS", "counter app"]);
-  const page = listData(g, "").pages.find((p) => p.id === "app:store-till")!;
+  const page = pagesData(g, "").pages.find((p) => p.id === "app:store-till")!;
+  assert.deepEqual(page.names, ["POS", "counter app"]);
   assert.deepEqual(page.sections.map((s) => s.heading), ["Used for", "Built from", "Runs on"]);
-  assert.equal(page.derived[0].heading, "People who use it");
-  assert.equal(page.whys, null);
+  assert.ok(pagesData(g, "").apps.find((a) => a.id === "app:store-till")!.people.includes("persona:walk-in-customer"));
 });
 
 test("a knowledge repo can call apps systems", () => {
@@ -73,7 +70,8 @@ test("a knowledge repo can call apps systems", () => {
   Object.assign(t, { label: "System", plural: "Systems" });
   const g = new Graph(repo);
   assert.equal(g.label("app"), "System");
-  assert.equal(mapData(g).types.app.plural, "Systems");
+  assert.equal(pagesData(g, "").types.find((x) => x.id === "app")!.plural, "Systems");
+  assert.match(renderMap(g), /data-nav="apps">Systems</);
 });
 
 test("an interview agenda on an app covers what it is used for and built from, by any of its names", () => {

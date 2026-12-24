@@ -1,36 +1,30 @@
 id: implementation:sales-reconciliation
 type: implementation
 title: Sales reconciliation job
-status: confirmed
-summary: Matches each store's sales to payments every morning.
+summary: Each morning, adds up every store's sales for the day that closed at 3 a.m. Compares the card takings with what PayGate settled. Posts sales, gift cards and any difference to accounting.
 repo: bakery-orders
 paths:
   - src/Finance/Reconcile/**
 review:
-  author: sam
-  reviewed_by:
-    - jon
+  verified_at: 2026-12-24
   sources:
     - code:bakery-orders
 links:
-  - to: use_case:reconcile-daily-sales
-    type: realizes
-    status: confirmed
   - to: rule:sales-day-closes-at-3am
     type: enforces
-    status: confirmed
+    note: Ends the day at 3 a.m. store time.
+    at:
+      - src/Finance/Reconcile/SalesDay.cs
   - to: rule:gift-cards-are-liability
     type: enforces
-    status: confirmed
+    note: Leaves cards sold out of the day's revenue.
+    at:
+      - src/Finance/Reconcile/Reconciliation.cs
   - to: integration:paygate
     type: depends_on
-    status: confirmed
   - to: integration:ledgerly
     type: depends_on
-    status: confirmed
   - to: app:back-office
     type: part_of
-    status: proposed
   - to: database:orders-db
     type: uses
-    status: proposed

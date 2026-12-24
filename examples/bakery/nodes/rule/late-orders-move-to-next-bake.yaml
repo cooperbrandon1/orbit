@@ -4,8 +4,6 @@ title: Late orders move to the next bake day
 status: confirmed
 statement: An order placed after its store's cutoff, measured in the store's local time zone, is assigned to the following bake day.
 rationale: The production lead plans the bake at cutoff. Orders that arrive later cannot be added to that bake.
-caveats:
-  - The legacy CutoffCheck uses the server clock and does not follow this rule. Recorded as known false.
 owner: orders-team
 review:
   author: rosa

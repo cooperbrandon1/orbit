@@ -1,0 +1,19 @@
+of: use_case:review-weekly-preorders
+read: 2026-12-24
+steps:
+  - id: report-is-made
+    title: The report gets made
+    system: Every Monday at 6 a.m., lists the last seven days' preorders by store and marks the late ones.
+    code:
+      - code:bakery-orders/src/Jobs/ReportMailer.cs#ExecuteAsync
+      - code:bakery-orders/src/Legacy/CutoffCheck.cs#IsPastCutoff
+    reads:
+      - orders-db.preorders
+      - orders-db.stores
+  - id: report-is-sent
+    title: It's emailed
+    system: Sends it as a spreadsheet to one address, kept in a setting.
+    code:
+      - code:bakery-orders/src/Jobs/ReportMailer.cs#ExecuteAsync
+    calls:
+      - integration:mailpost

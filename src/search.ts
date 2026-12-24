@@ -5,7 +5,7 @@ import { stepsOf } from "./steps.js";
 
 // Finding things by the words people use. What has every word comes first. What has most of them follows, each with the
 // words it lacks, so a question typed as a sentence finds something and a near miss never passes for a match. Pure.
-// Home's search box keeps its own copy of `rank`, and a test runs the two against each other.
+// The pages' search box keeps its own copy of `rank`, and a test runs the two against each other.
 
 /** What a search reads of one thing: the names it goes by, and everything else it says. */
 export interface Entry {

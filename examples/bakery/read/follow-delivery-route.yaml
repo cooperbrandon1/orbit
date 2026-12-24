@@ -1,0 +1,20 @@
+of: use_case:follow-delivery-route
+read: 2026-12-24
+steps:
+  - id: open-the-route
+    title: Open the route
+    person: Opens today's run.
+    system: Asks how long each leg takes, and puts the stops in order of their two-hour windows.
+    code:
+      - code:bakery-orders/src/Delivery/DriverApp/RouteViewModel.cs#LoadAsync
+      - code:bakery-orders/src/Delivery/Routing/RoutePlanner.cs
+      - code:bakery-orders/src/Delivery/Routing/StopOrder.cs
+      - code:bakery-orders/src/Delivery/Routing/DeliveryWindow.cs
+    calls:
+      - integration:mapgrid
+  - id: drive-it
+    title: Drive to each stop
+    person: Reads the name, the address and the window for each stop.
+    code:
+      - code:bakery-orders/src/Delivery/DriverApp/App.cs
+      - code:bakery-orders/src/Delivery/Routing/DeliveryRun.cs

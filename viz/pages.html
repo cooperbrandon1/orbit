@@ -1,0 +1,1304 @@
+<style>
+/* The pages: people and apps as tiles that open, one level at a time, and a page to read for every node. Every rule
+   starts with .pages, so none of it touches System. The colors are the tokens in map.html. */
+.pages { container: pages / inline-size; font: 400 17px/1.5 var(--body); color: var(--ink); }
+.pages[hidden] { display: none; }
+.pages *, .toast, .toast * { box-sizing: border-box; }
+.pages a { color: inherit; text-decoration: underline 1px var(--mark); text-underline-offset: 3px; }
+.pages a:hover { text-decoration-thickness: 2px; }
+.pages button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.pages :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pages h1, .pages h2, .pages h3, .pages p, .pages dl, .pages dd, .pages ul { margin: 0; padding: 0; }
+.pages h1 { font: 600 42px/1.08 var(--label); text-wrap: balance; overflow-wrap: anywhere; }
+.pages h2 { font: 600 22px/1.25 var(--label); text-wrap: balance; }
+.pages main { padding: 44px 0 56px; display: flex; flex-direction: column; gap: 34px; }
+.pages main:focus { outline: 0; }
+.pages .head { display: flex; flex-direction: column; gap: 8px; }
+.pages .lede { max-width: 62ch; font-size: 18px; color: var(--ink-2); }
+.pages .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 16px; color: var(--dim); margin-bottom: 6px; }
+.pages .crumbs span { overflow-wrap: anywhere; }
+.pages .back, .pages .plain { border: 1px solid var(--edge); background: var(--surface); border-radius: 8px; padding: 11px 16px; font-weight: 500; line-height: 1.2; color: var(--ink); text-decoration: none; }
+.pages .back:hover, .pages .plain:hover { border-color: var(--ink); }
+.pages .run { border: 1px solid var(--strong); background: var(--strong); color: var(--strong-ink); border-radius: 8px; padding: 11px 18px; font-weight: 600; line-height: 1.2; }
+.pages .run:hover { background: var(--strong-hover); }
+.pages .textlink { border: 0; background: none; padding: 4px 0; font-size: 16px; text-decoration: underline 1px var(--mark); text-underline-offset: 3px; }
+.pages .textlink:hover { text-decoration-thickness: 2px; }
+.pages code { font: 500 13.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+.pages .bad { color: var(--false); font-weight: 600; }
+.pages .quiet { color: var(--dim); }
+
+/* ---- tiles */
+.pages .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(262px, 100%), 1fr)); gap: 20px; }
+.pages .tile { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px 18px; box-shadow: 0 1px 2px rgba(var(--shade), 0.05); color: var(--ink); text-decoration: none; transition: box-shadow 0.16s, border-color 0.16s, transform 0.16s; }
+.pages a.tile:hover { border-color: var(--edge); box-shadow: 0 2px 4px rgba(var(--shade), 0.08), 0 12px 26px rgba(var(--shade), 0.13); transform: translateY(-2px); }
+.pages .tt { font: 600 23px/1.15 var(--label); text-wrap: balance; overflow-wrap: anywhere; }
+.pages .ts { font-size: 15px; line-height: 1.35; color: var(--dim); margin-top: 4px; }
+.pages .nums { display: flex; gap: 28px; margin: auto 0 0; padding-top: 18px; font-size: 15px; line-height: 1.2; color: var(--dim); }
+.pages .nums b { display: block; font: 500 32px/1.05 var(--label); color: var(--ink); }
+.pages .bar { display: grid; grid-template-columns: minmax(0, 1fr) 104px; align-items: center; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--dim); }
+.pages .nums + .bar { margin-top: 16px; }
+.pages .segs { display: flex; gap: 2px; }
+.pages .segs i { flex: 1; height: 5px; border-radius: 1px; background: var(--rule); }
+.pages .segs .full { background: var(--ink); }
+.pages .segs .red { background: var(--false); }
+.pages .dash { background: transparent; border: 1px dashed var(--edge); box-shadow: none; }
+.pages .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
+.pages .facts .tt { font-size: 19px; }
+.pages .facts .say { -webkit-line-clamp: 3; margin-bottom: 0; }
+
+/* ---- a journey: its use cases in order */
+.pages .rowhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px; margin-bottom: 16px; }
+.pages .rowhead > div:first-child { flex: 1 1 420px; }
+.pages .whose { font-size: 16px; color: var(--dim); }
+.pages .runs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 16px; }
+.pages .chain { --into: calc(50% + 22px); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 28px; }
+.pages .chain.few { grid-template-columns: repeat(var(--cols), minmax(0, 300px)); }
+.pages .hop { position: relative; display: flex; flex-direction: column; }
+.pages .hop > .tile { flex: 1; min-width: 0; width: 100%; }
+.pages .cap { font: 500 15px/1.25 var(--label); color: var(--app); min-height: 2.5em; display: flex; align-items: flex-end; margin-bottom: 8px; }
+.pages .cap i { display: none; font-style: normal; }
+.pages .follows::before { content: ""; position: absolute; left: -24px; top: var(--into); width: 14px; height: 2px; margin-top: -1px; background: var(--edge); }
+.pages .follows::after { content: ""; position: absolute; left: -13px; top: var(--into); margin-top: -5px; border: 5px solid transparent; border-left: 7px solid var(--edge); }
+/* Where a journey forks, each way on has a row of its own, joined by a line down from the stop they all follow. */
+.pages .chain.fork { --into: 82px; display: block; container-type: inline-size; }
+.pages .chain.deep { overflow-x: auto; padding-bottom: 28px; margin-bottom: -28px; }
+.pages .branch { display: flex; gap: 28px; align-items: flex-start; }
+.pages .branch > .hop { flex: none; width: clamp(190px, calc((100cqi - 28px * (var(--cols) - 1)) / var(--cols)), 300px); }
+.pages .kids { display: flex; flex-direction: column; gap: 18px; }
+.pages .kids > .branch { position: relative; }
+.pages .kids > .branch:not(:last-child)::before { content: ""; position: absolute; left: -24px; top: calc(var(--into) - 1px); bottom: -18px; border-left: 2px solid var(--edge); }
+.pages .kids > .branch:not(:first-child)::after { content: ""; position: absolute; left: -24px; top: 0; height: var(--into); border-left: 2px solid var(--edge); }
+.pages .use { padding: 16px 18px 14px; }
+.pages .use .tt { font-size: 20px; line-height: 1.18; }
+.pages .say { font-size: 15px; line-height: 1.42; color: var(--ink-2); margin: 8px 0 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.pages .states { margin-top: auto; font-size: 15px; line-height: 1.45; display: flex; flex-direction: column; gap: 1px; }
+.pages .state { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: baseline; }
+.pages .amber { align-self: flex-start; margin-top: 4px; padding: 1px 10px 2px; border-radius: 12px; background: var(--ask); color: var(--ask-ink); font-weight: 600; }
+.pages .theirs { background: transparent; border-style: dashed; border-color: var(--edge); box-shadow: none; }
+
+/* ---- what the code does: the steps in the middle, what they run on the left and what they touch on the right */
+.pages .part { display: flex; flex-direction: column; gap: 18px; }
+.pages .parthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 28px; }
+.pages .parthead h2 { font-size: 26px; }
+.pages .read { font-size: 16px; color: var(--dim); }
+.pages .read b { font-weight: 500; color: var(--ink); }
+.pages .ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pages .way { border: 1px solid var(--edge); background: none; border-radius: 20px; padding: 8px 16px; font-size: 16px; font-weight: 500; line-height: 1.25; }
+.pages .way:hover { border-color: var(--ink); }
+.pages .way[aria-pressed="true"] { background: var(--strong); border-color: var(--strong); color: var(--strong-ink); }
+.pages .drawing { display: flex; flex-direction: column; gap: 22px; }
+.pages .draw { --gap: clamp(36px, calc(13cqi - 57px), 104px); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.62fr) minmax(0, 1fr); grid-template-areas: ". before ." "left steps right" ". next ."; gap: 0 var(--gap); align-items: start; }
+.pages .draw.oneside { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); grid-template-areas: ". before" "left steps" ". next"; }
+.pages .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pages .wires path { fill: none; stroke: var(--edge); stroke-width: 1; opacity: 0.55; }
+.pages .wires .lit { stroke: var(--mark); stroke-width: 1.75; opacity: 1; }
+.pages .draw[data-lit] .wires path:not(.lit) { opacity: 0.16; }
+.pages .side { position: relative; display: flex; flex-direction: column; gap: 18px; }
+.pages .side.left { grid-area: left; }
+.pages .side.right { grid-area: right; }
+.pages .group { display: flex; flex-direction: column; gap: 6px; }
+.pages .gl { font-size: 15px; line-height: 1.3; min-height: 20px; color: var(--dim); margin-bottom: 2px; }
+.pages .thing { width: 100%; border: 1px solid var(--edge); background: var(--surface); border-radius: 7px; padding: 6px 11px; font-size: 15px; line-height: 1.3; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; transition: opacity 0.15s; }
+.pages .thing.mono { font: 500 13px/1.45 var(--mono); }
+.pages .thing.unknown { border-style: dashed; }
+.pages .thing span { overflow-wrap: break-word; min-width: min-content; }
+.pages .thing small { font: 400 14px/1.3 var(--body); color: var(--dim); white-space: nowrap; }
+.pages .draw[data-lit] .thing:not(.on) { opacity: 0.28; }
+.pages .draw[data-lit] .step:not(.on) { opacity: 0.4; }
+.pages .thing.on, .pages .step.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.pages .steps { grid-area: steps; position: relative; display: flex; flex-direction: column; }
+.pages .steps .gl { margin-bottom: 8px; }
+.pages .step { position: relative; border: 1.5px solid var(--ink); background: var(--surface); border-radius: 9px; padding: 14px 18px 14px 16px; margin-top: 22px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; cursor: pointer; transition: opacity 0.15s; }
+.pages .step::before { content: ""; position: absolute; left: 28px; top: -23px; height: 15px; border-left: 2px solid var(--ink); }
+.pages .step::after { content: ""; position: absolute; left: 24px; top: -10px; border: 5px solid transparent; border-top: 8px solid var(--ink); border-bottom: 0; }
+.pages .step.first { margin-top: 0; }
+.pages .step.first::before, .pages .step.first::after { display: none; }
+/* What only happens sometimes hangs off the line instead of being on it. */
+.pages .step.trip { margin-left: 46px; border-style: dashed; grid-template-columns: minmax(0, 1fr); }
+.pages .step.trip::before { left: -18px; top: -23px; height: auto; bottom: -2px; }
+.pages .step.trip.end::before { bottom: auto; height: 56px; }
+.pages .step.trip::after { left: -18px; top: 28px; width: 17px; border: 0; border-top: 2px dashed var(--ink); }
+.pages .cap1 { display: contents; }
+.pages .badge { width: 28px; height: 28px; border-radius: 50%; background: var(--strong); color: var(--strong-ink); display: grid; place-items: center; font: 600 15px/1 var(--label); }
+.pages .badge.only { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.pages .badge.red { background: var(--false); color: var(--bg); }
+.pages .trip .badge { display: none; }
+.pages .pin { border: 0; background: none; padding: 0; font: 600 19px/1.3 var(--label); }
+.pages .pin i { font-style: normal; color: var(--dim); }
+.pages .words { display: flex; flex-direction: column; gap: 3px; font-size: 16px; line-height: 1.42; min-width: 0; }
+.pages .step:not(.trip) .words { grid-column: 2; }
+.pages .sys { color: var(--dim); }
+.pages .ask { border: 0; background: none; padding: 0; font-weight: 500; width: fit-content; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.pages .ask i { font: 600 13px/20px var(--label); width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; background: var(--ask); color: var(--ask-ink); text-align: center; }
+.pages .ask span { text-decoration: underline 1px var(--mark); text-underline-offset: 3px; }
+.pages .ask:hover span { text-decoration-thickness: 2px; }
+.pages .ruled { color: var(--false); font-weight: 500; }
+.pages .nears { grid-area: before; display: flex; flex-direction: column; gap: 12px; margin-bottom: 26px; }
+.pages .nears.next { grid-area: next; margin: 26px 0 0; }
+.pages .near { border: 1.5px dashed var(--edge); border-radius: 9px; padding: 12px 18px; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1.4; text-decoration: none; }
+.pages .near:hover { border-color: var(--ink); background: var(--surface); }
+.pages .near small { font-size: 15px; color: var(--dim); }
+.pages .near b { font: 600 18px/1.3 var(--label); }
+.pages .hint { display: none; position: sticky; bottom: 14px; z-index: 2; padding: 12px 16px; border: 1px solid var(--ink); border-radius: 10px; background: var(--surface); font-size: 15px; line-height: 1.45; box-shadow: 0 6px 22px rgba(var(--shade), 0.18); }
+.pages .hint:not(:empty) { display: block; }
+.pages .hint small { display: block; font-size: 15px; color: var(--dim); }
+.pages .under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 28px; font-size: 15px; color: var(--dim); }
+.pages .key2 { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.pages .key2 span { display: inline-flex; align-items: center; gap: 8px; }
+.pages .key2 i { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.pages .key2 .ran { background: var(--strong); border-color: var(--strong); }
+.pages .nothing { border: 1.5px dashed var(--edge); border-radius: 9px; padding: 18px 20px; max-width: 72ch; display: flex; flex-direction: column; gap: 4px; }
+.pages .nothing b { font: 600 19px/1.3 var(--label); }
+
+/* ---- something to decide: both sides, who says each and what does it */
+.pages .decides { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.pages .decides > * + * { border-top: 1px solid var(--rule); }
+.pages .decide summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 15px 18px; }
+.pages .decide summary::-webkit-details-marker { display: none; }
+.pages .decide summary::after { content: ""; grid-column: 4; width: 8px; height: 8px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-3px, -3px); margin: 0 2px 0 4px; }
+.pages .decide[open] summary::after { transform: rotate(225deg) translate(-3px, -3px); }
+.pages .decide summary:hover .h { text-decoration: underline; text-underline-offset: 4px; }
+.pages .decide .q, .pages .settled .tick { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 15px/1 var(--label); font-style: normal; }
+.pages .decide .q { background: var(--ask); color: var(--ask-ink); }
+.pages .decide .h { font: 600 19px/1.28 var(--label); }
+.pages .decide .for { font-size: 15px; color: var(--dim); white-space: nowrap; }
+.pages .decide .body { padding: 0 18px 18px 54px; display: flex; flex-direction: column; gap: 12px; }
+.pages .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 14px; }
+.pages .option { border: 1px solid var(--edge); border-radius: 9px; background: var(--bg); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 9px; }
+.pages .option h3 { font: 600 20px/1.22 var(--label); text-wrap: balance; }
+.pages .more { font-size: 16px; line-height: 1.42; color: var(--ink-2); max-width: 66ch; }
+.pages .option .plain { align-self: flex-start; margin-top: auto; padding: 9px 15px; font-size: 16px; }
+.pages .settled { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 12px; padding: 15px 18px; font-size: 16px; line-height: 1.45; }
+.pages .settled .tick { background: var(--strong); color: var(--strong-ink); font-size: 14px; }
+.pages .settled .h { color: var(--dim); }
+.pages .settled b { font: 600 19px/1.28 var(--label); display: block; }
+.pages .settled .textlink { font-size: 15px; }
+.pages .by { display: flex; align-items: flex-start; gap: 9px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.pages .by > span:last-child { min-width: 0; }
+.pages .by code { display: block; color: var(--dim); font-size: 13px; }
+.pages .faces { display: flex; flex: none; }
+.pages .face { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); display: grid; place-items: center; font: 600 12px/1 var(--label); font-style: normal; flex: none; }
+.pages .face + .face { margin-left: -6px; }
+.pages .face.sq { border-radius: 5px; border-color: var(--edge); }
+.pages .face svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pages .form { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.pages .form label, .pages .send label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 500; }
+.pages .form textarea, .pages .send input, .pages .send textarea { font: 400 16px/1.45 var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; width: 100%; }
+.pages .form textarea { resize: vertical; min-height: 68px; }
+
+/* ---- what it should do, and why */
+.pages .two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 34px 64px; align-items: start; }
+.pages .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 34px 56px; align-items: start; }
+.pages .two h2, .pages .cols h2 { padding-bottom: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.pages .musts { list-style: none; display: flex; flex-direction: column; gap: 22px; }
+.pages .must { display: flex; flex-direction: column; gap: 7px; }
+.pages .must > a, .pages .must > .says { font-size: 18px; line-height: 1.42; }
+.pages .must > a { text-decoration-color: color-mix(in srgb, var(--mark) 38%, transparent); }
+.pages .must > a:hover { text-decoration-color: var(--mark); }
+.pages .must > small { font-size: 15px; }
+.pages .must > small:first-child { margin-bottom: -4px; }
+.pages .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.pages .tag { max-width: 100%; display: inline-block; border: 1px solid var(--edge); border-radius: 15px; background: none; padding: 3px 12px 4px; font-size: 15px; line-height: 1.35; text-decoration: none; }
+.pages a.tag:hover, .pages button.tag:hover { border-color: var(--ink); }
+.pages .tag.differs { border-color: var(--ask); background: color-mix(in srgb, var(--ask) 26%, transparent); }
+.pages .tag.wrong { border-color: var(--false); color: var(--false); }
+.pages .guess { border: 1px dashed var(--edge); border-radius: 10px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 9px; }
+.pages .guess .says { font-size: 18px; line-height: 1.42; }
+.pages .guess small { font-size: 15px; line-height: 1.45; color: var(--dim); }
+.pages .guess .runs { gap: 8px; margin-top: auto; }
+.pages .guess .run, .pages .guess .plain { padding: 9px 15px; }
+.pages .guesses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); gap: 16px; }
+.pages .quote { font-size: 21px; line-height: 1.45; max-width: 60ch; }
+.pages .doeslist { list-style: none; display: flex; flex-direction: column; gap: 10px; max-width: 66ch; }
+.pages .doeslist li { padding-left: 22px; position: relative; font-size: 18px; line-height: 1.45; }
+.pages .doeslist li::before { content: ""; position: absolute; left: 3px; top: 0.62em; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.pages .codes { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.pages .codes li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+.pages .codes .m { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--label); font-style: normal; border: 1.5px solid var(--ink); margin-top: 2px; }
+.pages .codes .differs .m { background: var(--ask); border-color: var(--ask); color: var(--ask-ink); }
+.pages .codes .wrong .m { background: var(--false); border-color: var(--false); color: var(--bg); }
+.pages .codes small { display: block; font-size: 15px; color: var(--dim); }
+.pages .codes code { font-size: 13px; }
+
+/* ---- rows that open, and lists */
+.pages .rows { border-bottom: 1px solid var(--rule); }
+.pages .rows details { border-top: 1px solid var(--rule); }
+.pages .rows summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 20px; padding: 15px 0; font-weight: 500; }
+.pages .rows summary::-webkit-details-marker { display: none; }
+.pages .rows .n { color: var(--dim); font-weight: 400; white-space: nowrap; }
+.pages .rows .n::after { content: ""; display: inline-block; width: 8px; height: 8px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-3px, -3px); margin-left: 14px; }
+.pages .rows details[open] .n::after { transform: rotate(225deg) translate(-3px, -3px); }
+.pages .rows summary:hover .h { text-decoration: underline; text-underline-offset: 4px; }
+.pages .items { display: flex; flex-direction: column; gap: 14px; max-width: 76ch; list-style: none; }
+.pages .rows .items, .pages .items.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); gap: 16px 48px; max-width: none; }
+.pages .rows .items { padding: 2px 0 26px; }
+.pages .rows .whole { padding: 2px 0 26px; }
+.pages .item { overflow-wrap: anywhere; }
+.pages .item small { display: block; font-size: 15px; color: var(--dim); }
+.pages .item small:empty { display: none; }
+.pages .facts-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 22px; max-width: 86ch; }
+.pages .facts-list dt { color: var(--dim); font-size: 16px; }
+.pages .facts-list dd { overflow-wrap: anywhere; }
+.pages .tables { width: 100%; border-collapse: collapse; font-size: 16px; }
+.pages .tables th { text-align: left; font: 500 15px/1.3 var(--body); color: var(--dim); padding: 0 16px 8px 0; border-bottom: 1px solid var(--rule); }
+.pages .tables td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.pages .tables td:last-child, .pages .tables th:last-child { padding-right: 0; }
+.pages .wrong { border: 1px solid var(--false); border-radius: 10px; background: var(--false-bg); padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 4px; }
+.pages .codes .wrong { border: 0; border-radius: 0; background: none; padding: 0; display: grid; gap: 12px; }
+.pages .wrong h2 { font-size: 17px; color: var(--false); }
+.pages .prose { display: flex; flex-direction: column; gap: 14px; max-width: 66ch; }
+
+/* ---- the answers somebody has given, on their way off the page */
+.pages .send { display: grid; grid-template-columns: minmax(0, 260px) auto minmax(0, 1fr); align-items: end; gap: 14px 16px; max-width: 86ch; }
+.pages .send .run { min-height: 46px; }
+.pages .send .read { align-self: center; padding-top: 24px; }
+.pages .send textarea { grid-column: 1 / -1; font: 400 13.5px/1.5 var(--mono); background: var(--surface); border-color: var(--rule); resize: vertical; }
+.pages footer { border-top: 1px solid var(--rule); padding: 18px 0 max(28px, env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; font-size: 15px; color: var(--dim); }
+.pages footer svg { height: 13px; width: auto; display: block; fill: currentColor; margin-left: auto; }
+.pages footer .given { font-weight: 600; color: var(--ask-ink); background: var(--ask); border-radius: 14px; padding: 4px 13px; text-decoration: none; }
+.pages footer .given[hidden] { display: none; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; width: max-content; max-width: min(640px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 13px 16px; border-radius: 10px; background: var(--ink); color: var(--bg); font: 400 16px/1.4 var(--body); box-shadow: 0 6px 24px rgba(var(--shade), 0.28); }
+.toast[hidden] { display: none; }
+.toast a, .toast button { color: inherit; font: 600 16px/1.2 var(--body); background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+@container pages (max-width: 1080px) {
+  .pages .chain, .pages .chain.few { grid-template-columns: minmax(0, 1fr); }
+  .pages .follows::before { left: 28px; top: -23px; width: 2px; height: 12px; margin: 0; }
+  .pages .follows::after { left: 24px; top: -12px; margin: 0; border: 5px solid transparent; border-top: 7px solid var(--edge); border-bottom: 0; }
+  .pages .chain.fork { overflow: visible; padding: 0; margin: 0; }
+  .pages .branch, .pages .kids { display: flex; flex-direction: column; align-items: stretch; gap: 28px; }
+  .pages .branch > .hop { width: auto; }
+  .pages .kids > .branch::before, .pages .kids > .branch::after, .pages .kids > .branch:not(:first-child) > .hop::before, .pages .kids > .branch:not(:first-child) > .hop::after { display: none; }
+  .pages .cap { min-height: 0; }
+  .pages .cap i { display: inline; }
+  .pages .chain .say { margin-bottom: 10px; }
+  .pages .words { font-size: 15.5px; }
+  .pages .pin { font-size: 18px; }
+  .pages .step { grid-template-columns: 26px minmax(0, 1fr); gap: 0 10px; padding: 12px 14px 13px 13px; }
+  .pages .step.trip { margin-left: 34px; grid-template-columns: minmax(0, 1fr); }
+  .pages .badge { width: 26px; height: 26px; }
+  .pages .step::before { left: 25px; }
+  .pages .step::after { left: 21px; }
+  .pages .step.trip::before, .pages .step.trip::after { left: -16px; }
+  .pages .step.trip::after { width: 15px; }
+}
+@container pages (max-width: 800px) {
+  .pages .two { grid-template-columns: minmax(0, 1fr); }
+}
+/* On a phone the steps keep the left side, and everything they run and touch goes down the right. */
+@container pages (max-width: 640px) {
+  .pages .draw, .pages .draw.oneside { --gap: 34px; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); grid-template-areas: "before before" "steps left" "steps right" "next next"; grid-template-rows: auto auto 1fr auto; }
+  .pages .side.right { margin-top: 18px; }
+  .pages .parthead h2 { font-size: 24px; }
+  .pages .step { display: block; padding: 11px 12px 12px; }
+  .pages .cap1 { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 9px; align-items: start; margin-bottom: 5px; }
+  .pages .badge { width: 24px; height: 24px; font-size: 14px; }
+  .pages .pin { font-size: 17px; line-height: 1.24; padding-top: 1px; }
+  .pages .words { font-size: 15px; line-height: 1.38; gap: 5px; }
+  .pages .ask { grid-template-columns: 18px minmax(0, 1fr); gap: 7px; }
+  .pages .step.trip { margin-left: 18px; }
+  .pages .trip .cap1 { display: block; }
+  .pages .step::before { left: 22px; }
+  .pages .step::after { left: 18px; }
+  .pages .step.trip::before, .pages .step.trip::after { left: -11px; }
+  .pages .step.trip::after { width: 10px; }
+  .pages .thing { padding: 5px 8px; font-size: 14.5px; line-height: 1.25; }
+  .pages .thing.mono { font-size: 12px; line-height: 1.35; }
+  .pages .thing small { display: none; }
+  .pages .side { gap: 16px; }
+  .pages .group { gap: 5px; }
+  .pages .gl { font-size: 14px; }
+  .pages .decide summary { padding: 14px; gap: 10px; }
+  .pages .decide .h, .pages .settled b { font-size: 18px; }
+  .pages .decide .h { grid-column: 2 / 4; }
+  .pages .decide .for { grid-column: 2; grid-row: 2; font-size: 14.5px; }
+  .pages .decide summary::after { grid-row: 1; }
+  .pages .decide .body { padding: 0 14px 14px; }
+  .pages .settled { padding: 14px; }
+  .pages .send { grid-template-columns: minmax(0, 1fr) auto; }
+  .pages .send .read { grid-column: 1 / -1; padding: 0; }
+}
+@container pages (max-width: 560px) {
+  .pages main { padding-top: 26px; gap: 28px; }
+  .pages h1 { font-size: 33px; }
+  .pages .lede { font-size: 17px; }
+  .pages .quote { font-size: 19px; }
+  .pages .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pages .grid .tile { padding: 14px 14px 12px; }
+  .pages .grid .tt { font-size: 19px; }
+  .pages .grid .ts { font-size: 14.5px; }
+  .pages .grid .nums { gap: 16px; padding-top: 14px; font-size: 14.5px; }
+  .pages .grid .nums b { font-size: 27px; }
+  .pages .grid .nums + .bar { margin-top: 12px; }
+  .pages .grid .bar { grid-template-columns: 1fr; gap: 3px; font-size: 14.5px; line-height: 1.3; }
+  .pages .grid .use .say { display: none; }
+  .pages .grid .use .states { padding-top: 12px; }
+  .pages .facts-list { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .pages .facts-list dd { margin-bottom: 10px; }
+}
+
+/* A tile grows into the page it opens, and going back shrinks the page into its tile. */
+::view-transition-group(orbit-page) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); background: var(--bg); border-radius: 12px; overflow: clip; box-shadow: 0 10px 34px rgba(var(--shade), 0.22); }
+::view-transition-old(orbit-page) { width: 100%; height: 100%; object-fit: none; object-position: top left; animation-duration: 0.14s; }
+::view-transition-new(orbit-page) { width: 100%; height: auto; animation-duration: 0.24s; animation-delay: 0.05s; animation-fill-mode: both; }
+[data-going="back"]::view-transition-old(orbit-page) { height: auto; object-fit: fill; }
+[data-going="back"]::view-transition-new(orbit-page) { height: 100%; object-fit: none; object-position: top left; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+@media (prefers-reduced-motion: reduce) { .pages .tile, .pages .thing, .pages .step { transition: none; } .pages a.tile:hover { transform: none; } }
+</style>
+
+<div class="pages" id="pages" hidden>
+<div class="wrap">
+<main id="page" tabindex="-1"></main>
+<footer id="foot"></footer>
+</div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script id="orbit-pages-data" type="application/json">__ORBIT_PAGES_DATA__</script>
+<script>
+(() => {
+"use strict";
+const D = JSON.parse(document.getElementById("orbit-pages-data").textContent);
+
+// ---------------------------------------------------------------- what is where
+const byId = new Map(D.pages.map((p) => [p.id, p]));
+const uses = new Map(D.uses.map((u) => [u.id, u]));
+const people = new Map(D.people.filter((p) => p.id).map((p) => [p.id, p]));
+const apps = new Map(D.apps.map((a) => [a.id, a]));
+/** Use cases nobody is named for, if there are any. */
+const unnamed = D.people.find((p) => !p.id);
+/** Personas are people on the pages, as in the bar over them. */
+const types = new Map(D.types.map((t) => [t.id, t.id === "persona" ? { ...t, label: "Person", plural: "People" } : t]));
+const TYPE_ORDER = ["objective", "persona", "use_case", "app", "rule", "concept", "implementation", "integration", "database", "server"];
+const allTypes = [...types.values()].sort((a, b) => (TYPE_ORDER.indexOf(a.id) + 99) % 99 - (TYPE_ORDER.indexOf(b.id) + 99) % 99);
+const tail = (id) => id.slice(id.indexOf(":") + 1);
+const slug = (id) => id.replace(":", "--").replace(/_/g, "-");
+const bySlug = new Map(D.pages.map((p) => [slug(p.id), p.id]));
+const typeSlug = (t) => t.plural.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+/** Where a node's page is. People, apps and use cases are where their tiles open; the rest have a page of their own. */
+function at(id) {
+  if (people.has(id)) return "#people/" + tail(id);
+  if (apps.has(id)) return "#apps/" + tail(id);
+  const u = uses.get(id);
+  if (!u) return "#" + slug(id);
+  const who = u.who.find((p) => people.has(p));
+  return `${who ? at(who) : u.apps.length ? at(u.apps[0]) : "#people/nobody"}/${tail(id)}`;
+}
+
+// ---------------------------------------------------------------- words
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const some = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many || one + "s"}`;
+const listed = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/** "Wholesale buyer" inside a sentence, leaving "IT support" as it is. */
+const low = (s) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const up1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const stop = (s) => (/[.!?”"]$/.test(s) ? s : `${s}.`);
+const day = (iso) => (/^\d{4}-\d\d-\d\d$/.test(iso ?? "") ? new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : esc(iso));
+/** Days inside somebody's own words, the way the rest of the page writes them. */
+const days = (s) => esc(s).replace(/\d{4}-\d\d-\d\d/g, day);
+const title = (id) => byId.get(id)?.title ?? id;
+const link = (id, words) => (byId.has(id) ? `<a href="${at(id)}">${esc(words ?? title(id))}</a>` : esc(words ?? id));
+const links = (ids) => listed(ids.map((id) => link(id)));
+const label = (type) => types.get(type)?.label ?? type;
+/** What a node is, in a line: for a use case what happens in it, not what it is wanted for. */
+const about = (p) => (p.leadKey === "goal" ? p.summary ?? p.lead : p.lead);
+const goalOf = (p) => (p.leadKey === "goal" ? p.lead : "");
+const inApps = (ids) => (ids.length ? esc(listed(ids.map(title))) : `No ${esc(low(label("app")))} named`);
+const ME = "you";
+const name = (h) => (h === ME ? "You" : up1(h ?? ""));
+const today = () => new Date().toLocaleDateString("en-CA");
+const base = (path) => path.split("/").pop();
+/** A long file name with places it can break. */
+const breaks = (s) => esc(s).replace(/([a-z0-9])(?=[A-Z])|(_)(?=\w)|(?=\.\w+$)/g, "$1$2<wbr>");
+/** Every section of a node's page by its heading. */
+const part = (p, heading) => p.sections.find((s) => s.heading === heading)?.items ?? [];
+
+// ---- who says so: a person, a document or the code
+const face = (h) => `<i class="face" aria-hidden="true">${esc(name(h).charAt(0))}</i>`;
+const CODE = '<i class="face sq" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg></i>';
+const PAPER = '<i class="face sq" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2h5.5L12 4.5V14H4zM6 7h4M6 10h4"/></svg></i>';
+const by = (marks, words) => `<div class="by"><span class="faces">${marks}</span><span>${words}</span></div>`;
+const paper = (d) => { const words = esc(up1(d.label.replace(/ \(.*\)$/, "").replace(/\.\w{2,4}$/, "").replace(/[-_]/g, " "))); return `${d.href ? `<a href="${esc(d.href)}">${words}</a>` : words}${d.section ? `, ${esc(d.section)}` : ""}${d.date ? `, last edited ${day(d.date)}` : ", with no date on it"}`; };
+/** Who stands behind something people said, and who agreed. */
+function backed(backers, also) {
+  const docs = backers.filter((b) => b.doc), said = backers.filter((b) => b.by), others = [...said.slice(1).map((b) => b.by), ...(also ? [also] : [])];
+  const agreed = (xs) => (xs.length ? `, and ${esc(listed(xs.map((x) => (x === ME ? "you" : name(x)))))} agreed` : "");
+  if (docs.length) return docs.map((b, i) => by(PAPER + (i === docs.length - 1 ? [...said.map((x) => x.by), ...(also ? [also] : [])].map(face).join("") : ""), `${paper(b.doc)}${i === docs.length - 1 ? agreed([...said.map((x) => x.by), ...(also ? [also] : [])]) : ""}`)).join("");
+  if (!said.length) return also ? by(face(also), "You agreed") : "";
+  return by([said[0].by, ...others].map(face).join(""), `${esc(name(said[0].by))} said so${said[0].on ? ` on ${day(said[0].on)}` : ""}${agreed(others)}`);
+}
+/** Who said what a page says. A guess and a claim gone old say that instead. */
+function saidBy(p, also) {
+  if (p.state === "guess") return by(CODE, "Worked out from the code. Nobody has said it.");
+  const who = backed(p.backers, also);
+  return p.state === "old" ? who + '<span class="ruled">Something has changed since, so it may be out of date.</span>' : who;
+}
+const readOn = (iso) => (iso ? `Read from the code on ${day(iso)}` : "Read from the code");
+
+// ---------------------------------------------------------------- what the reader says, kept in this browser
+/** `picks`: decision → the side picked, or -1 and their own words. `whys`: guess → yes, or their own words. `remarks`: what no question asked. */
+const KEEP = "orbit-answers:" + D.name;
+const mine = { name: "", picks: {}, whys: {}, remarks: [] };
+try { Object.assign(mine, JSON.parse(localStorage.getItem(KEEP) ?? "{}")); } catch {}
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(mine)); } catch {} };
+const decisions = D.decisions, reasons = D.reasons;
+// The map may have moved on since: an answer to a question it no longer asks is dropped.
+for (const [id, x] of Object.entries(mine.picks)) { const d = decisions.find((d) => d.id === id); if (!d || d.answer || (x.side >= 0 && d.sides[x.side]?.says !== x.was)) delete mine.picks[id]; }
+for (const id of Object.keys(mine.whys)) if (!reasons.some((r) => r.id === id && !r.answer)) delete mine.whys[id];
+mine.remarks = mine.remarks.filter((r) => byId.has(r.about));
+const answersGiven = () => Object.keys(mine.picks).length + Object.keys(mine.whys).length + mine.remarks.length;
+const remarkOn = (id, key) => mine.remarks.find((r) => r.about === id && r[key]);
+
+// ---------------------------------------------------------------- things to decide
+/** What was picked: by the reader just now, or by somebody before. */
+const pickOf = (d) => (mine.picks[d.id] ? { ...mine.picks[d.id], by: ME } : d.answer ? { side: d.answer.option, by: d.answer.by, on: d.answer.on, why: d.answer.why, kept: true } : null);
+const undecided = (ds) => ds.filter((d) => !pickOf(d));
+const onUse = (d, id, app) => d.on.some((x) => x.useCase === id && (!app || !x.app || x.app === app));
+/** In the order of the steps they are about. */
+const forUse = (id, app) => {
+  const order = uses.get(id).ways.flatMap((w) => w.steps.map((s) => s.id)), first = (d) => Math.min(...d.on.filter((x) => x.useCase === id).map((x) => (x.step ? order.indexOf(x.step) : 99)));
+  return decisions.filter((d) => onUse(d, id, app)).sort((a, b) => first(a) - first(b));
+};
+const forCode = (id) => decisions.filter((d) => d.about.includes(id) || d.sides.some((s) => s.code.some((c) => c.node === id)));
+const forRule = (id) => decisions.filter((d) => d.rule === id);
+const forIds = (ids, app) => decisions.filter((d) => ids.some((u) => onUse(d, u, app)));
+const guessesFor = (id) => reasons.filter((r) => r.on.includes(id));
+
+/** What happens once a side is picked: who has to be told, and what gets left behind. */
+function then(d, side) {
+  const s = d.sides[side], others = d.sides.filter((x) => x !== s), wrong = [...new Set(others.flatMap((x) => x.names))].filter((n) => !s?.names.includes(n));
+  const changes = s ? !!s.rule : !!d.rule || d.sides.some((x) => x.rule), rule = changes ? (d.rule ? "The rule changes." : "It goes on the map as a rule.") : "";
+  const names = !s?.names.length ? "Nothing in the code does that today, so it goes on the list to build." : wrong.length ? `The ${listed(wrong)} ${wrong.length === 1 ? "has" : "have"} it wrong, so a new version won’t copy ${wrong.length === 1 ? "it" : "them"}.` : "The code stays as it is.";
+  const tell = changes ? [...new Set(others.flatMap((x) => x.backers.map((b) => b.by)).filter((x) => x && x !== ME))] : [];
+  return [rule, names, tell.length ? `${listed(tell.map(name))} should be told.` : ""].filter(Boolean).join(" ");
+}
+
+/** One side of a decision, with who says it and what does it. */
+function option(d, s, i) {
+  const codes = s.code.map((c) => `<code>${c.node ? `<a href="${at(c.node)}" title="${esc(c.path)}">${breaks(base(c.path))}</a>` : `<span title="${esc(c.path)}">${breaks(base(c.path))}</span>`}</code>`).join("");
+  const says = [backed(s.backers), s.names.length ? by(CODE, `The ${esc(listed(s.names))} ${s.names.length === 1 ? "does" : "do"} this${codes}`) : ""].join("");
+  return `<div class="option"><h3>${esc(s.says)}</h3>${s.more ? `<p class="more">${days(stop(s.more))}</p>` : ""}${says}<button type="button" class="plain" data-pick="${esc(d.id)}" data-i="${i}">This is right</button></div>`;
+}
+const asking = (key, kind) => form?.key === key && form.kind === kind;
+const box = (kind, id, words, { rows = 2, text = "", hint = "" } = {}) =>
+  `<form class="form" data-form="${kind}" data-id="${esc(id)}"><label>${esc(words)}<textarea name="reason" rows="${rows}" required${hint ? ` placeholder="${esc(hint)}"` : ""}>${esc(text)}</textarea></label><div class="runs"><button type="submit" class="run">Save it</button><button type="button" class="plain" data-cancel>Cancel</button></div></form>`;
+function decide(d, isOpen, whose = true) {
+  const x = pickOf(d);
+  if (x) {
+    const s = d.sides[x.side], words = s ? s.says : x.says;
+    const act = x.kept ? "" : `<button type="button" class="textlink" data-unpick="${esc(d.id)}">Undo</button>`;
+    const why = asking(d.id, "why") ? box("pickwhy", d.id, "Why?") : x.why ? `<span>“${esc(x.why)}”</span> ` : x.kept ? "" : `<button type="button" class="textlink" data-addwhy="${esc(d.id)}">Say why</button> `;
+    return `<div class="settled" data-d="${esc(d.id)}"><i class="tick" aria-hidden="true">✓</i><div><span class="h">${esc(d.ask)}</span><b>${esc(words)}</b><span>${x.by ? `${esc(name(x.by))} decided on ${day(x.on)}. ` : ""}${esc(then(d, x.side))} </span>${why}${act}</div></div>`;
+  }
+  return `<details class="decide" data-d="${esc(d.id)}"${isOpen ? " open" : ""}><summary><i class="q" aria-hidden="true">?</i><span class="h">${esc(d.ask)}</span>${whose ? `<span class="for">${d.who ? `For ${esc(name(d.who))}` : "Nobody named"}</span>` : ""}</summary><div class="body">
+    ${d.note ? `<p class="more">${days(d.note)}</p>` : ""}<div class="options">${d.sides.map((s, i) => option(d, s, i)).join("")}</div>
+    ${asking(d.id, "other") ? box("other", d.id, "What should happen?") : `<div><button type="button" class="textlink" data-other="${esc(d.id)}">${d.sides.length > 2 ? "None of these" : "Neither"}. Say what should happen.</button></div>`}
+  </div></details>`;
+}
+const decideHead = (ds) => `<div class="parthead"><h2>${undecided(ds).length ? "To decide" : "Decided"}</h2></div>`;
+const decides = (ds, isOpen = true, whose = true) => {
+  const first = undecided(ds)[0];
+  return `<div class="decides">${ds.map((d) => decide(d, isOpen && d === first, whose)).join("")}</div>`;
+};
+
+// ---- what the code does about a rule: the same lines as doingAbout in src/decisions.ts, with what the reader has picked. A test runs one against the other.
+function doing(x) {
+  const d = x.decision && decisions.find((d) => d.id === x.decision), p = d && pickOf(d);
+  return p ? (p.side === x.side ? "same" : "wrong") : x.state;
+}
+// ---- end of what the code does
+
+/** What a rule says now, and who said it. */
+function ruleNow(id) {
+  const p = byId.get(id), said = remarkOn(id, "says");
+  if (said) return { says: said.says, by: by(face(ME), `You said so on ${day(said.on)}`) };
+  for (const d of forRule(id)) {
+    const x = mine.picks[d.id];
+    if (!x) continue;
+    const s = d.sides[x.side];
+    return !s || s.rule ? { says: s ? s.rule : stop(x.says), by: by(face(ME), `You decided on ${day(x.on)}`) } : { says: p.lead, by: saidBy(p, ME) };
+  }
+  const decided = forRule(id).find((d) => d.answer);
+  return { says: p.lead, by: decided?.answer.by && decided.sides[decided.answer.option]?.rule ? by(face(decided.answer.by), `${esc(name(decided.answer.by))} decided on ${day(decided.answer.on)}`) : saidBy(p) };
+}
+const MARK = { same: "✓", differs: "?", wrong: "✕" };
+/** What people call some code: its app, when it is in just one. */
+const called = (id) => { const own = D.apps.filter((a) => a.code.includes(id)); return own.length === 1 ? title(own[0].id) : title(id); };
+const clause = (words) => low(words.split(". ")[0].replace(/\.$/, ""));
+const chip = (x, d) => {
+  const state = doing(x), words = `<span aria-hidden="true">${MARK[state]} </span>${esc(called(x.code))}${state === "same" ? "" : state === "wrong" ? " has it wrong" : `: ${esc(clause(x.words))}`}`;
+  return state === "differs" && d ? `<button type="button" class="tag differs" data-goto="${esc(d.id)}">${words}</button>` : `<a class="tag ${state}" href="${at(x.code)}" title="${esc(x.words)}">${words}</a>`;
+};
+const runsIn = (code, u) => u.ways.some((w) => w.steps.some((s) => s.files.some((f) => f.node === code)));
+/** A rule on a use case, and what the code does about it. Only that use case's own code, when any of it does something. */
+function must(id, u) {
+  const p = byId.get(id), now = ruleNow(id), all = D.rules[id] ?? [], here = u ? all.filter((x) => runsIn(x.code, u)) : all, d = u && forRule(id).find((d) => onUse(d, u.id));
+  const tags = [...new Set((here.length ? here : all).map((x) => chip(x, d)))].join("");
+  if (p.state === "guess") return `<li class="must"><a href="${at(id)}">${esc(now.says)}</a>${by(CODE, "Found in the code. Nobody has said why, so it stays as it is.")}</li>`;
+  return `<li class="must"><a href="${at(id)}">${esc(now.says)}</a>${now.by}${tags ? `<div class="tags">${tags}</div>` : '<small class="quiet">Nothing in the code does this.</small>'}</li>`;
+}
+const rulesIn = (ids) => [...new Set(ids.flatMap((id) => uses.get(id).rules))].sort((a, b) => (byId.get(a).state === "guess") - (byId.get(b).state === "guess"));
+/** What the reader decided that no rule on the map said before. */
+const newMusts = (u) => forUse(u.id).filter((d) => mine.picks[d.id] && !d.rule).map((d) => { const x = mine.picks[d.id], s = d.sides[x.side]; return !(s ? s.rule : d.sides.some((o) => o.rule)) ? "" : `<li class="must"><span class="says">${esc(s ? s.rule : stop(x.says))}</span>${by(face(ME), `You decided on ${day(x.on)}`)}</li>`; }).join("");
+
+// ---- how far: the same lines as tested in src/tiles.ts. A test runs one against the other.
+const inApp = (x, app) => !app || !x.app || x.app === app;
+function testedOf(u, app) {
+  const rs = u.results.filter((r) => inApp(r, app));
+  return !rs.length ? "none" : rs.every((r) => r.passed) ? "passed" : "failed";
+}
+// ---- end of how far
+
+// ---------------------------------------------------------------- small pieces
+const row = (head, count, items, { isOpen = false, whole = "" } = {}) => `<details${isOpen ? " open" : ""}><summary><span class="h">${head}</span><span class="n">${count}</span></summary>${whole ? `<div class="whole">${whole}</div>` : `<ul class="items">${items}</ul>`}</details>`;
+const rows = (xs) => (xs.some(Boolean) ? `<div class="rows">${xs.filter(Boolean).join("")}</div>` : "");
+/** One bar in as many pieces as there are things, until there are too many to tell apart. */
+function bar(states, words) {
+  const order = ["full", "red", ""];
+  const marks = states.length > 24 ? order.map((c) => [c, states.filter((s) => s === c).length]).filter(([, n]) => n) : states.map((c) => [c, 1]);
+  return `<span class="bar"><span class="segs" aria-hidden="true">${marks.map(([c, n]) => `<i${c ? ` class="${c}"` : ""}${n > 1 ? ` style="flex-grow:${n}"` : ""}></i>`).join("")}</span><span>${words}</span></span>`;
+}
+function bars(ids, app) {
+  if (!ids.length || !D.tests) return "";
+  const t = ids.map((id) => testedOf(uses.get(id), app));
+  return bar(t.map((x) => ({ passed: "full", failed: "red", none: "" })[x]), `${t.filter((x) => x !== "none").length}/${ids.length} tested`);
+}
+const number = (n, one, many) => `<span><b>${n}</b>${n === 1 ? one : many}</span>`;
+function tile(id, sub, x, other, one, many) {
+  const app = apps.has(id) ? id : undefined, bad = x.uses.filter((u) => testedOf(uses.get(u), app) === "failed").length, n = undecided(forIds(x.uses, app)).length;
+  return `<a class="tile" href="${at(id)}"><span class="tt">${esc(title(id))}</span>
+    <span class="ts">${sub}${bad ? ` · <span class="bad">${some(bad, "test failing", "tests failing")}</span>` : ""}</span>
+    <span class="nums">${number(n, "to decide", "to decide")}${number(other.length, one, many)}</span>${bars(x.uses, app)}</a>`;
+}
+const journeysOf = (p) => p.starts.length + p.alone.length + p.partOf.length;
+const personTile = (p) => tile(p.id, journeysOf(p) ? some(journeysOf(p), "journey") : "Nobody has said what they do", p, p.apps, low(label("app")), low(types.get("app")?.plural ?? "apps"));
+const appTile = (a) => tile(a.id, !a.code.length ? "No code found yet" : a.owner ? `${esc(name(a.owner))} knows it` : "Nobody named to ask", a, a.people, "person", "people");
+const NONE = { "no-code": "No code found yet", "not-here": "The code doesn’t do this", "not-read": "Code not read yet" };
+/** A use case on a journey or in an app. `by`: whose it is; `where`: say which app it is in. */
+function useTile(id, { up, theirs = false, by: whose = "", where = false, app }) {
+  const u = uses.get(id), p = byId.get(id), t = testedOf(u, app), n = undecided(forUse(id, app)).length, ways = u.ways.filter((w) => inApp(w, app));
+  const steps = Math.max(0, ...ways.map((w) => w.steps.length)), none = !steps && ways[0]?.none;
+  const sub = [whose, where ? inApps(u.apps) : "", steps ? some(steps, "step") : ""].filter(Boolean).join(" · ");
+  const test = none ? `<span class="state"><span aria-hidden="true">–</span><span>${NONE[none]}</span></span>` : D.tests ? `<span class="state"><span aria-hidden="true">${{ passed: "✓", failed: "✕", none: "–" }[t]}</span><span${t === "failed" ? ' class="bad"' : ""}>${{ passed: "Test passed", failed: "Test failed", none: "No test yet" }[t]}</span></span>` : "";
+  return `<a class="tile use${theirs ? " theirs" : ""}" href="${up}/${tail(id)}"><span class="tt">${esc(p.title)}</span>${sub ? `<span class="ts">${sub}</span>` : ""}<span class="say">${esc(about(p))}</span>
+    <span class="states">${test}${n ? `<span class="amber">${n} to decide</span>` : ""}</span></a>`;
+}
+const fact = (href, head, sub, words) => `<a class="tile" href="${href}"><span class="tt">${head}</span><span class="ts">${sub}</span><span class="say">${words}</span></a>`;
+const crumbs = (trail) => (trail.length ? `<div class="crumbs"><a class="back" data-back href="${trail[trail.length - 1][1]}">← Back</a><span>${trail.map(([t, href]) => `<a href="${href}">${esc(t)}</a>`).join(" › ")}</span></div>` : "");
+const head = (trail, h1, lede = "", more = "") => `<div class="head">${crumbs(trail)}<h1>${esc(h1)}</h1>${lede ? `<p class="lede">${lede}</p>` : ""}${more}</div>`;
+/** What nobody could read out of the code, about these nodes. */
+const asksOn = (ids) => D.asks.filter((q) => q.about.some((id) => ids.includes(id)));
+const askItem = (q, on) => `<li class="item">${days(q.ask)}${q.because ? `<small>${days(q.because)}</small>` : ""}<small>${[q.about.filter((id) => id !== on).length ? links(q.about.filter((id) => id !== on)) : "", q.who ? `Ask ${esc(name(q.who))}` : ""].filter(Boolean).join(" · ")}</small></li>`;
+
+// ---------------------------------------------------------------- people and apps
+const mostFor = (ds) => {
+  const n = new Map();
+  for (const d of ds) if (d.who) n.set(d.who, (n.get(d.who) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0];
+};
+function viewPeople() {
+  const all = D.uses.length, left = undecided(decisions), top = mostFor(left), tests = D.tests ? ` Tests cover ${D.uses.filter((u) => testedOf(u) !== "none").length} of them.` : "";
+  const lede = !people.size
+    ? "Nobody is on the map yet. Say who uses the software and what they come to get done, and they show up here."
+    : `${some(people.size, "kind of person comes", "kinds of people come")} here to get ${some(all, "thing")} done.${tests} ${left.length ? `<a href="#questions">${some(left.length, "thing")} to decide</a>${top && left.length > 1 ? `, ${top[1]} of them for ${esc(name(top[0]))}` : ""}.` : decisions.length ? "Nothing is waiting to be decided." : ""}`;
+  return { title: "People", nav: "people", html: head([], "People", lede) + `<div class="grid">${[...people.values()].map(personTile).join("")}${nobodyTile()}</div>` };
+}
+const strays = D.loose;
+const nobodyTile = () => {
+  const n = (unnamed?.uses.length ?? 0) + strays.length;
+  return n ? `<a class="tile dash" href="#people/nobody"><span class="tt">On nobody’s journey</span><span class="ts">${some(n, "thing")} nobody’s work leads to</span><span class="nums">${number(undecided([...new Set([...strays.flatMap(forCode), ...forIds(unnamed?.uses ?? [])])]).length, "to decide", "to decide")}</span></a>` : "";
+};
+function viewNobody() {
+  const ds = [...new Set(strays.flatMap(forCode))], us = unnamed?.uses ?? [];
+  const items = strays.map((id) => `<li class="item">${link(id)} <span class="quiet">${esc(low(label(byId.get(id).type)))}</span><small>${esc((byId.get(id).does ?? [byId.get(id).lead])[0] ?? "")}</small>${asksOn([id]).filter((q) => q.recorded).map((q) => `<small>${esc(q.ask)}</small>`).join("")}</li>`).join("");
+  return { title: "On nobody’s journey", nav: "people", html: head([["People", "#people"]], "On nobody’s journey", "What runs, or is on the map, and leads to nobody. If nobody needs it, a new version can leave it out.") + (us.length ? `<section><div class="rowhead"><div><h2>Nobody is named for these</h2></div></div><div class="grid">${us.map((id) => useTile(id, { up: "#people/nobody", where: true })).join("")}</div></section>` : "") + (ds.length ? decides(ds) : "") + (items ? `<ul class="items">${items}</ul>` : "") };
+}
+
+const COLS = 5;
+const nextOn = (r, at, id) => (r.cols[at + 1] ?? []).filter((x) => (x.after ?? r.cols[at][0].id) === id);
+function journey(r, up, me) {
+  const ids = r.cols.flat().map((x) => x.id), has = ids.map((id) => uses.get(id)).filter((u) => testedOf(u) !== "none");
+  const failed = has.find((u) => testedOf(u) === "failed"), missing = ids.length - has.length;
+  const on = has.flatMap((u) => u.results.map((x) => x.on)).sort().pop();
+  const result = !D.tests ? "" : !has.length ? "No tests yet" : `${failed ? `<span class="bad">Test failed ${day(on)} at “${esc(title(failed.id))}”</span>` : `Tests passed ${day(on)}`}${missing ? `. ${some(missing, "stop has", "stops have")} no test.` : ""}`;
+  const hop = (id, follows, after) => {
+    const u = uses.get(id), theirs = r.mine && !r.mine.includes(id);
+    const whose = me && u.who.includes(me) ? "" : u.who.length ? esc(title(u.who[0])) : "";
+    return `<div class="hop${follows ? " follows" : ""}"><span class="cap"><span>${after ? `<i>After “${esc(title(after))}”, in the </i>` : ""}${inApps(u.apps)}</span></span>${useTile(id, { up, theirs, by: whose })}</div>`;
+  };
+  const fork = r.cols.some((c) => c.length > 1);
+  const branch = (x, at, from, first) => {
+    const kids = nextOn(r, at, x.id);
+    return `<div class="branch">${hop(x.id, !!from, first ? null : from)}${kids.length ? `<div class="kids">${kids.map((y, i) => branch(y, at + 1, x.id, !i)).join("")}</div>` : ""}</div>`;
+  };
+  return `<section><div class="rowhead"><div><h2>${esc(r.goal.replace(/\.$/, ""))}</h2>${"whose" in r ? `<span class="whose">Part of what ${r.whose ? `the ${esc(low(title(r.whose)))} comes` : "somebody comes"} for</span>` : ""}</div>${result ? `<div class="runs">${result}</div>` : ""}</div>
+    <div class="chain${fork ? ` fork${r.cols.length > COLS ? " deep" : ""}` : r.cols.length < 4 ? " few" : ""}" style="--cols:${Math.min(COLS, r.cols.length)}">${fork ? branch(r.cols[0][0], 0, null, true) : r.cols.map(([x], i) => hop(x.id, i > 0)).join("")}</div></section>`;
+}
+const journeys = (p, up) => [...p.starts, ...p.partOf].map((r) => journey(r, up, p.id)).join("");
+const others = (p, up, h) => (p.alone.length ? `<section><div class="rowhead"><div><h2>${h}</h2></div></div><div class="grid">${p.alone.map((id) => useTile(id, { up, where: true })).join("")}</div></section>` : "");
+const decideFact = (x, up, app) => {
+  const ds = undecided(forIds(x.uses, app)), gs = reasons.filter((r) => !r.answer && !mine.whys[r.id] && r.on.some((u) => x.uses.includes(u)));
+  return fact(`${up}/questions`, "To decide", ds.length ? some(ds.length, "thing") : gs.length ? some(gs.length, "guess to check", "guesses to check") : "Nothing now", ds.length ? esc(ds[0].ask) : gs.length ? esc(gs[0].says) : "");
+};
+const rulesFact = (x, up) => {
+  const rules = rulesIn(x.uses), off = rules.filter((id) => !(D.rules[id] ?? []).length || D.rules[id].some((c) => doing(c) !== "same")).length;
+  const followed = rules.length === 1 ? (off ? "1 rule, not followed everywhere" : "1 rule, followed everywhere") : off === rules.length ? `None of the ${off} followed everywhere` : off ? `${rules.length - off} of ${rules.length} followed everywhere` : `All ${rules.length} followed everywhere`;
+  return fact(`${up}/rules`, "Rules", rules.length ? followed : "None recorded", rules.length ? esc(ruleNow(rules[0]).says) : "");
+};
+function viewPerson(x) {
+  const p = byId.get(x.id), up = at(x.id), made = x.starts.length || x.partOf.length;
+  return {
+    title: p.title, nav: "people",
+    html: head([["People", "#people"]], p.title, esc(about(p)), p.state === "guess" ? saidBy(p) : "")
+      + journeys(x, up) + others(x, up, made ? "Other things they do" : "What they do") + (x.uses.length ? "" : `<div class="nothing"><b>Nobody has said what they do</b><span>Once a use case is for them, it shows up here.</span></div>`)
+      + (x.uses.length ? `<div class="facts">${decideFact(x, up)}${rulesFact(x, up)}${x.apps.length ? fact(`${up}/apps`, esc(types.get("app").plural), `${x.apps.length} on the way`, esc(listed(x.apps.map(title)))) : ""}</div>` : ""),
+  };
+}
+function viewApps() {
+  const T = types.get("app"), n = D.apps.filter((a) => a.code.length).length, all = D.apps.length;
+  return { title: T.plural, nav: "apps", html: head([], T.plural, all ? `${some(all, low(T.label), low(T.plural))}. The code for ${n === all ? "all" : n} of them has been found.` : "None are on the map yet.") + `<div class="grid">${D.apps.map(appTile).join("")}</div>` };
+}
+function viewApp(x) {
+  const p = byId.get(x.id), up = at(x.id);
+  const stops = (window.orbitSystem?.blast[x.id]?.affected ?? []).map((r) => r.id).filter((id) => uses.has(id));
+  const kept = [x.servers.length ? `on ${esc(listed(x.servers.map(title)))}` : "", x.databases.length ? `keeps its data in ${esc(listed(x.databases.map(title)))}` : ""].filter(Boolean).join(", ");
+  const lost = asksOn([x.id]);
+  return {
+    title: p.title, nav: "apps",
+    html: head([[types.get("app").plural, "#apps"]], p.title, esc(about(p)))
+      + (lost.length ? `<div class="nothing">${lost.map((q) => `<b>${days(q.ask)}</b>${q.because ? `<span>${days(q.because)}</span>` : ""}`).join("")}</div>` : "")
+      + (x.uses.length ? `<section><div class="rowhead"><div><h2>What people do in it</h2></div></div><div class="grid">${x.uses.map((id) => useTile(id, { up, app: x.id, by: esc(listed(uses.get(id).who.map((p, i) => (i ? low(title(p)) : title(p))))) })).join("")}</div></section>` : "")
+      + `<div class="facts">${x.uses.length ? decideFact(x, up, x.id) + rulesFact(x, up) : ""}${fact(`${up}/built-from`, "Built from", x.code.length ? some(x.code.length, "piece") + " of code" + (kept ? `, ${kept}` : "") : `No code found yet${kept ? `, ${kept}` : ""}`, esc(listed(x.code.map(title))))}${p.inSystem && stops.length ? fact(`#system-${slug(x.id)}-down`, "If it goes down", some(stops.length, "thing people do stops", "things people do stop"), esc(listed(stops.map(title)))) : ""}</div>`,
+  };
+}
+/** What opens from the tiles at the bottom of a person's or an app's page. */
+function viewList(x, kind) {
+  const p = byId.get(x.id), isApp = apps.has(x.id);
+  const trail = [[isApp ? types.get("app").plural : "People", isApp ? "#apps" : "#people"], [p.title, at(x.id)]], nav = isApp ? "apps" : "people";
+  const page = (h, html) => ({ title: `${h}, ${p.title}`, nav, html: head(trail, h) + html });
+  if (kind === "questions") {
+    const ds = forIds(x.uses, isApp ? x.id : undefined), gs = reasons.filter((r) => r.on.some((u) => x.uses.includes(u)));
+    return page("To decide", (ds.length ? decides(ds) : "<p>Nothing now.</p>") + (gs.length ? `<section class="part"><div class="parthead"><h2>Is this why?</h2></div><div class="guesses">${gs.map((g) => guess(g, true)).join("")}</div></section>` : ""));
+  }
+  if (kind === "rules") return page("Rules", rulesIn(x.uses).length ? `<ul class="musts">${rulesIn(x.uses).map((id) => must(id)).join("")}</ul>` : "<p>None recorded.</p>");
+  if (kind === "apps" && !isApp) return page(types.get("app").plural, `<div class="grid">${x.apps.map((id) => appTile(apps.get(id))).join("")}</div>`);
+  if (kind === "built-from" && isApp) return page("Built from", rows([["Code", x.code], [types.get("server")?.plural, x.servers], [types.get("database")?.plural, x.databases]].map(([t, ids]) => ids.length && row(esc(t), ids.length, ids.map((id) => ref(id)).join(""), { isOpen: true }))) || "<p>No code found yet.</p>");
+  return null;
+}
+
+// ---------------------------------------------------------------- one use case: what it does, what it should do, why
+const picked = new Map();
+/** Which app's way is showing: the one last picked, the one the reader came from, or the first. */
+function wayOf(u, from) {
+  const had = picked.get(u.id);
+  if (had !== undefined) return had;
+  return Math.max(0, from && apps.has(from.id) ? u.ways.findIndex((w) => w.app === from.id) : -1);
+}
+/** The stop before and the ones after, along the journey the reader is on. */
+function beside(u, from) {
+  const p = from && people.has(from.id) ? from : people.get(u.who[0]);
+  for (const r of p ? [...p.starts, ...p.partOf] : []) {
+    const k = r.cols.findIndex((c) => c.some((x) => x.id === u.id));
+    if (k < 0) continue;
+    const me = r.cols[k].find((x) => x.id === u.id);
+    return { before: k ? [me.after ?? r.cols[k - 1][0].id] : [], next: nextOn(r, k, u.id).map((x) => x.id) };
+  }
+  return { before: u.before, next: u.next };
+}
+const resultsFor = (u, way) => u.results.filter((r) => !r.app || !way.app || r.app === way.app);
+
+/** Everything the steps run, call and touch, each with the steps it belongs to. */
+function thingsOf(way) {
+  const out = new Map(), add = (key, it, step, does = "") => {
+    const had = out.get(key) ?? { key, ...it, on: {} };
+    if (had.on[step] !== "changes") had.on[step] = does;
+    out.set(key, had);
+  };
+  for (const s of way.steps) {
+    for (const f of s.files) add("f " + f.path, { kind: "code", name: base(f.path), path: f.path, node: f.node }, s.id);
+    for (const c of s.calls) add("c " + c.name, { kind: "call", name: c.name, node: c.node }, s.id);
+    for (const [does, xs] of [["reads", s.reads], ["changes", s.changes]]) for (const t of xs) add(`t ${t.concept ?? t.db} ${t.name}`, { kind: "table", name: t.name, db: t.db, node: t.concept }, s.id, does);
+  }
+  // Beside the steps that use it, so the lines stay short.
+  const k = (t) => { const at = Object.keys(t.on).map((id) => way.steps.findIndex((s) => s.id === id)); return at.reduce((a, b) => a + b, 0) / at.length; };
+  return [...out.values()].sort((a, b) => k(a) - k(b) || Object.keys(a.on).length - Object.keys(b.on).length);
+}
+function doesOf(t, step) {
+  if (step) return t.on[step] ?? "";
+  const all = Object.values(t.on);
+  return all.includes("changes") ? "changes" : all.includes("reads") ? "reads" : "";
+}
+/** Where else something is run or touched, by use case. */
+const elsewhere = new Map();
+for (const u of D.uses) for (const w of u.ways) for (const t of thingsOf(w)) elsewhere.set(t.key, new Set([...(elsewhere.get(t.key) ?? []), u.id]));
+
+/** The words after "When": a name at the start keeps its capital, and "The" doesn't. */
+const whenWords = (s) => s.replace(/\.$/, "").replace(/^(The|A|An|They|Their|It|Its|There|This|That|No|Nobody|Nothing|Someone|Somebody|Any|More|Fewer|Less|Only)\b/, (w) => w.toLowerCase());
+function drawing(u, way, up, from) {
+  const { before, next } = beside(u, from), things = thingsOf(way);
+  shownThings = things;
+  const plain = (t) => t.kind === "call" || !!t.node && t.kind === "table";
+  const thing = (t) => `<button type="button" class="thing${plain(t) ? "" : " mono"}${t.kind === "call" && !t.node ? " unknown" : ""}" data-thing="${esc(t.key)}" aria-pressed="false"><span>${plain(t) ? esc(t.name) : breaks(t.name)}</span><small>${doesOf(t)}</small></button>`;
+  const group = (words, xs) => (xs.length ? `<div class="group"><span class="gl">${words}</span>${xs.map(thing).join("")}</div>` : "");
+  const near = (id, words, then) => {
+    const n = uses.get(id), steps = (n.ways.find((w) => w.steps.length)?.steps ?? []).filter((s) => s.n).map((s, i) => (i ? low(s.title) : s.title));
+    return `<a class="near" href="${up}/${tail(id)}"><small>${words}${n.apps.length ? `, in the ${inApps(n.apps)}` : ""}</small><b>${esc(title(id))}</b>${then && steps.length ? `<small>${esc(steps.join(", then "))}</small>` : ""}</a>`;
+  };
+  const rs = resultsFor(u, way), failed = rs.find((r) => !r.passed), stopped = failed ? way.steps.findIndex((s) => s.id === failed.step) : -1;
+  // A test goes along the main way, as far as it got. Nothing has run what only happens sometimes.
+  const ran = (s, i) => rs.length > 0 && s.n !== null && (stopped < 0 ? !failed : i < stopped);
+  const step = (s, i) => {
+    const bad = failed?.step === s.id;
+    const asks = forUse(u.id, way.app ?? undefined).filter((d) => d.on.some((x) => x.useCase === u.id && (!x.app || x.app === way.app) && x.step === s.id)), left = undecided(asks);
+    const lines = (left.length ? `<button type="button" class="ask" data-goto="${esc(left[0].id)}"><i aria-hidden="true">?</i><span>${left.length > 1 ? `${left.length} things to decide` : esc(left[0].ask)}</span></button>` : "") + asks.filter((d) => pickOf(d)).map((d) => {
+      const x = pickOf(d), side = d.sides[x.side], right = (side?.code ?? []).some((c) => s.files.some((f) => f.path === c.path)), wrong = d.sides.some((o, k) => k !== x.side && o.code.some((c) => s.files.some((f) => f.path === c.path)));
+      return right || !wrong ? "" : `<span class="ruled">Should be: ${esc(low(side ? side.says : x.says))}</span>`;
+    }).join("");
+    const name = s.n !== null ? esc(s.title) : s.when ? `<i>When ${esc(whenWords(s.when))}:</i> ${esc(low(s.title))}` : `<i>Sometimes:</i> ${esc(low(s.title))}`;
+    return `<div class="step${s.n === null ? " trip" : ""}${i ? "" : " first"}${i === way.steps.length - 1 ? " end" : ""}" data-step="${esc(s.id)}">
+      <div class="cap1"><span class="badge${bad ? " red" : ran(s, i) ? "" : " only"}" aria-hidden="true">${bad ? "✕" : s.n ?? "–"}</span>
+      <button type="button" class="pin" aria-pressed="false">${name}</button></div>
+      <div class="words">${s.person ? `<span>${esc(s.person)}</span>` : ""}${s.system ? `<span class="sys">${s.person ? "The app: " + esc(low(s.system)) : esc(s.system)}</span>` : ""}${bad && failed.says ? `<span class="bad">${esc(failed.says)}</span>` : ""}${lines}</div></div>`;
+  };
+  const code = things.filter((t) => t.kind === "code"), calls = things.filter((t) => t.kind === "call"), tables = things.filter((t) => t.kind === "table"), dbs = [...new Set(tables.map((t) => t.db))];
+  return `<div class="drawing"><div class="draw${dbs.length ? "" : " oneside"}">
+      <svg class="wires" aria-hidden="true"></svg>
+      ${before.length ? `<div class="nears">${before.map((id) => near(id, "Before this", false)).join("")}</div>` : ""}
+      <div class="side left">${group("Code it runs", code)}${group("Calls", calls)}</div>
+      <div class="steps"><span class="gl">The steps</span>${way.steps.map(step).join("")}</div>
+      ${dbs.length ? `<div class="side right">${dbs.map((db) => group(db ? esc(title(db)) : "Business data", tables.filter((t) => t.db === db))).join("")}</div>` : ""}
+      ${next.length ? `<div class="nears next">${next.map((id) => near(id, `Then the ${esc(low(title(uses.get(id).who[0] ?? "") || "next person"))}`, true)).join("")}</div>` : ""}
+    </div><div class="hint" role="status"></div>
+    <div class="under"><span class="key2">${rs.length ? `<span><i class="ran"></i>A test has run it</span>${way.steps.some((s, i) => !ran(s, i)) ? `<span><i></i>${way.read === null ? "No test has run it" : "Only read from the code"}</span>` : ""}` : `<span><i></i>${way.read === null ? "Nobody has read its code, and no test has run it." : "Only read from the code. No test has run it yet."}</span>`}</span>${wrongRead(u, way)}</div></div>`;
+}
+/** Telling Orbit a reading is wrong. Nobody has to say it is right. */
+function wrongRead(u, way) {
+  const key = `${u.id} ${way.app ?? ""}`, had = mine.remarks.find((r) => r.about === u.id && r.happens && (r.app ?? null) === way.app);
+  if (asking(key, "report")) return `<div style="flex-basis:100%">${box("report", key, "What happens instead?", { hint: "They print the list the night before and work from paper." })}</div>`;
+  return had ? `<span>You said: “${esc(had.happens)}” <button type="button" class="textlink" data-forget="${mine.remarks.indexOf(had)}">Take it back</button></span>` : `<button type="button" class="textlink" data-ask="report" data-id="${esc(key)}">Not what happens?</button>`;
+}
+/** Why the business wants something, as far as Orbit can guess: a yes, or their own words. */
+function guess(g, named) {
+  const key = "why " + g.id, titleLine = named ? `<b>${links(g.on)}</b>` : "", said = mine.whys[g.id];
+  const answer = said ? { says: said.says ?? g.says, by: ME, on: said.on, agreed: !said.says } : g.answer ? { says: g.says, ...g.answer } : null;
+  if (answer) return `<div class="guess" style="border-style:solid">${titleLine}<span class="says">${esc(answer.says)}</span>${by((answer.agreed ? CODE : "") + face(answer.by), answer.agreed ? `A guess from the code. ${esc(name(answer.by))} agreed on ${day(answer.on)}` : `${esc(name(answer.by))} said so on ${day(answer.on)}`)}${said ? `<div><button type="button" class="textlink" data-unwhy="${esc(g.id)}">Undo</button></div>` : ""}</div>`;
+  if (asking(key, "why")) return `<div class="guess">${titleLine}${box("guess", g.id, "Why do people do this?", { text: g.says })}</div>`;
+  return `<div class="guess">${titleLine}<span class="says">${esc(g.says)}</span><small>A guess from the code.${g.from ? ` ${days(g.from)}` : ""}${named && g.who ? ` For ${esc(name(g.who))}.` : ""}</small><div class="runs"><button type="button" class="plain" data-why="${esc(g.id)}">Yes, that’s why</button><button type="button" class="plain" data-ask="why" data-id="${esc(key)}">Not quite</button></div></div>`;
+}
+/** Why the business wants a use case: its objectives, what somebody said, or a guess. */
+function whysOf(u) {
+  const said = remarkOn(u.id, "why"), gs = guessesFor(u.id), key = "say " + u.id;
+  const all = [
+    ...u.why.map((id) => `<a href="${at(id)}">${esc(title(id))}</a>${saidBy(byId.get(id))}`),
+    ...gs.map((g) => guess(g)),
+    said && `<span class="says">${esc(said.why)}</span>${by(face(ME), `You said so on ${day(said.on)}`)}<div><button type="button" class="textlink" data-forget="${mine.remarks.indexOf(said)}">Take it back</button></div>`,
+  ].filter(Boolean);
+  if (!all.length) all.push(asking(key, "say") ? box("say", u.id, "Why do people do this?") : `<span class="quiet">Nobody has said.</span><div><button type="button" class="textlink" data-ask="say" data-id="${esc(key)}">Say why</button></div>`);
+  return all.map((x) => `<li class="must"><small class="quiet">Why the business wants it</small>${x}</li>`);
+}
+function viewUse(u, from, up) {
+  const p = byId.get(u.id), k = wayOf(u, from), way = u.ways[k], ds = forUse(u.id);
+  const crumb = !from ? [["People", "#people"]] : apps.has(from.id) ? [[types.get("app").plural, "#apps"], [title(from.id), at(from.id)]] : [["People", "#people"], [title(from.id), at(from.id)]];
+  const pills = u.ways.length > 1 ? `<div class="ways" role="group" aria-label="Which ${esc(low(label("app")))}">${u.ways.map((w, i) => `<button type="button" class="way" data-way="${i}" aria-pressed="${i === k}">${esc(w.app ? title(w.app) : "Anywhere")}</button>`).join("")}</div>` : "";
+  const rs = resultsFor(u, way), failed = rs.find((r) => !r.passed), on = rs.map((r) => r.on).sort().pop();
+  const state = way.steps.length ? `<p class="read">${way.read === null ? "Somebody described it. Nobody has read its code" : readOn(way.read)}.${!D.tests ? "" : failed ? ` <span class="bad">Test failed ${day(failed.on)}.</span>` : rs.length ? ` <b>✓ Test passed</b> ${day(on)}.` : " No test yet."}</p>` : "";
+  const the = way.app ? `The ${esc(title(way.app))}` : "The app", note = p.fields.find((f) => f.key === "notes")?.value;
+  const nothing = { "no-code": ["Nobody has found the code yet", note ? days(note) : way.app ? `${the} does this too, and no repo on the map has its code, so there is nothing to read.` : "No repo on the map has it, or it isn’t built yet."], "not-here": [`${the} doesn’t do this`, "Its code has been read, and nothing in it does."], "not-read": ["Nobody has read the code yet", `${the} has code on the map. Once it is read, how this is done shows up here.`] }[way.none];
+  const goal = goalOf(p), whys = [
+    goal && `<li class="must"><small class="quiet">What the ${esc(listed(u.who.map((x) => low(title(x)))) || "person doing it")} ${u.who.length > 1 ? "want" : "wants"}</small><span class="says">${esc(goal)}</span>${saidBy(p)}</li>`,
+    ...whysOf(u),
+  ].filter(Boolean);
+  const musts = rulesIn([u.id]).map((id) => must(id, u)).join("") + newMusts(u);
+  const logs = way.traffic, counted = way.steps.filter((s) => s.count !== null), shared = counted.filter((s) => s.sharing > 1);
+  return {
+    title: p.title, nav: !from || people.has(from.id) ? "people" : "apps", use: way.steps.length ? { u, way, k } : undefined,
+    html: head(crumb, p.title, esc(about(p)), pills)
+      + `<section class="part"><div class="parthead"><h2>What it does</h2>${state}</div>${way.steps.length ? drawing(u, way, up, from) : `<div class="nothing"><b>${nothing[0]}</b><span>${nothing[1]}</span></div>`}</section>`
+      + (ds.length ? `<section class="part">${decideHead(ds)}${decides(ds)}</section>` : "")
+      + `<div class="two"><section><h2>What it should do</h2>${musts ? `<ul class="musts">${musts}</ul>` : '<p class="quiet">Nobody has said anything it has to follow. It stays the way it is.</p>'}</section><section><h2>Why</h2><ul class="musts">${whys.join("")}</ul></section></div>`
+      + rows([logs && row("In the logs", counted.length ? some(counted[0].count, logs.counted.replace(/s$/, "")) : "", `<li class="item">${counted.map((s) => `${esc(s.title)} ${s.count.toLocaleString("en-US")}`).join(", ")}<small>${esc(up1(logs.counted))} counted in ${esc(logs.source)}, ${day(logs.from)} to ${day(logs.to)}</small>${shared.length ? `<small>${esc(listed(shared.map((s) => s.title)))} ${shared.length === 1 ? "is" : "are"} on a page other things are done on too, and the logs can’t tell them apart. The count is for the page.</small>` : ""}</li>${logs.arrivesFrom.length ? `<li class="item">${logs.arrivesFrom.map(([w, n]) => `${n.toLocaleString("en-US")} from ${esc(low(w))}`).join(", ")}<small>Where they came from</small></li>` : ""}`)]),
+  };
+}
+
+// ---------------------------------------------------------------- the lines between a step and what it uses
+let hover = null, pinned = null, shown = null, shownThings = [];
+const page = document.getElementById("page");
+/** Pointing at a step or a thing, or picking one, lights the lines between it and what it goes with. */
+function light() {
+  const box = page.querySelector(".draw");
+  if (!box || !shown?.use) return;
+  const way = shown.use.way, on = hover ?? pinned, step = on?.startsWith("step ") ? on.slice(5) : null, it = step ? null : on;
+  const steps = new Set(step ? [step] : it ? Object.keys(shownThings.find((t) => t.key === it)?.on ?? {}) : []);
+  const lit = new Set(step ? shownThings.filter((t) => step in t.on).map((t) => t.key) : it ? [it] : []);
+  box.toggleAttribute("data-lit", !!on);
+  for (const el of box.querySelectorAll("[data-step]")) {
+    el.classList.toggle("on", steps.has(el.dataset.step));
+    el.querySelector(".pin").setAttribute("aria-pressed", String(pinned === "step " + el.dataset.step));
+  }
+  for (const el of box.querySelectorAll("[data-thing]")) {
+    const t = shownThings.find((x) => x.key === el.dataset.thing);
+    el.classList.toggle("on", lit.has(t.key));
+    el.setAttribute("aria-pressed", String(pinned === t.key));
+    el.querySelector("small").textContent = doesOf(t, lit.has(t.key) ? step : null);
+  }
+  // What was picked, in words. Pointing at something only lights its lines.
+  const hint = page.querySelector(".hint"), s = pinned?.startsWith("step ") && way.steps.find((x) => "step " + x.id === pinned), t = !s && shownThings.find((x) => x.key === pinned);
+  const words = t ? thingWords(t, shown.use.u) : s ? stepWords(s, way) : "";
+  if (hint.dataset.was !== words) { hint.innerHTML = words; hint.dataset.was = words; }
+  wire(box, on ? { steps, lit } : null);
+}
+function thingWords(t, u) {
+  const more = [...(elsewhere.get(t.key) ?? [])].filter((id) => id !== u.id), also = more.length ? `<small>Also ${t.kind === "table" ? "used" : t.kind === "call" ? "called" : "run"} in ${links(more.slice(0, 4))}${more.length > 4 ? ` and ${more.length - 4} more` : ""}.</small>` : "";
+  if (t.kind === "table") return t.node ? `<b>${esc(t.name)}</b>. ${esc(byId.get(t.node).lead)} ${link(t.node, "Open")}${also}` : `<b>${esc(t.name)}</b>, in the ${link(t.db)}.${also}`;
+  if (t.kind === "call") return t.node ? `<b>${esc(t.name)}</b>. ${esc(byId.get(t.node).lead)} ${link(t.node, "Open")}${also}` : `<b>${esc(t.name)}</b>. Nothing on the map is that, so nobody knows yet what answers.`;
+  const node = t.node && byId.get(t.node);
+  return `<b>${esc(t.name)}</b>, in ${esc(t.path.split("/").slice(0, -1).join("/"))}. ${!node ? "" : node.title === t.name ? `${esc(node.does?.[0] ?? node.lead)} ${link(t.node, "Open")}` : `Part of ${link(t.node)}.`}${also}`;
+}
+const stepWords = (s, way) => [`<b>${esc(s.title)}</b>.`, s.at.length ? `At ${s.at.map((a) => `<code>${esc(a)}</code>`).join(", ")}.` : "", s.count !== null && way.traffic ? `${some(s.count, way.traffic.counted.replace(/s$/, ""))}, ${day(way.traffic.from)} to ${day(way.traffic.to)}${s.sharing > 1 ? `, for a page ${s.sharing} things are done on` : ""}.` : "", `${some(s.files.length, "file")}${s.reads.length ? `, reads ${listed(s.reads.map((t) => (t.concept ? esc(t.name) : `<code>${esc(t.name)}</code>`)))}` : ""}${s.changes.length ? `, changes ${listed(s.changes.map((t) => (t.concept ? esc(t.name) : `<code>${esc(t.name)}</code>`)))}` : ""}.`].filter(Boolean).join(" ");
+function wire(box, on) {
+  const svg = box.querySelector(".wires"), o = box.getBoundingClientRect(), f = (v) => v.toFixed(1);
+  const mid = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - o.left, r: r.right - o.left, y: r.top + r.height / 2 - o.top }; };
+  const steps = [...box.querySelectorAll("[data-step]")].map((el) => [el.dataset.step, mid(el)]), things = new Map([...box.querySelectorAll("[data-thing]")].map((el) => [el.dataset.thing, mid(el)]));
+  if (!steps.length || !things.size) { svg.innerHTML = ""; return; }
+  const lines = [], sideEnd = Math.max(0, ...[...things.values()].filter((b) => b.r <= steps[0][1].l).map((b) => b.r)), rightStart = Math.min(...[...things.values()].filter((b) => b.l >= steps[0][1].r).map((b) => b.l));
+  const gap = sideEnd ? steps[0][1].l - sideEnd : rightStart - steps[0][1].r;
+  for (const t of shownThings) steps.forEach(([s, a], i) => {
+    const b = things.get(t.key);
+    if (!b || !(s in t.on)) return;
+    const left = b.r <= a.l, lit = on?.steps.has(s) && on.lit.has(t.key), x1 = left ? b.r : a.r, x2 = left ? a.l : b.l, y1 = left ? b.y : a.y, y2 = left ? a.y : b.y, w = x2 - x1;
+    let d;
+    if (gap >= 58) d = `M${f(x1)} ${f(y1)}C${f(x1 + w / 2)} ${f(y1)} ${f(x2 - w / 2)} ${f(y2)} ${f(x2)} ${f(y2)}`;
+    else {
+      // Too narrow for curves: each step has a lane of its own down the gap.
+      const lane = x1 + gap / 2 + (i - (steps.length - 1) / 2) * Math.min(6, (gap - 14) / Math.max(1, steps.length - 1)), h = y2 - y1, r = Math.min(5, Math.abs(h) / 2), v = Math.sign(h);
+      d = Math.abs(h) < 1 ? `M${f(x1)} ${f(y1)}H${f(x2)}` : `M${f(x1)} ${f(y1)}H${f(lane - r)}Q${f(lane)} ${f(y1)} ${f(lane)} ${f(y1 + v * r)}V${f(y2 - v * r)}Q${f(lane)} ${f(y2)} ${f(lane + r)} ${f(y2)}H${f(x2)}`;
+    }
+    lines.push([lit, d]);
+  });
+  // What is lit goes on top.
+  svg.innerHTML = lines.sort((a, b) => Number(!!a[0]) - Number(!!b[0])).map(([lit, d]) => `<path${lit ? ' class="lit"' : ""} d="${d}"/>`).join("");
+}
+const resized = new ResizeObserver(() => light());
+
+// ---------------------------------------------------------------- a page to read
+function ref(id, extra = "", note = "") {
+  const p = byId.get(id), words = note || (p.does ? p.does[0] : p.type === "rule" ? "" : about(p));
+  return `<li class="item">${link(id)}${words ? `<small>${esc(words)}</small>` : ""}${extra}</li>`;
+}
+const section = (h, html) => (html ? `<section><h2>${h}</h2>${html}</section>` : "");
+const list = (xs) => (xs.length ? `<ul class="items">${xs.join("")}</ul>` : "");
+const crumbTo = (p) => { const t = types.get(p.type); return [["Everything", "#all"], [t.plural, "#all/" + typeSlug(t)]]; };
+/** Whether a test that passed went through a file. */
+const ranBy = (path) => D.uses.some((u) => u.ways.some((w) => { const rs = resultsFor(u, w); return rs.length && w.steps.some((s, i) => s.n !== null && s.files.some((f) => f.path === path) && !rs.some((r) => !r.passed && w.steps.findIndex((x) => x.id === r.step) <= i)); }));
+/** Words a person said, with a way to say they aren't right. */
+function claim(p, now, more = "") {
+  const had = remarkOn(p.id, "says");
+  const act = asking(p.id, "edit") ? box("edit", p.id, "What should it say?", { rows: 3, text: now.says }) : `<div><button type="button" class="textlink" ${had ? `data-forget="${mine.remarks.indexOf(had)}">Take it back` : `data-ask="edit" data-id="${esc(p.id)}">Not right?`}</button></div>`;
+  return `<div class="must"><p class="quote">${esc(now.says)}</p>${now.by}${more}${p.state === "false" ? "" : act}</div>`;
+}
+const wrongNote = (p) => (p.state === "false" ? `<div class="wrong"><h2>This is wrong</h2><p>${days(p.fields.find((f) => f.key === "notes")?.value ?? "It is recorded as wrong.")}</p></div>` : "");
+
+function viewRule(p) {
+  const now = ruleNow(p.id), ds = forRule(p.id), all = D.rules[p.id] ?? [], one = (k) => p.fields.find((f) => f.key === k)?.value;
+  const said = new Map();
+  for (const x of all) { const s = doing(x), words = x.words || about(byId.get(x.code)), k = `${s} ${words}`; if (!said.has(k)) said.set(k, { s, words, xs: [] }); said.get(k).xs.push(x); }
+  const codes = [...said.values()].map(({ s, words, xs }) => `<li class="${s}"><i class="m" aria-hidden="true">${MARK[s]}</i><div>${esc(words)}${xs.map((x) => `<small>${link(x.code)}${x.path ? ` · <code title="${esc(x.path)}">${breaks(base(x.path))}</code>` : ""}${D.tests && x.path && ranBy(x.path) ? " · a test has run it" : ""}</small>`).join("")}</div></li>`).join("");
+  const on = part(p, "Applies to").filter((x) => uses.has(x.id)), words = part(p, "Words it uses");
+  const more = [one("rationale"), one("applies_when") && `Applies when ${low(one("applies_when"))}`, ...p.caveats].filter(Boolean).map((x) => `<p class="more">${days(x)}</p>`).join("");
+  return {
+    title: p.title, nav: "",
+    html: head(crumbTo(p), p.title) + wrongNote(p)
+      + `<div class="cols">${section("What it should do", p.state === "guess" ? `<div class="must"><p class="quote">${esc(now.says)}</p>${by(CODE, "Found in the code. Nobody has said why, so it stays as it is.")}</div>` : claim(p, now, more))}
+        ${section("What the code does", codes ? `<ul class="codes">${codes}</ul>` : "<p>Nothing in the code does this.</p>")}</div>`
+      + (ds.length ? `<section class="part">${decideHead(ds)}${decides(ds)}</section>` : "")
+      + (on.length ? `<section><div class="rowhead"><div><h2>Where it applies</h2></div></div><div class="grid">${on.map((x) => useTile(x.id, { up: at(x.id).split("/").slice(0, -1).join("/"), where: true })).join("")}</div></section>` : "")
+      + (words.length ? rows([row("Words it uses", words.length, words.map((x) => ref(x.id)).join(""))]) : ""),
+  };
+}
+function viewCode(p) {
+  const ds = forCode(p.id), does = p.does?.length ? p.does : [p.lead], lost = asksOn([p.id]);
+  const runs = D.uses.flatMap((u) => u.ways.flatMap((w) => { const s = w.steps.filter((x) => x.files.some((f) => f.node === p.id)); return s.length ? [`<li class="item">${link(u.id)}${u.ways.length > 1 && w.app ? ` <span class="quiet">in the ${esc(title(w.app))}</span>` : ""}<small>${esc(s.map((x, i) => (i ? low(x.title) : x.title)).join(", then "))}</small></li>`] : []; }));
+  // From before readings: the use cases the code is linked to.
+  const linked = runs.length ? [] : part(p, "Delivers").map((x) => ref(x.id));
+  const rules = Object.entries(D.rules).flatMap(([id, xs]) => xs.filter((x) => x.code === p.id).map((x) => ({ id, x })));
+  const get = (h) => part(p, h).map((x) => ref(x.id, "", x.note));
+  const wheres = ["Belongs to", "Runs on", "Keeps data in", "Shared by these apps", "Built into"].flatMap((h) => part(p, h).map((x) => [h, x.id]));
+  return {
+    title: p.title, nav: "",
+    html: head(crumbTo(p), p.title) + wrongNote(p)
+      + `<section class="part"><div class="parthead"><h2>What it does</h2><p class="read">${readOn(p.read)}.</p></div><ul class="doeslist">${does.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`
+      + (ds.length ? `<section class="part">${decideHead(ds)}${decides(ds)}</section>` : "")
+      + `<div class="cols">${section("Where it runs", list([...runs, ...linked]) || "<p>Nothing people do leads to it.</p>")}
+        ${section("Rules", rules.length ? `<ul class="codes">${rules.map(({ id, x }) => { const s = doing(x); return `<li class="${s}"><i class="m" aria-hidden="true">${MARK[s]}</i><div>${link(id, ruleNow(id).says)}${s === "same" ? "" : `<small>${esc(x.words)}</small>`}</div></li>`; }).join("")}</ul>` : "")}
+        ${section("Uses", list(get("Uses")))}${section("Used by", list(get("Used by")))}
+        ${section("The code doesn’t say", list(lost.map((q) => askItem(q, p.id))))}
+        ${section("Files", `<div>${p.paths.map((x) => `<code>${esc((p.repo ? p.repo + "/" : "") + x)}</code>`).join("<br>")}</div>`)}
+        ${section("Where it sits", list([...new Set(wheres.map(([h]) => h))].map((h) => `<li class="item">${links(wheres.filter((w) => w[0] === h).map((w) => w[1]))}<small>${esc(h)}</small></li>`)))}
+        ${p.inSystem ? section("If it breaks", `<p><a href="#system-${slug(p.id)}-down">See what stops with it</a></p>`) : ""}</div>`,
+  };
+}
+/** A database: the tables the code reads and changes, and what people are doing when it does. */
+function tablesIn(db) {
+  const t = new Map();
+  for (const u of D.uses) for (const w of u.ways) for (const s of w.steps) for (const [k, xs] of [["reads", s.reads], ["changes", s.changes]]) for (const x of xs) if (x.db === db) { const had = t.get(x.name) ?? { reads: new Set(), changes: new Set() }; had[k].add(u.id); t.set(x.name, had); }
+  return [...t].sort((a, b) => a[0].localeCompare(b[0]));
+}
+const SAID = new Set(["objective", "persona", "concept", "use_case"]);
+function viewNode(p) {
+  if (p.type === "rule") return viewRule(p);
+  if (p.type === "implementation") return viewCode(p);
+  const said = SAID.has(p.type) || (p.backers.length > 0 && !["app", "server", "database"].includes(p.type)), facts = p.fields.filter((f) => p.state !== "false" || f.key !== "notes"), tables = p.type === "database" ? tablesIn(p.id) : [], lost = asksOn([p.id]);
+  return {
+    title: p.title, nav: "",
+    html: head(crumbTo(p), p.title, said ? "" : esc(p.lead)) + wrongNote(p)
+      + (said ? claim(p, remarkOn(p.id, "says") ? ruleNow(p.id) : { says: p.lead, by: saidBy(p) }) : "")
+      + (facts.length || p.caveats.length ? `<dl class="facts-list">${facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${days(f.key === "owner" ? name(f.value) : f.value)}</dd>`).join("")}${p.caveats.map((c) => `<dt>Mind</dt><dd>${days(c)}</dd>`).join("")}</dl>` : "")
+      + (tables.length ? `<section class="part"><div class="parthead"><h2>Tables the code uses</h2></div><table class="tables"><thead><tr><th>Table</th><th>Changed in</th><th>Read in</th></tr></thead><tbody>${tables.map(([n, x]) => `<tr><td><code>${breaks(n)}</code></td><td>${[...x.changes].map((id) => link(id)).join("<br>") || '<span class="quiet">Nothing that has been read</span>'}</td><td>${[...x.reads].map((id) => link(id)).join("<br>") || "–"}</td></tr>`).join("")}</tbody></table></section>` : "")
+      + `<div class="cols">${p.sections.map((s) => section(esc(s.heading), list(s.items.map((x) => ref(x.id, "", x.note))))).join("")}${section("The code doesn’t say", list(lost.map((q) => askItem(q, p.id))))}${p.inSystem ? section("If it goes down", `<p><a href="#system-${slug(p.id)}-down">See what stops with it</a></p>`) : ""}</div>`,
+  };
+}
+
+// ---------------------------------------------------------------- questions, everything, about
+const whoSlug = (w) => (w ? w.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "nobody");
+/** What the code doesn't say. What the map's own shape asks comes under a heading for each kind, shut. */
+function silences(qs) {
+  const kinds = [...new Set(qs.filter((q) => !q.recorded).map((q) => q.kind))], recorded = qs.filter((q) => q.recorded);
+  return (recorded.length ? `<ul class="items many">${recorded.map((q) => askItem(q)).join("")}</ul>` : "") + rows(kinds.map((k) => { const here = qs.filter((q) => !q.recorded && q.kind === k); return row(esc(here[0].means), here.length, here.map((q) => askItem(q)).join("")); }));
+}
+/** Everything waiting for one person, on an address of its own, so it can be sent to them. */
+function viewFor(which) {
+  const mineToo = (w) => whoSlug(w) === which, ds = decisions.filter((d) => mineToo(d.who) && !d.answer), gs = reasons.filter((r) => mineToo(r.who)), qs = D.asks.filter((q) => mineToo(q.who));
+  const w = [...ds, ...gs, ...qs].find((x) => x.who)?.who;
+  if (!ds.length && !gs.length && !qs.length) return null;
+  const left = undecided(ds).length + gs.filter((g) => !g.answer && !mine.whys[g.id]).length;
+  return {
+    title: w ? `For ${name(w)}` : "Nobody named", nav: "questions",
+    html: head([["Questions", "#questions"]], w ? `For ${name(w)}` : "Nobody named", `${left ? `${some(left, "thing")} to answer.` : "All answered."} Pick what’s right, then copy your answers at the bottom.`)
+      + (ds.length ? decides(ds, true, false) : "")
+      + (gs.length ? `<section class="part"><div class="parthead"><h2>Is this why?</h2></div><div class="guesses">${gs.map((g) => guess(g, true)).join("")}</div></section>` : "")
+      + (qs.length ? `<section class="part"><div class="parthead"><h2>What the code doesn’t say</h2></div>${silences(qs)}</section>` : ""),
+  };
+}
+function viewQuestions() {
+  const asked = decisions.filter((d) => !d.answer), before = decisions.filter((d) => d.answer), left = undecided(asked), count = (w) => asked.filter((d) => d.who === w).length;
+  const order = [...new Set(asked.map((d) => d.who))].sort((a, b) => Number(!a) - Number(!b) || count(b) - count(a));
+  const open = reasons.filter((g) => !g.answer && !mine.whys[g.id]).length, unsaid = D.uses.filter((u) => !u.why.length && !guessesFor(u.id).length && !remarkOn(u.id, "why"));
+  return {
+    title: "Questions", nav: "questions",
+    html: head([], "Questions", `${left.length ? some(left.length, "thing") : "Nothing"} to decide. ${decisions.length ? "Each is a place where the code goes against what somebody said, or where two places do the same thing differently. " : ""}Everything nobody asks about stays the way it is.`)
+      + order.map((w, i) => { const ds = asked.filter((d) => d.who === w); return `<section class="part"><div class="parthead"><h2>${w ? `<a href="#questions/${whoSlug(w)}">For ${esc(name(w))}</a>` : "Nobody named"}</h2><p class="read">${undecided(ds).length || "None"} left</p></div>${decides(ds, i === 0, false)}</section>`; }).join("")
+      + (reasons.length || unsaid.length ? `<section class="part"><div class="parthead"><h2>Is this why?</h2><p class="read">${open ? `${some(open, "guess", "guesses")} from the code` : reasons.length ? "All answered" : ""}</p></div>${reasons.length ? `<div class="guesses">${reasons.map((g) => guess(g, true)).join("")}</div>` : ""}${rows([unsaid.length && row("Nobody has said why, and there is no guess", unsaid.length, unsaid.map((u) => ref(u.id)).join(""))])}</section>` : "")
+      + (D.asks.length ? `<section class="part"><div class="parthead"><h2>What the code doesn’t say</h2></div>${silences(D.asks)}</section>` : "")
+      + rows([before.length && row("Already decided", before.length, "", { whole: decides(before, false) }), D.settled.length && row("Answered by reading the code", D.settled.length, D.settled.map((q) => `<li class="item">${days(q.ask)}<small>${days(q.says)} ${links(q.about)}</small></li>`).join(""))]),
+  };
+}
+function viewAll(which) {
+  const kinds = allTypes.map((t) => [t, D.pages.filter((p) => p.type === t.id).sort((a, b) => a.title.localeCompare(b.title))]).filter(([, ps]) => ps.length);
+  const only = kinds.find(([t]) => typeSlug(t) === which || typeSlug(D.types.find((x) => x.id === t.id)) === which);
+  if (which && !only) return null;
+  if (only) return { title: only[0].plural, nav: "", html: head([["Everything", "#all"]], only[0].plural, esc(only[0].question)) + (only[0].id === "rule" ? `<ul class="musts">${only[1].map((p) => (p.state === "false" ? ref(p.id) : must(p.id))).join("")}</ul>` : `<ul class="items many">${only[1].map((p) => ref(p.id)).join("")}</ul>`) };
+  return { title: "Everything", nav: "", html: head([], "Everything", `${some(D.pages.length, "thing")} on the map.`) + rows(kinds.map(([t, ps]) => row(esc(t.plural), ps.length, ps.map((p) => ref(p.id)).join("")))) };
+}
+function viewAbout() {
+  return {
+    title: "About this map", nav: "",
+    html: head([], "About this map", "Every piece of software exists to help someone get something done, for a reason the business cares about.")
+      + `<div class="cols">
+        <section><h2>What it does</h2><div class="prose"><p>Read from the code, the logs and the databases, on the day each page gives. Nobody writes it down, and nobody has to sign it off. When the code changes, it gets read again.</p><p>A filled number on a step means a test has run it. An empty one means it has only been read.</p></div></section>
+        <section><h2>What it should do, and why</h2><div class="prose"><p>That comes from people, with their names on it. Where the code does something else, the map asks which is right. Where nobody has said why, it guesses, and a person says yes or puts it right.</p><p>Whatever nobody asks about stays the way it is now.</p></div></section></div>`
+      + `<div class="prose"><p>What you pick is kept in this browser until you <a href="#answers">copy your answers</a> and send them to whoever keeps the map.</p></div>`,
+  };
+}
+// ---- rank: the same lines as src/search.ts, which has the reasons. A test runs one against the other.
+const FILLER = new Set(
+  "a about an and any are as at be been but by can could did do does during for from get gets had happen happens has have how i if in into is it its me my no not of on or our should so than that the their them then there these they this those to us was we were what when where which who whom whose why will with would you your".split(" "),
+);
+const wordsIn = (text) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function stem(w) {
+  const verb = w.replace(/([^aeiou])(ing|ed)$/, "$1"), noun = w.replace(/(ies|es|e|y)$/, "");
+  const s = verb !== w && verb.length > 2 && /[aeiouy]/.test(verb) ? verb : noun.length > 3 ? noun : w;
+  return s.length > 3 ? s.replace(/([^s])s$/, "$1") : s;
+}
+const meets = (word, s) => (word.startsWith(s) || (word.length > 3 && s.startsWith(word) && s.length - word.length < 3) ? 1 : s.length > 3 && word.includes(s) ? 0.5 : 0);
+function rank(entries, query, limit = 10) {
+  const typed = [...new Set(wordsIn(query))];
+  const said = typed.filter((w) => !FILLER.has(w));
+  const words = said.length ? said : typed;
+  const stems = words.map(stem);
+  const best = (text, s) => Math.max(0, ...text.map((w) => meets(w, s)));
+  const rows = entries.map((e) => {
+    const names = [e.title, ...e.names].map(wordsIn), body = wordsIn(e.body);
+    return { e, got: stems.map((s) => Math.max(...names.map((n) => best(n, s) * (meets(n[0] ?? "", s) === 1 ? 6 : 4)), best(body, s))) };
+  });
+  const weight = stems.map((_, i) => Math.log(1 + rows.length / (1 + rows.filter((r) => r.got[i] > 0).length)));
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  const hits = rows
+    .map(({ e, got }) => {
+      const share = sum(weight.filter((_, i) => got[i] > 0)) / sum(weight);
+      return { id: e.id, title: e.title, share, score: Math.round(sum(got.map((x, i) => x * weight[i])) * share * 100) / 100, missing: words.filter((_, i) => !got[i]) };
+    })
+    .filter((h) => h.share > 0);
+  const top = Math.max(0, ...hits.map((h) => h.share));
+  const enough = hits.some((h) => !h.missing.length) ? 2 / 3 : top / 2;
+  return hits
+    .filter((h) => h.share >= enough)
+    .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || b.score - a.score || a.title.localeCompare(b.title))
+    .slice(0, limit)
+    .map(({ id, score, missing }) => ({ id, score, missing }));
+}
+// ---- end of rank
+
+function viewSearch(q) {
+  const hay = (p) => [p.id, p.lead, p.summary, ...p.fields.map((f) => f.value), ...p.caveats, p.repo, ...p.paths, ...(uses.get(p.id)?.ways ?? []).flatMap((w) => w.steps.flatMap((s) => [s.title, s.when, s.person, s.system, ...s.at, ...s.files.map((f) => f.path), ...s.calls.map((c) => c.name), ...s.reads.map((t) => t.name), ...s.changes.map((t) => t.name)])), ...(p.type === "database" ? tablesIn(p.id).map(([n]) => n) : []), ...p.backers.map((b) => b.by)].filter(Boolean).join(" ");
+  const hits = rank(D.pages.map((p) => ({ id: p.id, title: p.title, names: p.names, body: hay(p) })), q, 50);
+  const whole = hits.filter((h) => !h.missing.length), near = hits.filter((h) => h.missing.length);
+  const found = (hs) => `<ul class="items">${hs.map((h) => ref(h.id, `<small>${esc(label(byId.get(h.id).type))}${h.missing.length ? `. Doesn’t mention ${esc(h.missing.join(", "))}.` : ""}</small>`)).join("")}</ul>`;
+  return {
+    title: `“${q}”`, nav: "",
+    html: head([], `“${q}”`, whole.length || !near.length ? some(whole.length, "match", "matches") : "Nothing has every word. These come closest.")
+      + (whole.length ? found(whole) : "") + (near.length ? `${whole.length ? "<h2>Close</h2>" : ""}${found(near)}` : "") + (hits.length ? "" : "<p>Try a title, a person’s name, a file or a table.</p>"),
+  };
+}
+
+// ---------------------------------------------------------------- getting the answers off the page
+// ---- what gets copied: a test runs it and writes the answers down with src/answer.ts.
+/** Everything the reader said, as text a person can read and `orbit answer --from` can write down. */
+function block() {
+  const q = JSON.stringify, lines = [`# Answers from the ${D.name} map. Paste this to Claude, or save it and run: orbit answer --from <file>`, `by: ${q(mine.name || "")}`, `on: ${today()}`, "answers:"];
+  for (const [id, x] of Object.entries(mine.picks)) {
+    const d = decisions.find((d) => d.id === id);
+    lines.push(`  - id: ${id}`, `    question: ${q(d.ask)}`, `    answer: ${q(x.side < 0 ? x.says : d.sides[x.side].says)}`, ...(x.why ? [`    why: ${q(x.why)}`] : []));
+  }
+  for (const [id, x] of Object.entries(mine.whys)) {
+    const g = reasons.find((r) => r.id === id);
+    lines.push(`  - id: ${id}`, `    question: ${q(`Is this why? ${g.says}`)}`, `    answer: ${x.says ? q(x.says) : "yes"}`);
+  }
+  for (const r of mine.remarks) lines.push(`  - about: ${r.about}`, ...(r.app ? [`    app: ${r.app}`] : []), ...["says", "happens", "why"].filter((k) => r[k]).map((k) => `    ${k}: ${q(r[k])}`));
+  return lines.join("\n") + "\n";
+}
+// ---- end of what gets copied
+function viewAnswers() {
+  const n = answersGiven();
+  const line = (what, words, undo) => `<li class="item">${what}<small>${esc(words)}</small><small>${undo}</small></li>`;
+  const items = [
+    ...Object.entries(mine.picks).map(([id, x]) => { const d = decisions.find((d) => d.id === id); return line(esc(d.ask), x.side < 0 ? x.says : d.sides[x.side].says, `<button type="button" class="textlink" data-unpick="${esc(id)}">Undo</button>`); }),
+    ...Object.entries(mine.whys).map(([id, x]) => { const g = reasons.find((r) => r.id === id); return line(`Why ${links(g.on)}?`, x.says ?? g.says, `<button type="button" class="textlink" data-unwhy="${esc(id)}">Undo</button>`); }),
+    ...mine.remarks.map((r, i) => line(`${link(r.about)}${r.happens ? ": not what happens" : r.why ? ": why" : ": not right"}`, r.says ?? r.happens ?? r.why, `<button type="button" class="textlink" data-forget="${i}">Undo</button>`)),
+  ];
+  return {
+    title: "Your answers", nav: "",
+    html: head([], "Your answers", n ? "They’re only in this browser. Copy them and send them to whoever keeps the map, or paste them to Claude and ask it to write them down." : "Nothing yet. Pick a side on something to decide, and it shows up here.")
+      + (n ? `<div class="send"><label>Your name<input id="myname" value="${esc(mine.name)}" autocomplete="given-name"></label><button type="button" class="run" data-copy>Copy ${n === 1 ? "it" : `all ${n}`}</button><span class="read" id="copied" role="status"></span><textarea id="block" readonly rows="${Math.min(16, block().split("\n").length)}" aria-label="Your answers as text">${esc(block())}</textarea></div><ul class="items">${items.join("")}</ul>` : ""),
+  };
+}
+
+let form = null; // { key, kind }
+let before = null, toastTimer;
+/** Keeps what was just said, with a way back. */
+function say(words, change) {
+  before = JSON.stringify(mine);
+  change();
+  keep();
+  const t = document.getElementById("toast");
+  t.innerHTML = `<span>${esc(words)}</span><a href="#answers">${some(answersGiven(), "answer")} to send</a><button type="button" data-undo>Undo</button>`;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 8000);
+  given();
+}
+function undo() {
+  if (!before) return;
+  for (const k of Object.keys(mine)) delete mine[k];
+  Object.assign(mine, JSON.parse(before));
+  before = null;
+  keep();
+  document.getElementById("toast").hidden = true;
+  given();
+  again();
+}
+const setPick = (id, side, says) => { const d = decisions.find((d) => d.id === id); mine.picks[id] = { side, on: today(), ...(side >= 0 ? { was: d.sides[side].says } : { says }) }; };
+/** How many answers there are to send, at the foot of every page. */
+function given() {
+  const n = answersGiven(), a = document.getElementById("given");
+  a.hidden = !n;
+  a.textContent = `${some(n, "answer")} to send`;
+}
+
+// ---------------------------------------------------------------- where the reader is
+/** What an address shows, or where an older one has moved to. */
+function find(raw) {
+  const [a, b, c] = raw.split("/");
+  if (["", "home", "list", "path", "trace", "people"].includes(raw)) return viewPeople();
+  if (a === "list") return find({ home: "", review: "questions", calls: "answers" }[b] ?? (b === "about" || bySlug.has(b) ? b : `all/${b}`));
+  if (a === "people" && b === "nobody") return !c ? viewNobody() : uses.has("use_case:" + c) ? viewUse(uses.get("use_case:" + c), null, "#people/nobody") : null;
+  if (a === "apps" && !b) return viewApps();
+  const from = a === "people" ? people.get("persona:" + b) : a === "apps" ? apps.get("app:" + b) : null;
+  if (from) {
+    if (!c) return a === "people" ? viewPerson(from) : viewApp(from);
+    const u = uses.get("use_case:" + c);
+    return viewList(from, c) ?? (u ? viewUse(u, from, at(from.id)) : null);
+  }
+  if (raw === "questions") return viewQuestions();
+  if (a === "questions") return viewFor(b);
+  if (a === "all") return viewAll(b);
+  if (raw === "about") return viewAbout();
+  if (raw === "answers" || raw === "calls") return viewAnswers();
+  if (a === "search") return viewSearch(raw.slice(7));
+  const id = bySlug.get(raw);
+  if (!id) return null;
+  return at(id) === "#" + raw ? viewNode(byId.get(id)) : { go: at(id) };
+}
+const lost = () => ({ title: "Not on this map", nav: "", html: head([], "Not on this map", `That page isn’t here. <a href="#people">Start from People</a>, or search for it.`) });
+const view = document.getElementById("pages"), root = document.documentElement, field = document.getElementById("q");
+const isSystem = (raw) => /^(system|full)(-|$)/.test(raw);
+const here = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return location.hash.slice(1); } };
+document.getElementById("foot").innerHTML = `<a href="#answers" class="given" id="given" hidden></a><a href="#all">Everything on the map</a><a href="#about">About this map</a><span>Drawn ${day(D.generatedAt.slice(0, 10))}</span>${document.getElementById("orbit-logo").innerHTML}`;
+function nav(which) { for (const a of document.querySelectorAll("[data-nav]")) a.dataset.nav === which ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
+function draw(fresh = true) {
+  let raw = here(), next;
+  if (fresh) { hover = pinned = form = null; }
+  next = find(raw) ?? lost();
+  if (next.go) {
+    try { history.replaceState(history.state, "", next.go); } catch { location.hash = next.go; }
+    next = find(next.go.slice(1)) ?? lost();
+  }
+  shown = next;
+  resized.disconnect();
+  page.innerHTML = next.html;
+  document.title = next.title === "People" ? `${D.name} · Orbit` : `${next.title} · ${D.name} · Orbit`;
+  nav(next.nav);
+  given();
+  const box = page.querySelector(".draw");
+  if (box) { light(); resized.observe(box); }
+}
+// Each place knows how many steps into this visit it is, so Back can go back when there is somewhere to go back to,
+// and the page knows which way the reader is moving. Hosts that forbid it get plain pages with no motion.
+try { history.scrollRestoration = "manual"; } catch {}
+let step = 0, clicked = null, was = null;
+const scrolls = new Map();
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+function arrive() {
+  const raw = here(), old = was;
+  if (isSystem(raw)) { view.hidden = true; was = null; nav("system"); return; }
+  const known = history.state?.orbit, now = known ?? (old === null && !step ? 0 : step + 1), back = known !== undefined && known < step;
+  if (known === undefined) try { history.replaceState({ orbit: now }, ""); } catch {}
+  const from = clicked?.isConnected && clicked.getAttribute("href") === location.hash ? clicked : null;
+  clicked = null;
+  step = now;
+  was = location.hash;
+  const top = () => scrollTo(0, back || known !== undefined && known > now ? scrolls.get(now) ?? 0 : 0);
+  const words = raw.startsWith("search/") ? raw.slice(7) : "";
+  if (field.value.trim() !== words) field.value = words;
+  if (view.hidden || old === null || still.matches || !document.startViewTransition || !(from || back)) {
+    view.hidden = false;
+    draw();
+    top();
+    return;
+  }
+  const named = [], name = (el) => { if (el) { el.style.viewTransitionName = "orbit-page"; named.push(el); } }, clear = () => { while (named.length) named.pop().style.viewTransitionName = ""; };
+  name(from ?? page);
+  root.dataset.going = back ? "back" : "in";
+  const move = document.startViewTransition(() => {
+    clear();
+    draw();
+    top();
+    name(back ? [...page.querySelectorAll("a.tile, a.near")].find((el) => el.getAttribute("href") === old) : page);
+  });
+  // Two moves in a row skip the first one's motion, which is no error.
+  move.ready.catch(() => {});
+  move.finished.then(clear, clear);
+}
+addEventListener("hashchange", arrive);
+addEventListener("scroll", () => { if (!view.hidden) scrolls.set(step, scrollY); }, { passive: true });
+
+// ---------------------------------------------------------------- the reader's hands
+/** What a reader opened stays open when the page is drawn again. */
+function keepOpen(fn) {
+  const key = (d) => d.dataset.d ?? d.querySelector(".h")?.textContent, was = new Set([...page.querySelectorAll("details[open]")].map(key)), all = page.querySelectorAll("details").length;
+  fn();
+  if (all) for (const d of page.querySelectorAll("details")) d.open = was.has(key(d));
+}
+const again = () => keepOpen(() => draw(false));
+/** Opens a decision wherever it is on this page, or on Questions when it isn't. */
+function goTo(id) {
+  const el = page.querySelector(`[data-d="${CSS.escape(id)}"]`);
+  if (!el) { location.hash = "#questions"; return; }
+  if ("open" in el) el.open = true;
+  el.scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "center" });
+  el.querySelector("summary")?.focus({ preventScroll: true });
+}
+const openForm = (key, kind) => { form = { key, kind }; again(); const f = page.querySelector(".form textarea"); f?.focus(); if (f?.value) f.select(); };
+view.addEventListener("click", (e) => {
+  const a = e.target.closest("a"), t = (s) => e.target.closest(s);
+  if (a) {
+    if (a.matches(".tile, .near")) clicked = a;
+    if (a.matches("[data-back]") && step > 0 && history.state?.orbit === step) { e.preventDefault(); history.back(); }
+    return;
+  }
+  let b;
+  if ((b = t("[data-way]"))) { picked.set(shown.use?.u.id ?? "use_case:" + here().split("/").pop(), Number(b.dataset.way)); hover = pinned = form = null; again(); page.querySelector('.way[aria-pressed="true"]').focus({ preventScroll: true }); return; }
+  if ((b = t("[data-goto]"))) { goTo(b.dataset.goto); return; }
+  if ((b = t("[data-pick]"))) { const id = b.dataset.pick, i = Number(b.dataset.i); form = null; say(decisions.find((d) => d.id === id).sides[i].says, () => setPick(id, i)); again(); return; }
+  if ((b = t("[data-unpick]"))) { const id = b.dataset.unpick; delete mine.picks[id]; keep(); document.getElementById("toast").hidden = true; again(); const d = page.querySelector(`details[data-d="${CSS.escape(id)}"]`); if (d) d.open = true; return; }
+  if ((b = t("[data-other]"))) { openForm(b.dataset.other, "other"); return; }
+  if ((b = t("[data-addwhy]"))) { openForm(b.dataset.addwhy, "why"); return; }
+  if ((b = t("[data-ask]"))) { openForm(b.dataset.id, b.dataset.ask); return; }
+  if ((b = t("[data-why]"))) { const g = reasons.find((r) => r.id === b.dataset.why); say(g.says, () => { mine.whys[g.id] = { on: today() }; }); again(); return; }
+  if ((b = t("[data-unwhy]"))) { delete mine.whys[b.dataset.unwhy]; keep(); again(); return; }
+  if ((b = t("[data-forget]"))) { mine.remarks.splice(Number(b.dataset.forget), 1); keep(); again(); return; }
+  if (t("[data-copy]")) { copy(); return; }
+  if (t("[data-cancel]")) { form = null; again(); return; }
+  const on = keyOf(e.target);
+  if (on) { pinned = pinned === on ? null : on; hover = null; light(); }
+});
+async function copy() {
+  const said = document.getElementById("copied"), field = document.getElementById("myname"), text = document.getElementById("block");
+  if (!field.value.trim()) { said.textContent = "Put your name in first, so the map knows who said it."; field.focus(); return; }
+  let ok = true;
+  try { await navigator.clipboard.writeText(text.value); } catch { text.focus(); text.select(); ok = document.execCommand("copy"); }
+  said.textContent = ok ? "Copied. Paste it in a message or to Claude." : "Your browser won’t copy for you. The text is selected, so copy it from there.";
+}
+view.addEventListener("input", (e) => { if (e.target.id === "myname") { mine.name = e.target.value.trim(); keep(); document.getElementById("block").value = block(); } });
+const keyOf = (el) => { const s = el.closest?.("[data-step]"), t = el.closest?.("[data-thing]"); return s ? "step " + s.dataset.step : t ? t.dataset.thing : null; };
+view.addEventListener("pointerover", (e) => { if (e.pointerType !== "mouse") return; const on = keyOf(e.target); if (on !== hover) { hover = on; light(); } });
+view.addEventListener("pointerleave", () => { if (hover) { hover = null; light(); } });
+view.addEventListener("focusin", (e) => { const on = e.target.matches(":focus-visible") ? keyOf(e.target) : null; if (on !== hover) { hover = on; light(); } });
+view.addEventListener("submit", (e) => {
+  const f = e.target.closest("[data-form]");
+  if (!f) return;
+  e.preventDefault();
+  const text = f.elements.reason.value.trim(), id = f.dataset.id, kind = f.dataset.form;
+  if (!text) return;
+  form = null;
+  const remark = (r) => say(text, () => mine.remarks.push({ ...r, on: today() }));
+  if (kind === "other") say(text, () => setPick(id, -1, text));
+  if (kind === "pickwhy") say(text, () => { mine.picks[id].why = text; });
+  if (kind === "guess") say(text, () => { mine.whys[id] = { on: today(), says: text }; });
+  if (kind === "edit") remark({ about: id, says: text });
+  if (kind === "say") remark({ about: id, why: text });
+  if (kind === "report") { const [use, app] = id.split(" "); remark({ about: use, ...(app ? { app } : {}), happens: text }); }
+  again();
+});
+document.getElementById("toast").addEventListener("click", (e) => { if (e.target.closest("[data-undo]")) undo(); });
+let typing;
+field.addEventListener("input", () => {
+  // In System the same box picks out something on the drawing.
+  if (view.hidden) return;
+  clearTimeout(typing);
+  typing = setTimeout(() => {
+    const q = field.value.trim(), searching = here().startsWith("search/");
+    if (!q) { if (searching) history.back(); return; }
+    const to = "#search/" + encodeURIComponent(q);
+    if (searching) { try { history.replaceState(history.state, "", to); } catch {} was = to; draw(); } else location.hash = to;
+  }, 120);
+});
+addEventListener("keydown", (e) => {
+  if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) { e.preventDefault(); field.focus(); }
+  if (e.key === "Escape" && !view.hidden && pinned) { pinned = null; light(); }
+});
+document.fonts?.ready.then(() => light());
+
+if (D.focus && !location.hash) try { history.replaceState(null, "", at(D.focus)); } catch {}
+arrive();
+})();
+</script>

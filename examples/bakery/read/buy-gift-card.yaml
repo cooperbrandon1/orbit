@@ -1,0 +1,18 @@
+of: use_case:buy-gift-card
+read: 2026-12-24
+steps:
+  - id: pay-for-it
+    title: Pay for the card
+    person: Chooses an amount and pays by card.
+    code:
+      - code:bakery-orders/src/GiftCards/GiftCardService.cs#SellAsync
+    calls:
+      - integration:paygate
+  - id: get-the-card
+    title: Get the card
+    system: Issues a card for that amount. The money is booked as owed until the card is spent.
+    code:
+      - code:bakery-orders/src/GiftCards/GiftCardService.cs#SellAsync
+      - code:bakery-orders/src/GiftCards/GiftCardPosting.cs
+    calls:
+      - integration:paygate

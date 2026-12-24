@@ -1,23 +1,21 @@
 id: implementation:store-settings
 type: implementation
 title: Store settings
-status: proposed
-summary: Stores each store's hours, closed days and cutoff time.
+summary: Keeps each store's hours, closed days, time zone and order cutoff. Keeps times as the store typed them, in its own time zone.
 repo: bakery-orders
 paths:
   - src/Stores/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:set-store-cutoff
-    type: realizes
-    status: proposed
   - to: concept:store-timezone
     type: implements
-    status: proposed
   - to: concept:order-cutoff
     type: implements
-    status: proposed
   - to: app:back-office
     type: part_of
-    status: proposed
+  - to: rule:store-times-are-local
+    type: enforces
+    note: Keeps each time as the store typed it, in its own time zone.
+    at:
+      - src/Stores/StoreSettingsService.cs

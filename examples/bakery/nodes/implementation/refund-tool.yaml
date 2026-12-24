@@ -1,23 +1,21 @@
 id: implementation:refund-tool
 type: implementation
 title: Refund tool
-status: proposed
-summary: Support's tool for full and partial refunds.
+summary: Refunds all or part of an order, never more than was paid. Says whether a store manager has to approve it.
 repo: bakery-orders
 paths:
   - src/Support/Refunds/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:refund-order
-    type: realizes
-    status: proposed
   - to: rule:refund-before-bake
     type: enforces
-    status: proposed
   - to: integration:paygate
     type: depends_on
-    status: proposed
   - to: app:store-till
     type: part_of
-    status: proposed
+  - to: rule:refund-no-more-than-paid
+    type: enforces
+    note: Never refunds more than was paid.
+    at:
+      - src/Support/Refunds/RefundDecision.cs

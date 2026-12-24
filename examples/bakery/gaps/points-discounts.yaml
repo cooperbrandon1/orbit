@@ -1,0 +1,23 @@
+id: gap:points-discounts
+question: Do points count before or after a discount?
+notes: The old helper was written for a 2019 double-points promotion and never changed back, so point totals in the month-end figures run high.
+category: business
+status: answered
+about:
+  - rule:points-after-discounts
+options:
+  - says: After
+    code:
+      - code:bakery-orders/src/Loyalty/Service/PointsRules.cs#Earned
+  - says: Before
+    more: Accounting gets a higher total than customers were given.
+    code:
+      - code:bakery-orders/src/Legacy/PointsCalc.cs#TotalPoints
+      - code:bakery-orders/src/Finance/MonthEnd/MonthTotals.cs#From
+    rule: Customers earn one point per whole dollar before discounts; gift card purchases earn no points.
+answer:
+  option: 1
+  by: priya
+  on: 2026-11-12
+route_to: priya
+raised_by: sam

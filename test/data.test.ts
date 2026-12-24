@@ -1,13 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXAMPLE, memRepo } from "./helpers.js";
+import { EXAMPLE, figures, memRepo } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { dataReach, dataText, sharedData, storesOf } from "../src/data.js";
 import { affected, affectedMarkdown, affectedText } from "../src/affected.js";
 import { contextMarkdown, questions } from "../src/commands.js";
-import { coverage } from "../src/coverage.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { validate } from "../src/validate.js";
 import { whySentences } from "../src/why.js";
 
@@ -59,7 +58,7 @@ test("a change reaches code on the same data, not code that keeps its own copy",
 test("orbit affected and context say who shares the data", () => {
   const g = bakery();
   const a = affected(g, ["admin/tiers.asp"], "PriceBook");
-  assert.match(affectedText(g, a), /Shares the data it writes with:\n  inc_pricing\.asp \(Price book, Trade desk\) reads Wholesale price tier\. Unreviewed link, inferred\.\n/);
+  assert.match(affectedText(g, a), /Shares the data it writes with:\n  inc_pricing\.asp \(Price book, Trade desk\) reads Wholesale price tier\.\n/);
   assert.match(affectedMarkdown(g, a), /#### Shares the data it writes with\n\n- inc_pricing\.asp/);
   assert.match(contextMarkdown(g, ["implementation:price-book-pages"]), /## Data it reads and writes[\s\S]*Trade desk database: written by PriceBook\/admin \(Price book\); read by inc_pricing\.asp/);
 });
@@ -76,7 +75,7 @@ test("shared data changes no coverage figure and no why sentence", () => {
   const without = load(EXAMPLE);
   for (const n of without.nodes) n.links = n.links.filter((l) => l.type !== "reads" && l.type !== "writes");
   const plain = new Graph(without), g = bakery();
-  assert.deepEqual(coverage(g), coverage(plain));
+  assert.deepEqual(figures(g), figures(plain));
   for (const id of ["concept:standing-order", "implementation:trade-desk-orders"]) assert.deepEqual(whySentences(g, id, 20), whySentences(plain, id, 20));
 });
 
@@ -89,8 +88,8 @@ test("reads and writes go from an app or code to a concept, and count as a use o
 });
 
 test("a concept's page names its writers, readers and the databases it is kept in", () => {
-  const page = listData(bakery(), "2026-12-22").pages.find((p) => p.id === "concept:wholesale-price-tier")!;
+  const page = pagesData(bakery(), "2026-12-22").pages.find((p) => p.id === "concept:wholesale-price-tier")!;
   assert.ok(page.sections.some((s) => s.heading === "Written by") && page.sections.some((s) => s.heading === "Read by"));
-  const kept = page.derived.find((d) => d.heading === "Kept in")!;
+  const kept = page.sections.find((d) => d.heading === "Kept in")!;
   assert.deepEqual(kept.items.map((i) => i.id), ["database:orders-db", "database:trade-desk-db"]);
 });

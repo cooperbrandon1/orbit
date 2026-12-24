@@ -1,26 +1,25 @@
 id: implementation:cancel-flow
 type: implementation
 title: Cancel flow
-status: proposed
-summary: Lets a customer cancel an order from the website.
+summary: Checks that the order and the email address match. Refunds the card in full if the bake hasn't started, and cancels the order. Once the bake has started, sends the customer to the store.
 repo: bakery-orders
 paths:
   - src/Web/Cancel/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:cancel-order
-    type: realizes
-    status: proposed
   - to: rule:refund-before-bake
     type: enforces
-    status: proposed
+    at:
+      - src/Web/Cancel/CancelDecision.cs
+    note: Refunds in full until the bake starts, then sends the customer to the store.
   - to: integration:paygate
     type: depends_on
-    status: proposed
+    at:
+      - src/Web/Cancel/CancelOrderFlow.cs
   - to: implementation:preorder-api
     type: depends_on
-    status: proposed
+    at:
+      - src/Web/Cancel/CancelOrderFlow.cs
   - to: app:online-shop
     type: part_of
-    status: proposed

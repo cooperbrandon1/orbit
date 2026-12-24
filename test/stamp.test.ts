@@ -6,7 +6,7 @@ import { Graph } from "../src/graph.js";
 import { validate } from "../src/validate.js";
 import { diffRepos } from "../src/diff.js";
 import { coverage } from "../src/coverage.js";
-import { contextMarkdown, questions } from "../src/commands.js";
+import { contextMarkdown } from "../src/commands.js";
 import { applyCall, StampError, type Call, type LinkRef } from "../src/stamp.js";
 import type { Repo } from "../src/load.js";
 
@@ -95,7 +95,7 @@ test("an override needs no source: the stamp says whose word it is", () => {
 
 test("an override needs a reason and changes only the words of a claim", () => {
   assert.throws(() => after(base(), "use_case:order", { kind: "override", by: "brandon", reason: " ", set: { summary: "x" } }), /Say why your word is enough/);
-  assert.throws(() => after(base(), "implementation:orders", { kind: "override", by: "brandon", reason: "r", set: { paths: "src/**" } }), /cannot set paths/);
+  assert.throws(() => after(base(), "use_case:order", { kind: "override", by: "brandon", reason: "r", set: { paths: "src/**" } }), /cannot set paths/);
   const reviewed = base({ status: "confirmed", review: { author: "ana", reviewed_by: ["ben"], sources: ["interview:a"] } });
   assert.throws(() => after(reviewed, "use_case:order", { kind: "override", by: "brandon", reason: "r", set: {} }), /already Reviewed/);
 });
@@ -148,7 +148,7 @@ test("reject a link: known false, stamped, and not an edit of the node", () => {
   assert.equal(l.note, "It only reads orders; the till takes them.");
   assert.deepEqual(l.stamp, { by: "brandon", on: ON });
   assert.match(message, /Reject link implementation:orders realizes use_case:order/);
-  assert.equal(new Graph(head).trust("implementation:orders"), "reviewed", "rejecting one link leaves the node's own review alone");
+  assert.equal(head.nodes.find((n) => n.id === "implementation:orders")!.status, "confirmed", "rejecting one link leaves the rest of the node alone");
   assert.deepEqual(errors({ problems: validate(head) }), []);
   assert.deepEqual(errors(diffRepos(repo, head, "brandon", [])), []);
   assert.ok(errors(diffRepos(repo, head, "sam", [])).some((m) => m.includes("Only the person who makes a call")));
@@ -166,25 +166,32 @@ test("reject a link nobody drew yet: recorded known false, so a call match is no
   assert.match(message, /Reject link implementation:orders depends_on implementation:billing/);
   assert.deepEqual(errors({ problems: validate(head) }), []);
   assert.deepEqual(errors(diffRepos(repo, head, "brandon", [])), [], "a rejection is a call, not an edit of reviewed code");
-  assert.throws(() => after(docs, "implementation:orders", { kind: "confirm", by: "rev" }, link), /has no "depends_on" link/);
+  assert.throws(() => after(base({ status: "confirmed", review: { author: "ana", reviewed_by: ["ben"], sources: ["interview:a"] } }), "use_case:order", { kind: "confirm", by: "ben" }, { type: "refines", to: "use_case:order" }), /has no "refines" link/);
 });
 
 test("confirm a link on reviewed knowledge, by someone other than its author", () => {
-  const reviewedCode = [objective(), persona("shopper"), useCase(), code({ status: "confirmed", review: { author: "dev", reviewed_by: ["rev"], sources: ["code:shop/src/Orders"] } })];
-  const link = { type: "realizes", to: "use_case:order" };
-  const { repo, head } = after(reviewedCode, "implementation:orders", { kind: "confirm", by: "rev" }, link);
-  assert.equal(head.nodes.find((n) => n.id === "implementation:orders")!.links[0].status, "confirmed");
+  const reviewed = base({ status: "confirmed", review: { author: "ana", reviewed_by: ["ben"], sources: ["interview:a"] } });
+  const link = { type: "advances", to: "objective:grow" };
+  const { repo, head } = after(reviewed, "use_case:order", { kind: "confirm", by: "ben" }, link);
+  assert.equal(head.nodes.find((n) => n.id === "use_case:order")!.links[0].status, "confirmed");
   assert.deepEqual(errors({ problems: validate(head) }), []);
-  assert.deepEqual(errors(diffRepos(repo, head, "rev", [])), []);
-  assert.throws(() => after(reviewedCode, "implementation:orders", { kind: "confirm", by: "dev" }, link), /someone else confirms its links/);
-  assert.throws(() => after(base(), "implementation:orders", { kind: "confirm", by: "rev" }, link), /Confirm Orders first/);
-  assert.throws(() => after(base(), "implementation:orders", { kind: "confirm", by: "rev" }, { type: "realizes", to: "use_case:nope" }), StampError);
+  assert.deepEqual(errors(diffRepos(repo, head, "ben", [])), []);
+  assert.throws(() => after(reviewed, "use_case:order", { kind: "confirm", by: "ana" }, link), /someone else confirms its links/);
+  assert.throws(() => after(base(), "use_case:order", { kind: "confirm", by: "ben" }, link), /Confirm Place an order first/);
+  assert.throws(() => after(base(), "use_case:order", { kind: "confirm", by: "ben" }, { type: "advances", to: "objective:nope" }), StampError);
 });
 
 test("a link status changed without a stamp is still an edit", () => {
-  const reviewedCode = (status: string) => [objective(), persona("shopper"), useCase(), code({ status: "confirmed", review: { author: "dev", reviewed_by: ["rev"], sources: ["code:shop/src/Orders"] }, links: [{ to: "use_case:order", type: "realizes", status }] })];
-  const r = diffRepos(memRepo(reviewedCode("proposed")), memRepo(reviewedCode("confirmed")), "sam");
-  assert.ok(errors(r).some((m) => m.includes("Substantive edit")));
+  const reviewed = (status: string) => base({ status: "confirmed", review: { author: "ana", reviewed_by: ["ben"], sources: ["interview:a"] }, links: [{ to: "objective:grow", type: "advances", status }] });
+  assert.ok(errors(diffRepos(memRepo(reviewed("proposed")), memRepo(reviewed("confirmed")), "sam")).some((m) => m.includes("Substantive edit")));
+});
+
+test("nobody has to confirm what code does: it is read from the code", () => {
+  for (const call of [{ kind: "confirm", by: "ben" }, { kind: "override", by: "ben", reason: "I wrote it.", set: {} }] as Call[]) assert.throws(() => after(base(), "implementation:orders", call), /Orders is code, and what it does is read from it\. Nobody has to confirm that/);
+  assert.throws(() => after(base(), "implementation:orders", { kind: "confirm", by: "ben" }, { type: "realizes", to: "use_case:order" }), /is code/);
+  // An edit to code asks for no review either, whatever its status says from before.
+  const was = [persona("shopper"), code({ status: "confirmed", review: { author: "dev", reviewed_by: ["rev"], sources: ["code:shop"] }, links: [] })];
+  assert.deepEqual(errors(diffRepos(memRepo(was), memRepo([was[0], { ...was[1], summary: "Takes orders and payments." }]), "sam", [])), []);
 });
 
 test("a stamp on a proposed node is refused", () => {
@@ -192,63 +199,10 @@ test("a stamp on a proposed node is refused", () => {
   assert.ok(errors({ problems: validate(repo) }).some((m) => m.includes("Take `review.stamp` off")));
 });
 
-const guess = (id: string, more: Record<string, unknown> = {}) => ({ id, title: id, evidence: "inferred", code: [`code:shop/${id}.asp`], ...more });
-const till = { id: "app:till", type: "app", title: "Till", status: "proposed", summary: "The till.", review: { author: "ana" } };
-const withSteps = (steps: unknown[], more: Record<string, unknown> = {}) => [
-  objective(),
-  persona("shopper"),
-  till,
-  useCase({ steps, links: [{ to: "persona:shopper", type: "serves", status: "proposed" }, { to: "app:till", type: "happens_in", status: "proposed" }], ...more }),
-];
-const stepsIn = (r: Repo) => r.nodes.find((n) => n.id === "use_case:order")!.fields.steps as Record<string, unknown>[];
-
-test("confirm the steps: each guess gets the name and the day, and still says it was read out of code", () => {
-  const docs = withSteps([{ id: "pick", title: "Pick" }, guess("pay", { app: "app:till" }), guess("collect")]);
-  const { repo, head, message } = after(docs, "use_case:order", { kind: "confirm", by: "rosa", steps: "all" });
-  assert.deepEqual(stepsIn(head).map((s) => [s.evidence, s.stamp]), [[undefined, undefined], ["inferred", { by: "rosa", on: ON }], ["inferred", { by: "rosa", on: ON }]]);
-  assert.match(message, /^Confirm steps of use_case:order\n\npay, collect\n\nReviewed-by: rosa/);
-  assert.equal(new Graph(head).trust("use_case:order"), "unreviewed", "the use case keeps its own trust word");
-  assert.deepEqual(errors({ problems: validate(head) }), []);
-  assert.deepEqual(errors(diffRepos(repo, head, "rosa", [])), []);
-  assert.deepEqual(diffRepos(repo, head, "rosa", []).changes[0].confirmedSteps, ["pay", "collect"]);
-  assert.ok(errors(diffRepos(repo, head, "sam", [])).some((m) => m.includes("Only the person who makes a call")), "nobody signs for someone else");
-  assert.ok(!questions(new Graph(head)).some((q) => q.kind === "Inferred steps"));
-  assert.match(contextMarkdown(new Graph(head), ["use_case:order"]), /pay \(rosa confirmed it 2026-11-25; /);
-
-  const one = after(docs, "use_case:order", { kind: "confirm", by: "rosa", steps: "app:till" });
-  assert.deepEqual(stepsIn(one.head).map((s) => !!s.stamp), [false, true, false], "one app's steps at a time");
-  assert.match(one.message, /in app:till/);
-});
-
-test("steps wait for their use case, and are only confirmed once", () => {
-  const drafted = withSteps([guess("pay")], { review: { author: "sam", evidence: "inferred", sources: ["code:shop/pay.asp"] } });
-  assert.throws(() => after(drafted, "use_case:order", { kind: "confirm", by: "rosa", steps: "all" }), /Nobody has said Place an order yet/);
-  const { repo, head, message } = after(drafted, "use_case:order", { kind: "override", by: "rosa", reason: "I run the till.", set: {}, steps: "all" });
-  assert.equal(new Graph(head).trust("use_case:order"), "single-source");
-  assert.deepEqual(stepsIn(head)[0].stamp, { by: "rosa", on: ON });
-  assert.match(message, /^Vouch for use_case:order and its steps\n/);
-  assert.deepEqual(errors({ problems: validate(head) }), []);
-  assert.deepEqual(errors(diffRepos(repo, head, "rosa", [])), []);
-  const done = withSteps([{ id: "pick", title: "Pick" }]);
-  assert.throws(() => after(done, "use_case:order", { kind: "confirm", by: "rosa", steps: "all" }), /Nothing to confirm/);
-  assert.throws(() => after(done, "use_case:order", { kind: "confirm", by: "rosa", steps: "app:shop" }), /no steps in app:shop/);
-  assert.throws(() => after(base(), "use_case:order", { kind: "confirm", by: "rosa", steps: "all" }), /has no steps/);
-});
-
-test("confirming steps leaves a review alone; rewording a confirmed step needs a new call", () => {
-  const review = { status: "confirmed", review: { author: "ana", reviewed_by: ["ben"], sources: ["interview:a"] } };
-  const at = (steps: unknown[]) => memRepo(withSteps(steps, review));
-  const stamp = { by: "rosa", on: ON };
-  assert.deepEqual(errors(diffRepos(at([guess("pay")]), at([guess("pay", { stamp })]), "rosa", [])), [], "saying a step is right is a call, not an edit");
-  const reworded = diffRepos(at([guess("pay", { stamp })]), at([guess("pay", { stamp, title: "Pay by card" })]), "sam", []);
-  assert.ok(errors(reworded).some((m) => m.startsWith("Step pay was reworded after rosa confirmed it")));
-  assert.deepEqual(errors(diffRepos(at([guess("pay", { stamp })]), at([guess("pay", { stamp, code: ["code:shop/card.asp"] })]), "sam", [])), [], "where the code is can move");
-  assert.ok(diffRepos(memRepo(withSteps([guess("pay", { stamp }), guess("collect")])), memRepo(withSteps([guess("collect")])), "sam").problems.some((p) => p.level === "warning" && p.message.startsWith("Step pay was deleted, and rosa had confirmed it")));
-  // Taking both off would read as a step somebody described.
-  assert.ok(errors(diffRepos(at([guess("pay", { stamp })]), at([{ id: "pay", title: "pay", code: ["code:shop/pay.asp"] }]), "sam", [])).some((m) => m.startsWith("Taking `evidence: inferred` off pay")));
-  const bad = (step: unknown, more = {}) => errors({ problems: validate(memRepo(withSteps([step], more))) }).join("\n");
-  assert.match(bad(guess("pay", { stamp: { by: "rosa" } })), /a stamp needs `by` and `on`/);
-  assert.ok(questions(new Graph(memRepo(withSteps([guess("pay", { stamp: { by: "rosa" } })])))).some((q) => q.kind === "Inferred steps"), "half a stamp settles nothing");
-  assert.match(bad({ id: "pay", title: "Pay", stamp }), /described by a person, so take the stamp off/);
-  assert.match(bad(guess("pay", { stamp }), { review: { author: "sam", evidence: "inferred", sources: ["code:shop/pay.asp"] } }), /nobody has said the use case itself yet/);
+test("steps from before readings still load, and a stamp on one changes nothing", () => {
+  const steps = [{ id: "pick", title: "Pick" }, { id: "pay", title: "Pay", evidence: "inferred", code: ["code:shop/pay.asp"], stamp: { by: "rosa", on: ON } }];
+  const repo = memRepo(base({ steps }));
+  assert.deepEqual(errors({ problems: validate(repo) }), []);
+  assert.match(contextMarkdown(new Graph(repo), ["use_case:order"]), /- 2\. Pay \(`shop\/pay\.asp`\)/);
+  assert.throws(() => after(base({ steps }), "use_case:order", { kind: "confirm", by: "ana" }), /You wrote/);
 });

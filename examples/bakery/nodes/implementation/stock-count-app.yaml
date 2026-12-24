@@ -1,8 +1,7 @@
 id: implementation:stock-count-app
 type: implementation
 title: Stock count app
-status: proposed
-summary: Tablet app for counting leftovers at close.
+summary: Takes a count of what's left at close and compares it with what should be there. Files it under the sales day, which ends at 3 a.m. store time.
 repo: bakery-orders
 paths:
   - src/Inventory/Count/**
@@ -11,14 +10,12 @@ calls:
     at: src/Inventory/Count/StockLookup.cs#Find
     host: config:Inventory:BaseUrl
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:count-end-of-day-stock
-    type: realizes
-    status: proposed
   - to: rule:sales-day-closes-at-3am
     type: enforces
-    status: proposed
+    note: Files a count taken before 3 a.m. under the day before.
+    at:
+      - src/Inventory/Count/CountDay.cs
   - to: app:back-office
     type: part_of
-    status: proposed

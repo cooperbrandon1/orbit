@@ -1,8 +1,7 @@
 id: implementation:wholesale-portal
 type: implementation
 title: Wholesale portal
-status: proposed
-summary: Where wholesale buyers manage standing orders.
+summary: Saves a standing order as a new version that starts after the next cutoff, on a day the store bakes. Each week, places the coming week's orders through the Preorder API. Shows prices at the account's tier, from the loaves it ordered over the last eight weeks.
 repo: bakery-orders
 paths:
   - src/Wholesale/Portal/**
@@ -11,33 +10,45 @@ calls:
     at: src/Wholesale/Portal/Orders/StandingOrderClient.cs#PlaceWeek
     host: config:Orders:BaseUrl
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:place-standing-order
-    type: realizes
-    status: proposed
   - to: rule:standing-changes-after-cutoff
     type: enforces
-    status: proposed
+    at:
+      - src/Wholesale/Portal/StandingOrderChange.cs
+    note: Starts a change with the first bake day after the next cutoff.
   - to: rule:tier-from-eight-week-volume
     type: enforces
-    status: proposed
+    at:
+      - src/Wholesale/Portal/PortalPrices.cs
+    note: Counts what was ordered over the last eight weeks.
   - to: implementation:bake-calendar
     type: depends_on
-    status: proposed
+    at:
+      - src/Wholesale/Portal/StandingOrders.cs
+      - src/Wholesale/Portal/StandingOrderChange.cs
   - to: app:wholesale-portal
     type: part_of
-    status: proposed
   - to: database:orders-db
     type: uses
-    status: proposed
+    at:
+      - src/Wholesale/Portal/StandingOrders.cs
+      - src/Wholesale/Portal/PortalPrices.cs
   - to: concept:standing-order
     type: writes
-    status: proposed
     evidence: inferred
     note: "StandingOrders.cs#ChangeAsync inserts into standing_orders."
+    at:
+      - src/Wholesale/Portal/StandingOrders.cs#ChangeAsync
+  - to: concept:standing-order
+    type: reads
+    evidence: inferred
+    note: "StandingOrders.cs#PlaceNextWeekAsync goes through every version in standing_orders."
+    at:
+      - src/Wholesale/Portal/StandingOrders.cs#PlaceNextWeekAsync
   - to: concept:wholesale-price-tier
     type: reads
-    status: proposed
     evidence: inferred
     note: "PortalPrices.cs selects from price_tiers."
+    at:
+      - src/Wholesale/Portal/PortalPrices.cs

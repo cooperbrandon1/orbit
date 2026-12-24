@@ -1,12 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXAMPLE, memRepo } from "./helpers.js";
+import { EXAMPLE, figures, memRepo } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { databasesOf, usersOf } from "../src/databases.js";
 import { databasesText, questions, serversText } from "../src/commands.js";
-import { coverage } from "../src/coverage.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { validate } from "../src/validate.js";
 import { whySentences } from "../src/why.js";
 import { blast, systemView } from "../src/system.js";
@@ -43,8 +42,8 @@ test("databases change no code coverage figure", () => {
   without.nodes = without.nodes.filter((n) => n.type !== "database");
   for (const n of without.nodes) n.links = n.links.filter((l) => l.type !== "uses");
   // Every figure but the share of reviewed nodes, which counts the databases themselves.
-  const { reviewed: _a, ...a } = coverage(new Graph(without));
-  const { reviewed: _b, ...b } = coverage(bakery());
+  const { reviewed: _a, ...a } = figures(new Graph(without));
+  const { reviewed: _b, ...b } = figures(bakery());
   assert.deepEqual(a, b);
 });
 
@@ -61,9 +60,9 @@ test("a database nothing uses, or with no server once the map has servers, is a 
   const repo = load(EXAMPLE);
   repo.nodes.push({ id: "database:old-stock-db", type: "database", title: "Old stock database", status: "proposed", review: { author: "sam" }, links: [], fields: { summary: "Stock counts from before the stock app." }, file: "nodes/database/old-stock-db.yaml" });
   const qs = questions(new Graph(repo));
-  assert.deepEqual(qs.filter((q) => q.about === "database:old-stock-db").map((q) => q.kind), ["Nothing uses it", "Where it runs"]);
+  assert.deepEqual(qs.filter((q) => q.about === "database:old-stock-db").map((q) => q.kind).sort(), ["Nothing uses it", "Where it runs"]);
   // The example's databases are used and placed, so nobody is asked about them.
-  assert.ok(!questions(bakery()).some((q) => q.about?.startsWith("database:")));
+  assert.ok(!questions(bakery()).some((q) => q.about?.startsWith("database:") && !q.gap));
   assert.ok(validate(repo).some((p) => p.level === "warning" && p.id === "database:old-stock-db" && /`uses`/.test(p.message)));
 });
 
@@ -99,10 +98,9 @@ test("System draws databases beside the apps that share them, and a database goi
   assert.ok(rota && !rota.partly);
 });
 
-test("a database's page lists the apps that share it and the people who depend on it", () => {
-  const page = listData(bakery(), "2026-12-08").pages.find((p: { id: string }) => p.id === "database:orders-db")!;
+test("a database's page lists the apps that share it", () => {
+  const page = pagesData(bakery(), "2026-12-08").pages.find((p: { id: string }) => p.id === "database:orders-db")!;
   assert.ok(page.sections.some((s: { heading: string }) => s.heading === "Used by"));
-  assert.ok(page.derived.some((d) => d.heading === "Apps whose code uses it" && d.items.some((i) => i.id === "app:online-shop")));
-  assert.ok(page.derived.some((d) => d.heading === "People who depend on it" && d.items.some((i) => i.id === "persona:online-customer")));
+  assert.ok(page.sections.some((d) => d.heading === "Apps whose code uses it" && d.items.some((i) => i.id === "app:online-shop")));
   assert.ok(page.fields.some((f: { label: string; value: string }) => f.label === "Engine" && f.value === "PostgreSQL"));
 });

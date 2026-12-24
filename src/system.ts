@@ -61,20 +61,20 @@ export function systemView(g: Graph, shared: Set<string> = sharedIds(g)): System
   const edges = (type: string) => g.edges.filter((e) => e.type === type);
 
   // Written directly between two things in the view. Known-false ones stay, to be drawn as such.
-  for (const e of edges("serves")) add({ a: e.to, b: e.from, kind: "uses", trust: linkTrust(e.status) });
-  for (const e of edges("happens_in")) add({ a: e.from, b: e.to, kind: "in", trust: linkTrust(e.status) });
-  for (const e of edges("runs_on")) if (["app", "database"].includes(g.byId.get(e.from)?.type ?? "")) add({ a: e.from, b: e.to, kind: "runs_on", trust: linkTrust(e.status) });
-  for (const e of edges("uses")) if (g.byId.get(e.from)?.type === "app") add({ a: e.from, b: e.to, kind: "data", trust: linkTrust(e.status) });
+  for (const e of edges("serves")) add({ a: e.to, b: e.from, kind: "uses", trust: linkTrust(g, e) });
+  for (const e of edges("happens_in")) add({ a: e.from, b: e.to, kind: "in", trust: linkTrust(g, e) });
+  for (const e of edges("runs_on")) if (["app", "database"].includes(g.byId.get(e.from)?.type ?? "")) add({ a: e.from, b: e.to, kind: "runs_on", trust: linkTrust(g, e) });
+  for (const e of edges("uses")) if (g.byId.get(e.from)?.type === "app") add({ a: e.from, b: e.to, kind: "data", trust: linkTrust(g, e) });
 
   // Worked out through code. Known-false links are never followed.
   const appOf = new Map<string, Edge[]>();
   for (const e of edges("part_of")) if (live(e)) appOf.set(e.from, [...(appOf.get(e.from) ?? []), e]);
-  const step = (e: Edge) => weakest(linkTrust(e.status), g.trust(e.from));
+  const step = (e: Edge) => weakest(linkTrust(g, e), g.trust(e.from));
 
   // Each app through its code, and each piece of shared code through itself.
   const starts: { code: string; owner: string; base: Trust; via: string[] }[] = [];
   for (const [code, parts] of appOf)
-    for (const p of parts) if (!shared.has(code)) starts.push({ code, owner: p.to, base: weakest(linkTrust(p.status), g.trust(code)), via: [code] });
+    for (const p of parts) if (!shared.has(code)) starts.push({ code, owner: p.to, base: weakest(linkTrust(g, p), g.trust(code)), via: [code] });
   for (const id of shared) {
     starts.push({ code: id, owner: id, base: g.trust(id), via: [] });
     // The app it belongs to builds it in, whether or not that app's own code is on the map.
@@ -83,9 +83,9 @@ export function systemView(g: Graph, shared: Set<string> = sharedIds(g)): System
   for (const { code, owner, base, via } of starts) {
     const v = (xs: string[]) => (xs.length ? { via: xs } : {});
     // Where its code runs.
-    for (const r of edges("runs_on")) if (r.from === code && live(r)) add({ a: owner, b: r.to, kind: "runs_on", trust: weakest(base, linkTrust(r.status)), ...v(via) });
+    for (const r of edges("runs_on")) if (r.from === code && live(r)) add({ a: owner, b: r.to, kind: "runs_on", trust: weakest(base, linkTrust(g, r)), ...v(via) });
     // The databases its code keeps data in.
-    for (const u of edges("uses")) if (u.from === code && live(u)) add({ a: owner, b: u.to, kind: "data", trust: weakest(base, linkTrust(u.status)), ...v(via) });
+    for (const u of edges("uses")) if (u.from === code && live(u)) add({ a: owner, b: u.to, kind: "data", trust: weakest(base, linkTrust(g, u)), ...v(via) });
     // What its code builds in and calls: shared code, another app's code, or a third party, through any code that is
     // neither (code that belongs to no app, and libraries only this owner builds in).
     const seen = new Set([code]);
@@ -98,7 +98,7 @@ export function systemView(g: Graph, shared: Set<string> = sharedIds(g)): System
           seen.add(d.to);
           const target = g.byId.get(d.to);
           if (!target) continue;
-          const t = weakest(f.trust, linkTrust(d.status));
+          const t = weakest(f.trust, linkTrust(g, d));
           if (target.type === "integration") add({ a: owner, b: target.id, kind: "calls", trust: t, ...v(f.via) });
           else if (shared.has(target.id)) add({ a: owner, b: target.id, kind: "builds_in", trust: weakest(t, g.trust(target.id)), ...v(f.via) });
           else if (appOf.has(target.id) && !isLibrary(target)) for (const q of appOf.get(target.id)!) add({ a: owner, b: q.to, kind: "calls", trust: weakest(t, step(q)), via: [...f.via, target.id] });
@@ -180,7 +180,7 @@ function impact(g: Graph, start: string, shared: Set<string>): Map<string, Hit> 
     for (const e of edges) {
       const from = g.byId.get(e.from), to = g.byId.get(e.to);
       if (!from || !to) continue;
-      const via = (id: string) => weakest(hit.get(id)!.trust, linkTrust(e.status));
+      const via = (id: string) => weakest(hit.get(id)!.trust, linkTrust(g, e));
       let ok = false;
       if (e.type === "runs_on" && hit.has(e.to)) ok = propose(e.from, weakest(via(e.to), g.trust(e.from)), from.type === "app");
       // A library runs inside what builds it in, so its app going down leaves the other apps' copies running.

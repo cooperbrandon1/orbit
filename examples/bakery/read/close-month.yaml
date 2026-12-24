@@ -1,0 +1,34 @@
+of: use_case:close-month
+read: 2026-12-24
+steps:
+  - id: add-up-the-month
+    title: Add up the month
+    system: Adds up sales, gift cards, points, and wholesale by tier. Points are counted before discounts.
+    code:
+      - code:bakery-orders/src/Finance/MonthEnd/MonthEndJob.cs#Main
+      - code:bakery-orders/src/Finance/MonthEnd/MonthTotals.cs#From
+      - code:bakery-orders/src/Legacy/PointsCalc.cs#TotalPoints
+      - code:Bakery.Common/src/Bakery.Common/PriceTierCalculator.vb#GetTierForAccount
+      - code:Bakery.Common/src/Bakery.Common/Db.vb
+    reads:
+      - orders-db.sales
+      - orders-db.sale_tenders
+      - orders-db.stores
+      - orders-db.preorders
+      - orders-db.wholesale_accounts
+      - back-office-db.tblOrders
+      - back-office-db.tblTiers
+  - id: send-to-accounting
+    title: Send it to accounting
+    system: Posts the totals as one journal.
+    code:
+      - code:bakery-orders/src/Finance/MonthEnd/MonthEndJob.cs#Main
+    calls:
+      - integration:ledgerly
+  - id: keep-a-copy
+    title: Keep a copy
+    system: Saves the same figures.
+    code:
+      - code:bakery-orders/src/Finance/MonthEnd/MonthEndJob.cs#Main
+    changes:
+      - back-office-db.MonthEndRuns

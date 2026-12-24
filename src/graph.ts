@@ -1,5 +1,6 @@
 import type { Repo } from "./load.js";
-import { trustOf, type Edge, type KNode, type LinkTypeDef, type NodeTypeDef, type Trust } from "./model.js";
+import { nodesHolding, refOf, stepsOf } from "./steps.js";
+import { trustOf, type Edge, type KNode, type Link, type LinkTypeDef, type NodeTypeDef, type Trust } from "./model.js";
 
 /** An indexed view of a repo: nodes by id, edges, and the up/down direction of every link. */
 export class Graph {
@@ -16,14 +17,30 @@ export class Graph {
     for (const n of repo.nodes) {
       for (const l of n.links) {
         if (!this.byId.has(l.to)) continue;
-        const def = this.linkTypes.get(l.type);
-        const e: Edge = { ...l, from: n.id, up: def?.up ?? "none" };
-        this.edges.push(e);
-        for (const id of [e.from, e.to]) {
-          if (!this.touching.has(id)) this.touching.set(id, []);
-          this.touching.get(id)!.push(e);
-        }
+        this.add(n.id, l);
       }
+    }
+    this.addWhatStepsRun();
+  }
+
+  private add(from: string, l: Link) {
+    const e: Edge = { ...l, from, up: this.linkTypes.get(l.type)?.up ?? "none" };
+    this.edges.push(e);
+    for (const id of [e.from, e.to]) {
+      if (!this.touching.has(id)) this.touching.set(id, []);
+      this.touching.get(id)!.push(e);
+    }
+  }
+
+  /**
+   * Code a use case's steps run delivers it, so nobody has to link the two as well. A library doesn't: it is reached
+   * through the code that builds it in.
+   */
+  private addWhatStepsRun() {
+    for (const u of this.ofType("use_case")) {
+      const run = stepsOf(u).flatMap((s) => (s.read ? s.code : [])).map(refOf).flatMap((r) => (r ? nodesHolding(this, r) : []));
+      const linked = new Set(this.edgesOf(u.id).filter((e) => e.type === "realizes").map((e) => e.from));
+      for (const n of new Set(run)) if (!linked.has(n.id) && n.fields.library !== true) this.add(n.id, { to: u.id, type: "realizes", status: "proposed", evidence: "observed" });
     }
   }
 

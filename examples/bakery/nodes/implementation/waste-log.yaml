@@ -1,20 +1,17 @@
 id: implementation:waste-log
 type: implementation
 title: Waste log
-status: proposed
-summary: Records waste by category at the end of each day.
+summary: Records what was thrown away, and whether it was unsold, damaged, poor quality or a staff meal. Counts only what was unsold as overbaked.
 repo: bakery-orders
 paths:
   - src/Production/Waste/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:record-waste
-    type: realizes
-    status: proposed
   - to: rule:only-unsold-counts-as-overbake
     type: enforces
-    status: proposed
+    note: Counts only what's logged as unsold.
+    at:
+      - src/Production/Waste/Waste.cs
   - to: app:back-office
     type: part_of
-    status: proposed

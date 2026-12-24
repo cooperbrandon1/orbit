@@ -22,7 +22,7 @@ const html = evidencePage(
     graph: g,
     types: CORE_NODE_TYPES,
     why: whySentences,
-    yaml: read("examples/bakery/nodes/implementation/legacy-cutoff-check.yaml"),
+    yaml: read("examples/bakery/gaps/cutoff-clock.yaml"),
     modelDoc: read("docs/model.md"),
     cutoff: json("demo/wholesale-cutoff/runs/scores-with-docs.json"),
     rewrite: json("demo/rewrite-trade-desk/runs/scores.json"),

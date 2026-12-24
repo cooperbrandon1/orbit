@@ -1,36 +1,31 @@
 id: implementation:loyalty-service
 type: implementation
 title: Loyalty service
-status: confirmed
-summary: Adds and spends loyalty points and applies expiry.
+summary: Adds a point for each whole dollar paid after discounts. Gift cards earn none. Takes points off when they're spent. Counts points as gone 12 months after the last purchase. Turns down an email address that hasn't been verified.
 repo: bakery-orders
 paths:
   - src/Loyalty/Service/**
 review:
-  author: sam
-  reviewed_by:
-    - jon
+  verified_at: 2026-12-24
   sources:
     - code:bakery-orders
 links:
-  - to: use_case:earn-loyalty-points
-    type: realizes
-    status: confirmed
-  - to: use_case:redeem-loyalty-points
-    type: realizes
-    status: confirmed
   - to: rule:points-after-discounts
     type: enforces
-    status: confirmed
+    note: Adds a point for each whole dollar paid after discounts. Gift cards earn none.
+    at:
+      - src/Loyalty/Service/PointsRules.cs
   - to: rule:points-expire-after-inactivity
     type: enforces
-    status: confirmed
+    note: Counts points as gone 12 months after the last purchase.
+    at:
+      - src/Loyalty/Service/PointsRules.cs
   - to: rule:identify-by-verified-email
     type: enforces
-    status: confirmed
+    note: Turns down an address that hasn't been verified.
+    at:
+      - src/Loyalty/Service/LoyaltyAccount.cs
   - to: app:online-shop
     type: part_of
-    status: proposed
   - to: app:store-till
     type: part_of
-    status: proposed

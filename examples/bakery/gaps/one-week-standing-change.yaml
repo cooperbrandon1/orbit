@@ -1,7 +1,13 @@
 id: gap:one-week-standing-change
 question: Can a wholesale buyer change a standing order for a single week?
 category: business
-status: open
+status: answered
 about:
   - rule:standing-changes-after-cutoff
+answer:
+  says: No. In both apps a change lasts until the next one.
+  on: 2026-12-24
+  code:
+    - code:TradeDesk/orders/edit.asp
+    - code:bakery-orders/src/Wholesale/Portal/StandingOrders.cs#ChangeAsync
 raised_by: sam

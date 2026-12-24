@@ -1,23 +1,19 @@
 id: implementation:route-planner
 type: implementation
 title: Route planner
-status: proposed
-summary: Orders delivery stops so each lands inside its window.
+summary: Asks MapGrid how long each leg takes. Puts the stops in order of their two-hour windows. A van that's early waits.
 repo: bakery-orders
 paths:
   - src/Delivery/Routing/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:follow-delivery-route
-    type: realizes
-    status: proposed
   - to: rule:promise-two-hour-windows
     type: enforces
-    status: proposed
+    note: Plans every stop for a two-hour window.
+    at:
+      - src/Delivery/Routing/DeliveryWindow.cs
   - to: integration:mapgrid
     type: depends_on
-    status: proposed
   - to: app:driver-app
     type: part_of
-    status: proposed

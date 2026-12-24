@@ -12,7 +12,7 @@ import { affected, affectedMarkdown, affectedText } from "../src/affected.js";
 import { contextMarkdown, questions } from "../src/commands.js";
 import { search } from "../src/search.js";
 import { diffRepos, diffText } from "../src/diff.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { merge } from "../src/merge.js";
 import { brokenSources } from "../src/survey.js";
 import { validate } from "../src/validate.js";
@@ -40,10 +40,46 @@ test("each step knows what its own code uses, through libraries but not into cod
   const [j] = journeysOf(g, g.byId.get("use_case:cancel-order")!);
   const steps = (id: string) => [...j.needs, ...j.data].find((b) => b.node.id === id)?.steps;
   assert.deepEqual(steps("implementation:cancel-flow"), ["ask-to-cancel", "go-to-the-store"]);
-  assert.deepEqual(steps("integration:paygate"), ["ask-to-cancel", "go-to-the-store", "order-is-closed"]);
-  assert.deepEqual(steps("integration:textbell"), ["order-is-closed"]);
-  // Cancel flow calls Preorder API, which keeps the data. The database is not behind the first step.
-  assert.deepEqual(steps("database:orders-db"), ["order-is-closed"]);
+  // The link to PayGate says which file calls it. Being sent to the store runs another one.
+  assert.deepEqual(steps("integration:paygate"), ["ask-to-cancel"]);
+  assert.deepEqual(steps("integration:textbell"), ["ask-to-cancel", "order-is-closed"]);
+  assert.deepEqual(steps("database:orders-db"), ["ask-to-cancel", "order-is-closed"], "it reads the order before it asks, and closes it after");
+});
+
+test("a link can say which files it is true of, and a step gets only the ones its own files have", () => {
+  const code = (links: Doc[], more: Doc = {}) => ({ id: "implementation:desk", type: "implementation", title: "Desk", status: "proposed", summary: "s", repo: "shop", paths: ["orders/**"], review: { author: "sam" }, links, ...more });
+  const to = (id: string, type: string, at?: string[]) => ({ to: id, type, status: "proposed", ...(at ? { at } : {}) });
+  const others = [
+    { id: "concept:order", type: "concept", title: "Order", status: "proposed", definition: "d", review: { author: "ana" } },
+    { id: "integration:mail", type: "integration", title: "Mail", status: "proposed", summary: "s", review: { author: "ana" } },
+    { id: "implementation:dates", type: "implementation", title: "Dates", status: "proposed", summary: "s", repo: "shop", library: true, paths: ["inc/**"], review: { author: "sam" }, links: [to("integration:mail", "depends_on", ["inc/holidays.asp"])] },
+  ];
+  const steps = [{ id: "fill", title: "Fill", code: ["code:shop/orders/new.asp#Save"] }, { id: "check", title: "Check", code: ["code:shop/orders/show.asp"] }];
+  const uses = (links: Doc[]) => {
+    const g = new Graph(memRepo([...others, code(links), useCase({ steps })]));
+    const [j] = journeysOf(g, g.byId.get("use_case:order-cake")!);
+    return Object.fromEntries([...j.needs, ...j.data].filter((b) => b.node.id !== "implementation:desk").map((b) => [b.node.id.split(":")[1], b.steps.join(" ")]));
+  };
+  assert.deepEqual(uses([to("concept:order", "writes")]), { order: "fill check" }, "no `at`: true of all of it");
+  assert.deepEqual(uses([to("concept:order", "writes", ["orders/new.asp"]), to("integration:mail", "depends_on", ["orders/show.asp"])]), { order: "fill", mail: "check" });
+  // A symbol tells two places in one file apart only when both sides name one.
+  assert.deepEqual(uses([to("concept:order", "writes", ["orders/new.asp#Load"])]), {});
+  assert.deepEqual(uses([to("concept:order", "writes", ["orders/new.asp#Save", "orders/show.asp#Any"])]), { order: "fill check" });
+  // A library runs whole inside what builds it in, whichever of its own files a link names.
+  assert.deepEqual(uses([to("implementation:dates", "depends_on", ["orders/new.asp"])]), { dates: "fill", mail: "fill" });
+
+  const wrong = (doc: Doc) => messages(...others, doc).filter((m) => m.includes("`at`"));
+  assert.deepEqual(wrong(code([to("concept:order", "writes", ["orders/new.asp#Save"])])), []);
+  has(wrong(code([to("concept:order", "writes", ["new.asp"])])), /error: .*`at` names new\.asp, which isn't in this code's `paths`/);
+  has(wrong(code([to("concept:order", "writes", ["orders/new.asp"])], { paths: undefined })), /this code has no `paths` yet/);
+  has(wrong(useCase({ links: [to("concept:order", "relates_to", ["orders/new.asp"])] })), /only a link from code has `at`/);
+  has(messages(...others, code([to("concept:order", "writes", ["orders/10.20.0.15.asp", "http://10.20.0.15/x"])])), /network address/);
+
+  // Saying which files a confirmed link is true of leaves what was confirmed alone, and a merge brings it along.
+  const before = memRepo([...others, code([to("concept:order", "writes")])]), after = memRepo([...others, code([to("concept:order", "writes", ["orders/new.asp"])])]);
+  assert.deepEqual(diffRepos(before, after, "cy").changes.flatMap((c) => c.substantive), []);
+  const broken = brokenSources(new Graph(memRepo([...others.slice(0, 2), code([to("concept:order", "writes", ["orders/new.asp#Save", "orders/gone.asp"])])])), "shop", ["orders/new.asp"], () => "Sub Load");
+  assert.deepEqual(broken.map((b) => `${b.source}: ${b.problem}`).sort(), ["writes concept:order at orders/gone.asp: no file", "writes concept:order at orders/new.asp#Save: no symbol"]);
 });
 
 test("the newest window is shown, for the app it was counted in", () => {
@@ -58,7 +94,7 @@ test("steps are checked: shape, order, addresses and what they were read from", 
   has(steps({ title: "Pick" }), /Step 1 needs an `id`/);
   has(steps(pick, pick), /Two steps have the id pick/);
   has(steps({ id: "pick" }), /Step pick needs a `title`/);
-  has(steps({ ...pick, side_trip: true }), /comes after the step people take it from/);
+  has(steps({ ...pick, side_trip: true }), /only happens sometimes, so it comes after the step it happens from/);
   has(steps({ ...pick, code: ["src/Cart.cs"] }), /`code` is a list like/);
   has(steps({ ...pick, at: ["/order?email=a"] }), /leave out everything from the `\?`/);
   has(steps({ ...pick, at: ["shop.example/order"] }), /start with \//);
@@ -67,7 +103,6 @@ test("steps are checked: shape, order, addresses and what they were read from", 
   has(steps({ ...pick, app: "app:gone" }), /id of an app on the map/);
   has(steps({ ...pick, log_paths: ["/x"] }), /warning: Step pick: Orbit doesn't read `log_paths`/);
   has(messages({ id: "concept:cake", type: "concept", title: "Cake", status: "proposed", definition: "A cake.", review: { author: "ana" }, steps: [pick] }), /Only use cases have `steps`/);
-  has(messages(useCase({ review: { author: "ana", evidence: "inferred", sources: ["code:shop/a.cs"] }, steps: [pick] })), /its steps are `evidence: inferred` too/);
 });
 
 test("a count needs its source, its days, what was counted and a step it belongs to", () => {
@@ -100,8 +135,8 @@ test("a reviewed use case can happen in another app too: that waits for its own 
   const after = reviewed({ links: [inShop, ...later], steps: [pick, guess] });
   assert.deepEqual(errors(before, after), []);
   const [change] = diffRepos(before, after, "cy").changes;
-  assert.deepEqual([change.substantive, change.arrived], [[], ["step pay", "happens_in app:till", "comes_after use_case:pay"]]);
-  assert.match(diffText(diffRepos(before, after, "cy")), /\(confirmed\) {2}to confirm: step pay, happens_in app:till, comes_after use_case:pay/);
+  assert.deepEqual([change.substantive, change.arrived], [[], ["happens_in app:till", "comes_after use_case:pay"]]);
+  assert.match(diffText(diffRepos(before, after, "cy")), /\(confirmed\) {2}new links: happens_in app:till, comes_after use_case:pay/);
   // Already confirmed, taken away, or on the way up to who it is for: somebody has to look at the use case again.
   assert.match(errors(before, reviewed({ links: [inShop, { ...later[0], status: "confirmed" }], steps: [pick] }))[0], /\(links\)/);
   assert.match(errors(after, before)[0], /\(links\)/);
@@ -121,23 +156,22 @@ test("affected names the steps a change is in, even when no code node claims the
   const g = bakery();
   const a = affected(g, ["orders/confirm.asp"], "TradeDesk");
   assert.match(affectedText(g, a), /Steps it changes:\n  Place a standing order, in Trade desk: 2\. See that it was saved\n/);
-  assert.match(affectedText(g, affected(g, ["src/Wholesale/Portal/StandingOrders.cs"], "bakery-orders")), /in Wholesale portal: 1\. Set up or change the order \(Inferred\)/);
+  assert.match(affectedText(g, affected(g, ["src/Wholesale/Portal/StandingOrders.cs"], "bakery-orders")), /in Wholesale portal: 1\. Set up or change the order\n/);
   assert.match(affectedMarkdown(g, a), /#### Steps it changes\n\n- Place a standing order/);
   assert.deepEqual(affected(g, ["orders/confirm.asp"], "PriceBook").steps, []);
   const bare = new Graph(memRepo([useCase({ steps: [{ ...pick, code: ["code:shop/pick.asp"] }] })]));
   assert.match(affectedText(bare, affected(bare, ["pick.asp"], "shop")), /Order a cake: 1\. Pick a cake/);
 });
 
-test("context, search, questions and the page carry the steps", () => {
+test("context, search and the page carry the steps, and nobody is asked to sign them off", () => {
   const g = bakery();
   const text = contextMarkdown(g, ["use_case:place-standing-order"]);
-  assert.match(text, /### How it is done in Trade desk\n\n- 1\. Set up the order: .*\(dana confirmed it 2026-12-23; 212 sessions; `TradeDesk\/orders\/standing\.asp`\)/);
-  assert.match(text, /### How it is done in Wholesale portal\n\n- 1\. Set up or change the order: .*\(Inferred; /);
+  assert.match(text, /### How it is done in Trade desk \(read from the code on 2026-12-24\)\n\n- 1\. Set up the order: .*212 sessions.*`TradeDesk\/orders\/standing\.asp`/);
+  assert.match(text, /- When something about it has to change: Change or pause it/);
   assert.match(text, /- Sessions counted from Web server logs, office server, 2026-11-01 to 2026-11-30\./);
   assert.ok(search(g, "confirm.asp").some((h) => h.node.id === "use_case:place-standing-order"));
-  assert.deepEqual(questions(g).filter((q) => q.kind === "Inferred steps").map((q) => [q.about, q.category]), [["use_case:cancel-order", "business"], ["use_case:place-standing-order", "business"]], "steps somebody confirmed aren't asked about again");
-  const page = listData(g, "2026-12-22").pages.find((p) => p.id === "use_case:cancel-order")!;
-  assert.deepEqual(page.journeys[0].steps.map((s) => s.n), [1, null, 2]);
+  assert.ok(!questions(g).some((q) => /Is this how people/.test(q.text)));
+  assert.deepEqual(pagesData(g, "2026-12-22").uses.find((u) => u.id === "use_case:cancel-order")!.ways[0].steps.map((s) => s.n), [1, null, 2]);
 });
 
 test("a step whose file or symbol is gone is a broken source", () => {

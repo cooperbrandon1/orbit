@@ -1,29 +1,21 @@
 id: implementation:gift-card-service
 type: implementation
 title: Gift card service
-status: proposed
-summary: Sells, redeems and reports balances for gift cards.
+summary: Sells gift cards, takes payment with them and says what's left on one. Books the money as owed when a card is sold, and as a sale when it's spent.
 repo: bakery-orders
 paths:
   - src/GiftCards/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:buy-gift-card
-    type: realizes
-    status: proposed
-  - to: use_case:check-gift-card-balance
-    type: realizes
-    status: proposed
   - to: rule:gift-cards-are-liability
     type: enforces
-    status: proposed
+    note: Books the money as owed when a card is sold, and as a sale when it's spent.
+    at:
+      - src/GiftCards/GiftCardPosting.cs
   - to: integration:paygate
     type: depends_on
-    status: proposed
   - to: app:online-shop
     type: part_of
-    status: proposed
   - to: app:store-till
     type: part_of
-    status: proposed

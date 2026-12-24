@@ -1,0 +1,11 @@
+of: use_case:set-store-cutoff
+read: 2026-12-24
+steps:
+  - id: set-the-time
+    title: Set the time
+    person: Types the time the store stops taking orders for the next bake.
+    system: Keeps it as typed, in the store's own time zone.
+    code:
+      - code:bakery-orders/src/Stores/StoreSettingsService.cs#SetCutoffAsync
+    changes:
+      - orders-db.stores

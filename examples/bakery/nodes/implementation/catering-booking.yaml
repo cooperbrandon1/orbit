@@ -1,29 +1,23 @@
 id: implementation:catering-booking
 type: implementation
 title: Catering booking
-status: proposed
-summary: Confirms catering events once the deposit is paid.
+summary: Charges 30% of the quote as a deposit. Confirms the booking once the deposit goes through, and emails the contact.
 repo: bakery-orders
 paths:
   - src/Catering/Bookings/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:book-catering-event
-    type: realizes
-    status: proposed
   - to: rule:deposit-confirms-catering
     type: enforces
-    status: proposed
+    note: Confirms the booking once 30% is paid.
+    at:
+      - src/Catering/Bookings/Deposit.cs
   - to: integration:paygate
     type: depends_on
-    status: proposed
   - to: implementation:catering-quote-builder
     type: depends_on
-    status: proposed
   - to: integration:mailpost
     type: depends_on
-    status: proposed
   - to: app:back-office
     type: part_of
-    status: proposed

@@ -5,6 +5,7 @@ import {
   CORE_LINK_TYPES,
   CORE_NODE_TYPES,
   type Config,
+  type Answer,
   CATEGORIES, GAP_KINDS,
   type Gap,
   type GapKind,
@@ -14,12 +15,13 @@ import {
   type Link,
   type LinkTypeDef,
   type NodeTypeDef,
+  type Option,
   RENAMED_LAYERS,
   type Review,
   type Stamp,
   type Status,
 } from "./model.js";
-import { unreadInGap, unreadInNode, type Unread } from "./fields.js";
+import { unreadInGap, unreadInNode, unreadInReading, type Unread } from "./fields.js";
 
 export interface Problem {
   level: "error" | "warning";
@@ -32,7 +34,7 @@ export interface Problem {
 export interface UnreadIn extends Unread {
   file: string;
   id: string;
-  /** The node's type, or "gap". */
+  /** The node's type, "gap" or "reading". */
   type: string;
 }
 
@@ -76,13 +78,34 @@ export const diskSource = (root: string): FileSource => ({
 const isYaml = (p: string) => /\.ya?ml$/i.test(p);
 const asString = (v: unknown) => (typeof v === "string" ? v : v == null ? undefined : String(v));
 const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)]);
-/** `{ by, on }`. A date YAML reads as a Date comes back as YYYY-MM-DD. */
-export const asStamp = (v: unknown): Stamp | undefined => {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
-  const o = v as Record<string, unknown>;
-  const on = o.on instanceof Date ? o.on.toISOString().slice(0, 10) : asString(o.on);
-  return { by: asString(o.by) ?? "", on: on ?? "" };
-};
+type Raw = Record<string, unknown>;
+const isRaw = (v: unknown): v is Raw => !!v && typeof v === "object" && !Array.isArray(v);
+/** A date YAML reads as a Date comes back as YYYY-MM-DD. */
+const asDay = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : asString(v) ?? "");
+/** `{ by, on }`. */
+export const asStamp = (v: unknown): Stamp | undefined => (isRaw(v) ? { by: asString(v.by) ?? "", on: asDay(v.on) } : undefined);
+
+const asOptions = (v: unknown): Option[] =>
+  (Array.isArray(v) ? v.filter(isRaw) : []).map((o) => ({
+    says: asString(o.says) ?? "",
+    ...(o.more == null ? {} : { more: asString(o.more) }),
+    said_by: asStrings(o.said_by),
+    code: asStrings(o.code),
+    ...(o.rule == null ? {} : { rule: asString(o.rule) }),
+  }));
+
+const asAnswer = (v: unknown): Answer | undefined =>
+  isRaw(v)
+    ? {
+        ...(typeof v.option === "number" ? { option: v.option } : {}),
+        ...(v.says == null ? {} : { says: asString(v.says) }),
+        ...(v.agreed === true ? { agreed: true } : {}),
+        ...(v.why == null ? {} : { why: asString(v.why) }),
+        ...(v.by == null ? {} : { by: asString(v.by) }),
+        on: asDay(v.on),
+        code: asStrings(v.code),
+      }
+    : undefined;
 
 const CONFIG = "orbit.config.yaml";
 
@@ -187,6 +210,7 @@ function toNode(file: string, doc: Record<string, unknown>, problems: Problem[])
       note: asString(l?.note),
       evidence: asString(l?.evidence) as Link["evidence"],
       stamp: asStamp(l?.stamp),
+      ...(l?.at == null ? {} : { at: asStrings(l.at) }),
     });
   }
   const fields: Record<string, unknown> = {};
@@ -203,6 +227,39 @@ function toNode(file: string, doc: Record<string, unknown>, problems: Problem[])
     fields,
     file,
   };
+}
+
+/** What was read from the code, one file for each use case, laid beside what people said about it. */
+function readReadings(src: FileSource, nodes: KNode[], unread: UnreadIn[], problems: Problem[]) {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  for (const file of src.list("read").filter(isYaml)) {
+    const err = (message: string, id?: string) => problems.push({ level: "error", file, ...(id ? { id } : {}), message });
+    let doc: unknown;
+    try {
+      doc = parse(src.read(file));
+    } catch (e) {
+      err(`Cannot parse YAML: ${(e as Error).message.split("\n")[0]}`);
+      continue;
+    }
+    const of = isRaw(doc) ? asString(doc.of) : undefined;
+    if (!isRaw(doc) || !of) {
+      err("A reading needs `of`: the use case it is about, like `of: use_case:place-standing-order`.");
+      continue;
+    }
+    const n = byId.get(of);
+    if (n?.type !== "use_case") {
+      err(n ? `This is about ${of}, which isn't a use case. Only a use case has a reading.` : `This is about "${of}", which isn't on the map. If the use case was renamed or merged, rename this file and its \`of\` too.`);
+      continue;
+    }
+    if (n.reading) {
+      err(`${of} is already read in ${n.reading.file}. Keep the later of the two.`, of);
+      continue;
+    }
+    const commits: Record<string, string> = {};
+    for (const [repo, commit] of Object.entries(isRaw(doc.commits) ? doc.commits : {})) commits[repo] = typeof commit === "string" ? commit : "";
+    n.reading = { of, on: asDay(doc.read), commits, nothing_in: asStrings(doc.nothing_in), steps: doc.steps, traffic: doc.traffic, file };
+    unread.push(...unreadInReading(doc).map((u) => ({ ...u, file, id: of, type: "reading" })));
+  }
 }
 
 export function loadFrom(src: FileSource, root: string): Repo {
@@ -228,6 +285,7 @@ export function loadFrom(src: FileSource, root: string): Repo {
     nodes.push(n);
     unread.push(...unreadInNode(doc as Record<string, unknown>, required).map((u) => ({ ...u, file, id: n.id, type: n.type })));
   }
+  readReadings(src, nodes, unread, problems);
   const gaps: Gap[] = [];
   for (const file of src.list("gaps").filter(isYaml)) {
     try {
@@ -240,7 +298,7 @@ export function loadFrom(src: FileSource, root: string): Repo {
       }
       const kind = asString(g.kind) ?? "question";
       if (!GAP_KINDS.includes(kind as GapKind)) {
-        problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question" or "report"; got "${kind}".` });
+        problems.push({ level: "error", file, id, message: `A gap's \`kind\` is "question", "report" or "why"; got "${kind}".` });
       }
       const category = asString(g.category);
       if (category && !CATEGORIES.some((c) => c.id === category)) {
@@ -248,10 +306,13 @@ export function loadFrom(src: FileSource, root: string): Repo {
       }
       gaps.push({
         id,
-        kind: kind === "report" ? "report" : "question",
+        kind: GAP_KINDS.includes(kind as GapKind) ? (kind as GapKind) : "question",
         category: CATEGORIES.find((c) => c.id === category)?.id,
         question,
         found: asString(g.found),
+        options: asOptions(g.options),
+        guess: asString(g.guess),
+        answer: asAnswer(g.answer),
         route_to: asString(g.route_to),
         about: asStrings(g.about),
         raised_by: asString(g.raised_by),

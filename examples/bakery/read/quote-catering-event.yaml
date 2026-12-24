@@ -1,0 +1,24 @@
+of: use_case:quote-catering-event
+read: 2026-12-24
+steps:
+  - id: ask-for-a-quote
+    app: app:back-office
+    title: Ask for a quote
+    person: Gives the store, the date and time, and how many of each item.
+    system: Turns it down with less than 72 hours to go, unless the production lead has approved it.
+    code:
+      - code:bakery-orders/src/Catering/Quotes/QuoteBuilder.cs
+      - code:bakery-orders/src/Catering/Quotes/LeadTime.cs
+  - id: get-a-price
+    app: app:back-office
+    title: Get a price and a bake day
+    system: Prices each item with the allergens in its current recipe, and picks the last bake day up to the event.
+    code:
+      - code:bakery-orders/src/Catering/Quotes/QuoteBuilder.cs
+      - code:bakery-orders/src/Catering/Quotes/Quote.cs
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#ScheduleAsync
+    reads:
+      - orders-db.catering_menu
+      - orders-db.recipe_versions
+      - orders-db.stores
+      - orders-db.store_closed_dates

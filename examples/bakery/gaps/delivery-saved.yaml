@@ -1,0 +1,18 @@
+id: gap:delivery-saved
+question: Should a confirmed delivery be saved?
+category: business
+status: open
+about:
+  - use_case:confirm-delivery
+options:
+  - says: Yes, as proof
+    said_by:
+      - dana@2026-10-15
+    rule: A confirmed delivery is saved, with the time.
+  - says: No, the text is enough
+    more: The time stays on the driver's phone until the app is closed.
+    code:
+      - code:bakery-orders/src/Delivery/DriverApp/RouteViewModel.cs#ConfirmDropOffAsync
+    rule: A delivery is confirmed by text and not saved.
+route_to: dana
+raised_by: sam

@@ -1,0 +1,20 @@
+of: use_case:record-waste
+read: 2026-12-24
+steps:
+  - id: log-it
+    app: app:back-office
+    title: Log what's thrown away
+    person: Types each item, how many, and whether it was unsold, damaged, poor quality or a staff meal.
+    code:
+      - code:bakery-orders/src/Production/Waste/WasteLog.cs#RecordAsync
+    changes:
+      - back-office-db.Waste
+  - id: see-overbake
+    app: app:back-office
+    title: See what was overbaked
+    system: Counts only what was unsold.
+    code:
+      - code:bakery-orders/src/Production/Waste/WasteLog.cs#OverbakeAsync
+      - code:bakery-orders/src/Production/Waste/Waste.cs
+    reads:
+      - back-office-db.Waste

@@ -1,6 +1,6 @@
 ---
 name: knowledge-rewrite
-description: Build the new version of an app from the Orbit knowledge map, one use case at a time: settle what is still a guess, take the tests that pass on the old version as the target, write the new code, and put it on the map in the same piece of work. Use when someone says "rewrite this app", "build the new version of X", "modernize X" or "move this use case over", or asks what to do next in a rewrite. Building the map file itself is knowledge-publish.
+description: Build the new version of an app from the Orbit knowledge map, one use case at a time: get the decisions it needs, take the tests that pass on the old version as the target, write the new code, and put it on the map in the same piece of work. Use when someone says "rewrite this app", "build the new version of X", "modernize X" or "move this use case over", or asks what to do next in a rewrite. Building the map file itself is knowledge-publish.
 ---
 
 # Knowledge rewrite
@@ -25,37 +25,36 @@ Three things say what to build. The map says what people do, which rules hold an
    Suggest one that others start from. Once it is built, every use case after it can be tried against it.
 4. **Read what bears on it:**
    ```
-   orbit context <knowledge-dir> <use-case-id>      # steps, rules, known false, what comes before and after
+   orbit context <knowledge-dir> <use-case-id>      # steps, what nobody has decided, known false, rules, what comes before and after
    orbit affected <knowledge-dir> <old files its steps name> --repo <old-repo>   # who else uses that code and data
-   orbit agenda <knowledge-dir> <use-case-id>       # what nobody has settled
    ```
 
-## Settle it first
+## Get the decisions it needs
 
-For this use case, pick out of the agenda anything read out of code (steps, rules, what comes after what), reports that the map doesn't match, and open questions. Add what the old code does and the map doesn't mention: a limit, a special case for one customer, a status nobody named.
+`orbit context` lists them under "Nobody has decided these yet": each is a question where the old code goes against what somebody said, or does the same thing two ways. **Ask only the ones on this use case, and don't build it until they are answered.** The rest can wait for their own screen.
 
-**Ask before you build.** Business questions go to the app's `owner`, in their words and a few at a time: "When a café changes its order after the cutoff, does the change start this week or next?"
+- **Ask whoever each is for**, in the question's own words, with both sides. When the person you are working with is the one, ask now and write it down: `orbit answer <knowledge-dir> <question> --by <them> --option <n>`, or `--says "<their words>"` when neither side is right. Only what they said, never what you expect them to say.
+- **When it's somebody else**, send them the map's page for their questions (`#questions/<name>`), or write the message for the person to send. Take a use case with nothing to decide meanwhile.
+- **When the person tells you to go on without an answer**, build what the old version does there, keep it in one place that is easy to change, and list it in the pull request as undecided.
 
-- **The map is right:** they say so themselves, on the page or with a command you give them and never run: `orbit confirm <knowledge-dir> <id> --by <them>`, with `--steps <app>` for the steps or, once the use case itself is confirmed, `--link "comes_after><use-case-id>"` for the order. A rule or use case that is Inferred needs `orbit override <knowledge-dir> <id> --by <them> --reason "<why their word is enough>"`, since nobody has said it yet.
-- **It's wrong, or there is more to it:** record it in their words first (the knowledge-interview skill), then build from that.
-- **Nobody can answer now:** take a use case that is settled instead. If the person you are working with decides to go on, build what the old version does and list each guess it rests on in the pull request, with who can settle it.
+**Everything nobody asks about carries over as the old code has it**: every rule marked Inferred, every limit, every odd special case. You don't need anybody's yes for those, and you don't leave one out because it looks wrong. If one does look wrong, it is something to decide: write the question with both sides (the knowledge-survey skill has the format), ask, and wait.
 
-A test that passes on the old version shows what the old version does. It doesn't say the business wants it.
+Guesses at why don't hold up a build. Mention the ones on this use case once, so whoever knows can say.
 
 ## The tests are the target
 
 - **Use the tests that pass on the old version, and never change what one checks to get a pass.** Each check stands for a step or a rule. When the new version fails one, the new version is wrong until someone with a say in it decides otherwise.
 - **Each app switches between its old and new version on its own.** A journey through two apps has to run with the first one new and the second one still old. Give each app a driver with the same actions for both versions (sign in, set up an order, read it back) and keep the checks out of the drivers.
 - **A step or rule with no test:** write one and see it pass on the old version first. A check that has never passed anywhere proves nothing.
-- **Someone decided the new version should work differently:** the rule on the map changes first, in their words. Write the new check from its statement, keep the old check for the old version, and say so in the pull request.
+- **Somebody picked the side the old version doesn't do:** the rule on the map already says so. Write the new check from its statement. It should fail on the old version, and that is right: say in the results which version each test ran on, so nobody reads it as a break.
 - Name the use case and the step a test covers, so a failure says what stopped working. Tests stay off the map.
 - Run them only where the old version's tests already run, never against production.
 
 ## Build it
 
 - Read the old code the steps name (`code`) and what it leads to, for what the map leaves out: field lengths, formats, wording, what happens with bad input.
-- **Something the old code does that neither the map nor a test mentions** goes on a list for the owner: a rule, a bug or a leftover? Don't copy it or drop it without saying so.
-- **Known false** entries name old code that doesn't do what it seems to. Build from the rule, never from that code.
+- **Something the old code does that neither the map nor a test mentions:** carry it over, and put it on the map as a rule read from the code. The steps are a guide to the code, never a full description of it.
+- **Known false** names old code on the side somebody turned down. Build from what was decided, never from that code.
 - **Leave what the next use case starts from.** An app under "What comes after" that is still on its old version has to find the same thing in the same place: the record, the status, the number. Keeping data somewhere new is a person's decision, and `orbit data <knowledge-dir> "<concept>"` lists every app it reaches.
 - Follow the new repo's own conventions. Never copy a password, key or connection string out of the old code.
 
@@ -64,19 +63,19 @@ A test that passes on the old version shows what the old version does. It doesn'
 In the same piece of work, on a branch of the knowledge repo. Everything is `status: proposed`, and `review.author` is the person you are working with.
 
 - **The app.** If the new version isn't on the map, ask what people will call it and who knows the work in it (`owner`). While both run they are two apps. Add `happens_in` from the use case to the new one; that leaves a Reviewed use case Reviewed.
-- **The code:** one node per coherent piece, with `repo`, `paths`, `review.sources` and `review.verified_at` as `orbit survey` prints it for the new repo. Link it `part_of` the app, `realizes` the use case, `enforces` each rule it holds to with the file and the test in the `note`, and `depends_on`, `reads` and `writes`. You wrote it to do this, so these are `evidence: observed`.
-- **The steps** in the new app, each with its `app`, `code` and `at`, and `evidence: inferred`: you read them off what you built, and the owner confirms them once they have tried it. Leave the old app's steps alone.
+- **The code:** one node per coherent piece, with `repo`, `paths` and `review.verified_at` as `orbit survey` prints it for the new repo. Link it `part_of` the app, `enforces` each rule it holds to with the file in `at`, and `depends_on` what it uses.
+- **The reading:** add the new app's steps to `read/<use-case-slug>.yaml`, each with its `app`, `code`, `reads`, `changes` and `at`, and leave the old app's steps alone. Update `read` and `commits`.
 - **Where the map turns out to be wrong,** write a report (below). Don't edit somebody's claim to match what you built.
 
 ```yaml
-# on use_case:place-standing-order, beside the Trade desk's steps
-  - id: portal-set-up
-    title: Set up or change the order
+# read/place-standing-order.yaml, after the Trade desk's steps
+  - id: set-up-in-portal
     app: app:wholesale-portal
-    evidence: inferred
+    title: Set up or change the order
     person: Picks the breads, the quantities and the delivery days.
-    system: Saves a new version of the order that takes effect after the next cutoff.
+    system: Saves a new version that starts after the next cutoff, on a day the store bakes.
     code: [code:bakery-orders/src/Wholesale/Portal/StandingOrders.cs#ChangeAsync]
+    changes: [orders-db.standing_orders]
     at: [/wholesale/standing-orders]
 ```
 
@@ -96,10 +95,11 @@ Run the tests for this use case on the new version. Then run each use case under
 Open two pull requests that name each other, one for the code and one for the knowledge repo, and leave merging to a person. The code one says:
 
 - which use case, by id, and which tests ran, with the version of each app they ran on
-- every guess it rests on, and who can settle each
-- what the old version did that this one doesn't, and who decided that
+- what was decided for it, and who decided
+- anything built without a decision, and who can settle it
+- what the old version did that this one doesn't, and why
 
-The knowledge one says what is new and who can confirm it. If the team squashes pull requests, the branch's commits are gone once the code is merged, so put the merged commit in `verified_at` then.
+The knowledge one says what was read and what was decided. Nothing in `read/` or on code needs a review. If the team squashes pull requests, the branch's commits are gone once the code is merged, so put the merged commit in `verified_at` then.
 
 Then name the use case that could come next and the ones waiting for an answer.
 
@@ -127,6 +127,7 @@ sources: [<where you saw it: code:<repo>/<path>#<symbol>, or session:<YYYY-MM-DD
 
 ## Never
 
+- Pick a side yourself, or write down an answer nobody gave.
 - Set `confirmed`, fill in `reviewed_by`, take an Inferred mark off, or run `orbit confirm`, `override` or `reject`.
 - Change what a test checks so the new version passes.
 - Retire the old app, its data or its code. When the last use case has moved, say so, and list what `orbit affected` still finds using it.

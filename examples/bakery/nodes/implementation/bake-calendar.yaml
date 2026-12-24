@@ -1,8 +1,7 @@
 id: implementation:bake-calendar
 type: implementation
 title: Bake calendar
-status: proposed
-summary: Knows which days each store bakes and builds the order list for each bake.
+summary: Knows which days each store bakes, skipping its closed weekdays and closed dates. Adds up what's been ordered for a bake, item by item. Says how big a day's bake is, for the Staff scheduler.
 repo: bakery-orders
 paths:
   - src/Production/BakeCalendar/**
@@ -10,17 +9,18 @@ endpoints:
   - GET /bake-days/{date}/capacity
   - GET /health
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:plan-daily-bake
-    type: realizes
-    status: proposed
   - to: rule:pickup-on-a-bake-day
     type: enforces
-    status: proposed
+    note: Skips a store's closed weekdays and closed dates.
+    at:
+      - src/Production/BakeCalendar/StoreBakeSchedule.cs
   - to: concept:bake-day
     type: implements
-    status: proposed
   - to: app:back-office
     type: part_of
-    status: proposed
+  - to: database:orders-db
+    type: uses
+    evidence: stated
+    note: Sam says the order list for a bake is added up from the orders there.

@@ -7,7 +7,9 @@ description: Build the Orbit map from a knowledge repo as an offline HTML file a
 
 **Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
-Builds the map from whatever is in the knowledge repo right now and puts it where the person can see it. The file opens on Home, a page per node for reading day to day; System and Path are other ways to click through the same knowledge (`orbit-map.html#trace`). The map is generated and read-only: it is never edited and never the source of truth. Changes go through an interview, an import or a pull request, then the map is built again.
+Builds the map from whatever is in the knowledge repo right now and puts it where the person can see it. The file opens on People, a tile for each kind of person the software serves; each opens into their journeys, and those into the steps, code and data behind them. Apps, Questions and System are along the top. The map is generated, never edited, and never the source of truth. Changes go through an interview, a survey, an import or a pull request, then the map is built again.
+
+**People can answer on it.** Things to decide and guesses at why have buttons. What somebody picks stays in their own browser until they copy it from "answers to send" at the foot of the page. When they paste that block to you, `orbit answer <knowledge-dir> --from <file>` writes it down under their name (the knowledge-interview skill). To ask one person, send them the file with `#questions/<name>` on the end of its address: the page then shows only what is theirs.
 
 ## Build
 
@@ -17,6 +19,8 @@ orbit viz <knowledge-dir> --out <knowledge-dir>/orbit-map.html
 ```
 
 If validate reports errors, say so, and build anyway only if the person wants to look at the map as it is.
+
+If the person's automated tests write a results file, add `--results <file>`, once for each file, and pass on anything `orbit viz` says it left out. Results show beside each use case. They never go in the knowledge repo, and a passing test is no reason to call anything on the map confirmed.
 
 `orbit-map.html` is generated, so it belongs in the knowledge repo's `.gitignore` (`orbit init` puts it there; add the line to older repos). Never commit it.
 

@@ -1,0 +1,16 @@
+of: use_case:redeem-loyalty-points
+read: 2026-12-24
+nothing_in:
+  - app:online-shop
+steps:
+  - id: pay-with-points
+    app: app:store-till
+    title: Pay with points
+    person: Asks to pay with points.
+    system: Checks there are enough and takes them off. Points are gone 12 months after the last purchase.
+    code:
+      - code:bakery-orders/src/Pos/CounterCheckout.cs#PayAsync
+      - code:bakery-orders/src/Loyalty/Service/LoyaltyService.cs#SpendAsync
+      - code:bakery-orders/src/Loyalty/Service/PointsRules.cs#Spendable
+    changes:
+      - orders-db.loyalty_accounts

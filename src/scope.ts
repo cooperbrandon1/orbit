@@ -1,5 +1,7 @@
 import { Graph, field } from "./graph.js";
 import type { Edge, KNode } from "./model.js";
+import { decisions } from "./decisions.js";
+import { isLibrary } from "./shared.js";
 
 /** Everything that bears on a set of starting nodes: what they serve, what they are built on, and the rules in play. */
 export interface Scope {
@@ -23,6 +25,35 @@ export interface Scope {
    * other code that depends on the start. Empty `useCases` means nothing is tied directly (a shared library).
    */
   direct: { useCases: KNode[]; rules: KNode[]; concepts: KNode[]; personas: KNode[]; objectives: KNode[] };
+  /** Rules on the same use cases that other code there follows, so they are only worth naming. */
+  elsewhere: { rule: KNode; by: KNode[] }[];
+}
+
+/**
+ * The rules that bear on some code: the ones it follows or takes a side on, and the ones on what it is run for that
+ * nothing there is known to follow. Shared code runs in many use cases, and most of their rules are other code's work:
+ * `elsewhere` holds those, with the code that follows each.
+ */
+export function rulesOn(g: Graph, code: Iterable<string>, useCases: Iterable<string>): { here: Set<string>; elsewhere: Map<string, Set<string>> } {
+  const own = new Set(code), here = new Set<string>(), elsewhere = new Map<string, Set<string>>();
+  // A library runs inside what builds it in, so what it does is what that code does.
+  for (const id of [...own]) for (const x of g.reach(id, "down")) if (isLibrary(g.byId.get(x)!)) own.add(x);
+  const followers = new Map<string, Set<string>>();
+  const add = (rule: string, id: string) => followers.set(rule, (followers.get(rule) ?? new Set()).add(id));
+  for (const e of g.edges) if (e.type === "enforces" && g.live(e)) add(e.to, e.from);
+  for (const d of decisions(g)) if (d.rule) for (const s of d.sides) for (const p of s.code) if (p.node) add(d.rule.id, p.node.id);
+  for (const [rule, ids] of followers) if ([...ids].some((id) => own.has(id))) here.add(rule);
+  for (const u of useCases) {
+    const runs = g.reach(u, "down");
+    for (const e of g.edgesOf(u)) {
+      if (e.type !== "constrains" || e.to !== u || !g.live(e) || here.has(e.from)) continue;
+      const there = [...(followers.get(e.from) ?? [])].filter((id) => runs.has(id));
+      if (there.length) elsewhere.set(e.from, new Set([...(elsewhere.get(e.from) ?? []), ...there]));
+      else here.add(e.from);
+    }
+  }
+  for (const id of here) elsewhere.delete(id);
+  return { here, elsewhere };
 }
 
 const sortByTitle = (a: KNode, b: KNode) => a.title.localeCompare(b.title);
@@ -70,11 +101,15 @@ export function scopeOf(g: Graph, ids: string[]): Scope {
   for (const e of live) if (startIds.has(e.from) && g.byId.get(e.to)?.type === "use_case" && (e.type === "realizes" || e.type === "constrains")) dUse.add(e.to);
   for (const id of [...dUse]) for (const x of g.reach(id, "up")) if (g.byId.get(x)?.type === "use_case") dUse.add(x); // the broader use cases it refines
   const dRules = new Set(start.filter((n) => n.type === "rule").map((n) => n.id));
+  const code = start.filter((n) => n.type === "implementation").map((n) => n.id);
+  // Asked about a use case itself, every rule on it applies. Reached from code, only the ones that code has a part in.
+  const asked = [...dUse].filter((id) => !code.length || startIds.has(id));
   for (const e of live) {
-    if (e.type === "enforces" && startIds.has(e.from)) dRules.add(e.to);
-    if (e.type === "constrains" && dUse.has(e.to)) dRules.add(e.from);
+    if (e.type === "constrains" && asked.includes(e.to)) dRules.add(e.from);
     if (e.type === "about" && startIds.has(e.to)) dRules.add(e.from);
   }
+  const on = rulesOn(g, code, code.length ? dUse : []);
+  for (const id of on.here) dRules.add(id);
   const dConcepts = new Set(start.filter((n) => n.type === "concept").map((n) => n.id));
   for (const e of live) {
     if (e.type === "about" && dRules.has(e.from)) dConcepts.add(e.to);
@@ -111,6 +146,10 @@ export function scopeOf(g: Graph, ids: string[]): Scope {
       personas: nodesIn(dUp, "persona"),
       objectives: nodesIn(dUp, "objective"),
     },
+    elsewhere: [...on.elsewhere]
+      .filter(([id]) => !dRules.has(id))
+      .map(([id, by]) => ({ rule: g.byId.get(id)!, by: pick(by) }))
+      .sort((a, b) => sortByTitle(a.rule, b.rule)),
   };
 }
 

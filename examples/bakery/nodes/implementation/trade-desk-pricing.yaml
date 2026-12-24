@@ -1,8 +1,7 @@
 id: implementation:trade-desk-pricing
 type: implementation
 title: inc_pricing.asp
-status: proposed
-summary: TradeDesk's own include with fnGetTier(acctID), which works out an account's price tier from its last eight weeks of orders, and fnGetPrice(productID, tier).
+summary: Works out an account's price tier from what was delivered over the last eight weeks (fnGetTier). Looks up what a bread costs in a tier (fnGetPrice).
 also_called:
   - price rules
 library: true
@@ -10,31 +9,26 @@ repo: TradeDesk
 paths:
   - inc/inc_pricing.asp
 review:
-  author: sam
+  verified_at: 2026-12-24
   sources:
-    - survey:2026-12-09-tradedesk
     - code:TradeDesk/inc/inc_pricing.asp#fnGetTier
 links:
   - to: rule:tier-from-eight-week-volume
     type: enforces
-    status: proposed
-    evidence: inferred
-    note: fnGetTier() averages tblDeliveries.Qty over DateAdd("ww", -8, Date()).
+    note: Counts what was delivered over the last eight weeks.
+    at:
+      - inc/inc_pricing.asp
   - to: app:trade-desk
     type: part_of
-    status: proposed
   - to: implementation:classic-dates
     type: depends_on
-    status: proposed
     evidence: stated
     note: '<!--#include virtual="/includes/inc_dates.asp"--> at the top of inc_pricing.asp. Sam says /includes is the shared Includes folder on the office server.'
   - to: implementation:classic-db
     type: depends_on
-    status: proposed
     evidence: stated
     note: '<!--#include virtual="/includes/conn.asp"--> at the top of inc_pricing.asp. Sam says /includes is the shared Includes folder on the office server.'
   - to: concept:wholesale-price-tier
     type: reads
-    status: proposed
     evidence: inferred
     note: "fnGetTier() selects from tblTiers."

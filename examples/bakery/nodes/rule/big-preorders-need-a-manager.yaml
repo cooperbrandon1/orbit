@@ -1,0 +1,13 @@
+id: rule:big-preorders-need-a-manager
+type: rule
+title: Big preorders need a manager
+statement: A preorder over 200 items needs a store manager's approval.
+# Read out of the code. Nobody has said why, so a new version keeps it as it is.
+review:
+  author: sam
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Orders/Preorders/PreorderLimits.cs#Check
+links:
+  - to: use_case:place-preorder
+    type: constrains

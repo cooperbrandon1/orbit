@@ -1,0 +1,38 @@
+of: use_case:place-preorder
+read: 2026-12-24
+steps:
+  - id: choose
+    title: Choose what to order
+    person: Picks the items, a store and a pickup day.
+    system: Turns down a day the store doesn't bake, and more than 200 items without a manager's approval.
+    code:
+      - code:bakery-orders/src/Orders/Api/PreordersController.cs
+      - code:bakery-orders/src/Orders/Preorders/PreorderService.cs#PlaceAsync
+      - code:bakery-orders/src/Orders/Preorders/PreorderLimits.cs#Check
+      - code:bakery-orders/src/Production/BakeCalendar/BakeCalendarService.cs#ScheduleAsync
+    reads:
+      - orders-db.stores
+      - orders-db.store_closed_dates
+  - id: get-a-bake-day
+    title: Get a bake day
+    system: Moves the order to the next bake day if the store's cutoff has passed, by the store's own clock.
+    code:
+      - code:bakery-orders/src/Orders/Preorders/PreorderService.cs#PlaceAsync
+      - code:bakery-orders/src/Orders/Preorders/CutoffPolicy.cs#AssignBakeDay
+      - code:bakery-orders/src/Production/BakeCalendar/StoreBakeSchedule.cs
+  - id: pay
+    title: Pay
+    person: Pays by card.
+    system: Prices the order, takes off any holiday bundle, charges the card and saves the order.
+    code:
+      - code:bakery-orders/src/Orders/Preorders/PreorderService.cs#PlaceAsync
+      - code:bakery-orders/src/Orders/Preorders/PreorderPricing.cs#Total
+      - code:bakery-orders/src/Promotions/HolidayBundle/HolidayBundles.cs
+      - code:bakery-orders/src/Orders/Data/OrderRepository.cs#InsertAsync
+    calls:
+      - integration:paygate
+    reads:
+      - orders-db.products
+    changes:
+      - orders-db.preorders
+      - orders-db.preorder_lines

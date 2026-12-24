@@ -1,23 +1,19 @@
 id: implementation:sold-out-sync
 type: implementation
 title: Sold-out sync
-status: proposed
-summary: Marks items unavailable when preorders reach the planned quantity.
+summary: Takes an item off sale for a day once its preorders reach the plan, whatever is on the shelf.
 repo: bakery-orders
 paths:
   - src/Inventory/SoldOut/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:mark-item-sold-out
-    type: realizes
-    status: proposed
   - to: rule:sold-out-when-reserved
     type: enforces
-    status: proposed
+    note: Takes an item off sale once its preorders reach the plan, whatever is on the shelf.
+    at:
+      - src/Inventory/SoldOut/SoldOutRule.cs
   - to: implementation:bake-calendar
     type: depends_on
-    status: proposed
   - to: app:store-till
     type: part_of
-    status: proposed

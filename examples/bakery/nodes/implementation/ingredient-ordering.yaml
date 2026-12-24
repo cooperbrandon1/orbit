@@ -1,26 +1,21 @@
 id: implementation:ingredient-ordering
 type: implementation
 title: Ingredient ordering
-status: proposed
-summary: Builds supplier orders from par levels and upcoming bakes.
+summary: Tops each ingredient up to its level for the next three bake days, less what's on hand. Sends the order to FlourCo.
 repo: bakery-orders
 paths:
   - src/Production/Ingredients/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:order-ingredients
-    type: realizes
-    status: proposed
   - to: rule:top-up-to-par
     type: enforces
-    status: proposed
+    note: Tops each ingredient up for the next three bake days, less what's on hand.
+    at:
+      - src/Production/Ingredients/ParOrder.cs
   - to: integration:flourco
     type: depends_on
-    status: proposed
   - to: implementation:bake-calendar
     type: depends_on
-    status: proposed
   - to: app:back-office
     type: part_of
-    status: proposed

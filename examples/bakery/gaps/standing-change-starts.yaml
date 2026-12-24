@@ -1,0 +1,17 @@
+id: gap:standing-change-starts
+question: When does a change to a standing order start?
+category: business
+status: open
+about:
+  - rule:standing-changes-after-cutoff
+options:
+  # What the rule says now, so it needs no words of its own.
+  - says: After the next cutoff
+    code:
+      - code:bakery-orders/src/Wholesale/Portal/StandingOrderChange.cs#EffectiveFrom
+  - says: Straight away
+    code:
+      - code:TradeDesk/orders/edit.asp
+    rule: A change to a standing order starts straight away.
+route_to: rosa
+raised_by: sam

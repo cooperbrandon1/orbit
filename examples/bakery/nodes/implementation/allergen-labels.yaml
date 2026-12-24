@@ -1,20 +1,19 @@
 id: implementation:allergen-labels
 type: implementation
 title: Allergen label printing
-status: proposed
-summary: Prints shelf and box labels from current recipes.
+summary: Prints shelf and box labels. Takes the allergens from the ingredients of the recipe an item is baked from now, never from an old label. Can print a new shelf label in every store when a recipe changes.
 repo: bakery-orders
 paths:
   - src/Labels/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
   - to: rule:label-allergens-from-current-recipe
     type: enforces
-    status: proposed
+    note: Reads the allergens from the ingredients of the current recipe.
+    at:
+      - src/Labels/AllergenLabel.cs
   - to: integration:labelwise
     type: depends_on
-    status: proposed
   - to: app:back-office
     type: part_of
-    status: proposed

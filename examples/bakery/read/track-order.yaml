@@ -1,0 +1,19 @@
+of: use_case:track-order
+read: 2026-12-24
+steps:
+  - id: open-the-page
+    title: Open the tracking page
+    person: Follows the link with the order's number.
+    system: Asks the Preorder API where the order is.
+    code:
+      - code:bakery-web/src/Web/Tracking/StatusClient.ts#fetchStatus
+      - code:bakery-orders/src/Orders/Api/PreordersController.cs
+      - code:bakery-orders/src/Orders/Data/OrderRepository.cs#GetAsync
+    reads:
+      - orders-db.preorders
+  - id: read-where-it-is
+    title: Read where it is
+    system: Says whether it's baking, ready or on its way. A delivery comes within 90 minutes of a start time.
+    code:
+      - code:bakery-web/src/Web/Tracking/TrackingPage.ts
+      - code:bakery-web/src/Web/Tracking/TrackingCopy.ts#TRACKING_COPY

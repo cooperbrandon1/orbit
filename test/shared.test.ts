@@ -4,7 +4,7 @@ import { EXAMPLE, memRepo } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { validate } from "../src/validate.js";
-import { listData } from "../src/list.js";
+import { pagesData } from "../src/pages.js";
 import { usersOf } from "../src/databases.js";
 import { appsBuilding, sharedCode, sharedIds, sharedText } from "../src/shared.js";
 import { blast, blastText, systemView } from "../src/system.js";
@@ -50,14 +50,13 @@ test("shared code says which apps build it in, which app it belongs to, and what
   assert.deepEqual(pricing.belongsTo.map((a) => a.id), ["app:trade-desk"]);
   assert.deepEqual(pricing.builds.map((n) => n.id), ["implementation:classic-db", "implementation:classic-dates"]);
   const dates = all.get("implementation:classic-dates")!;
-  assert.equal(dates.knownFalse.length, 1);
-  assert.equal(dates.knownFalse[0].to, "rule:sales-day-closes-at-3am");
+  assert.deepEqual(dates.wrong.map((w) => [w.rule?.id, w.does]), [["rule:sales-day-closes-at-3am", "At midnight, by the server's clock"]]);
   assert.deepEqual(all.get("implementation:classic-db")!.databases.map((d) => d.id), ["database:trade-desk-db"]);
 
   const text = sharedText(bakery());
   assert.match(text, /^4 libraries are built into more than one app\./);
   assert.match(text, /inc_pricing\.asp .*\n  Built into 2 apps: Price book, Trade desk\n  Belongs to Trade desk; Price book reaches into it\.\n  Builds in: conn\.asp, inc_dates\.asp/);
-  assert.match(text, /Known false: inc_dates\.asp does not enforce A sales day closes at 3 a\.m\. GetBusinessDay\(\)/);
+  assert.match(text, /Known false: When does a sales day end\? "At 3 a\.m\., store time" \(Priya decided, 2026-12-09\)\. inc_dates\.asp \(Includes\/inc_dates\.asp#GetBusinessDay\) does something else/);
   assert.match(text, /Port order .*\n  1\. Bakery\.Common, conn\.asp, inc_dates\.asp\n  2\. inc_pricing\.asp$/);
 });
 
@@ -125,8 +124,8 @@ test("a database a library uses is shared by every app that builds the library i
 });
 
 test("a library's page names the apps that share it", () => {
-  const page = listData(bakery(), "").pages.find((p) => p.id === "implementation:classic-db")!;
-  const shared = page.derived.find((d) => d.heading === "Shared by these apps")!;
+  const page = pagesData(bakery(), "").pages.find((p) => p.id === "implementation:classic-db")!;
+  const shared = page.sections.find((d) => d.heading === "Shared by these apps")!;
   assert.deepEqual(shared.items.map((i) => i.id), ["app:price-book", "app:trade-desk"]);
 });
 
@@ -140,9 +139,9 @@ test("library is true or false, only on code, and a library has no server of its
 });
 
 test("an app's page lists the libraries it builds in and what else shares them, and links to its place in System", () => {
-  const d = listData(bakery(), "");
+  const d = pagesData(bakery(), "");
   const desk = d.pages.find((p) => p.id === "app:trade-desk")!;
-  const libs = desk.derived.find((s) => s.heading === "Libraries it builds in")!;
+  const libs = desk.sections.find((s) => s.heading === "Libraries it builds in")!;
   // Its own inc_pricing.asp is under "Built from"; what it builds in from elsewhere is listed here.
   assert.deepEqual(libs.items.map((i) => i.id), ["implementation:classic-db", "implementation:classic-dates", "implementation:classic-mail"]);
   assert.equal((libs.items[0] as { note?: string }).note, "also in Price book");

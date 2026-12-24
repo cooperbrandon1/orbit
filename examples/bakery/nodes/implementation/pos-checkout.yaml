@@ -1,32 +1,27 @@
 id: implementation:pos-checkout
 type: implementation
 title: Counter checkout
-status: proposed
-summary: The point-of-sale app cashiers use to take payment.
+summary: Works out the tax and what's due. Takes card, cash, gift card or points, in any mix, once they cover what's due. Saves the sale and how it was paid, and adds points if there's an email on it.
 repo: bakery-orders
 paths:
   - src/Pos/**
 review:
-  author: sam
+  verified_at: 2026-12-24
 links:
-  - to: use_case:pay-at-counter
-    type: realizes
-    status: proposed
   - to: implementation:loyalty-service
     type: depends_on
-    status: proposed
   - to: implementation:gift-card-service
     type: depends_on
-    status: proposed
   - to: integration:paygate
     type: depends_on
-    status: proposed
   - to: integration:taxcalc
     type: depends_on
-    status: proposed
   - to: app:store-till
     type: part_of
-    status: proposed
   - to: database:orders-db
     type: uses
-    status: proposed
+  - to: rule:split-a-sale-across-tenders
+    type: enforces
+    note: Takes any mix that covers what's due.
+    at:
+      - src/Pos/Basket.cs

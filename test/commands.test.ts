@@ -13,7 +13,8 @@ import { agendaMarkdown, contextMarkdown, questions } from "../src/commands.js";
 import { search } from "../src/search.js";
 import { affected, affectedMarkdown } from "../src/affected.js";
 import { diffAgainst, diffRepos } from "../src/diff.js";
-import { mapData, renderMap } from "../src/viz.js";
+import { pagesData } from "../src/pages.js";
+import { renderMap } from "../src/viz.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { validate } from "../src/validate.js";
@@ -37,13 +38,16 @@ test("coverage finds dark code, orphans, unenforced rules and known false", () =
 
 test("the bakery example keeps its known numbers", () => {
   const c = coverage(new Graph(load(EXAMPLE)));
-  assert.equal(c.codeToPersona.percent, 92);
-  assert.deepEqual(c.darkCode.sort(), ["implementation:legacy-cutoff-check", "implementation:nightly-cleanup"]);
-  // The report mailer is explained only by a use case read out of its code, which nobody has said yet.
-  assert.deepEqual(c.inferredOnly, ["implementation:report-mailer"]);
+  assert.equal(c.codeToPersona.percent, 97);
+  assert.deepEqual(c.darkCode, ["implementation:nightly-cleanup"]);
+  assert.deepEqual([c.read.hit, c.read.total], [27, 28], "the weekly box isn't built, so there is nothing to read");
+  assert.deepEqual([c.decided.hit, c.decided.total], [3, 11]);
   assert.deepEqual(c.orphanedUseCases, ["use_case:subscribe-weekly-box"]);
   assert.deepEqual(c.orphanedObjectives, ["objective:open-a-third-store"]);
-  assert.equal(c.contradictions.length, 3);
+  assert.deepEqual(c.unenforcedRules, []);
+  // Known false is what is left of a side nobody picked.
+  assert.equal(c.contradictions.length, 0);
+  assert.deepEqual([...new Set(c.wrong.map((w) => w.code.id))].sort(), ["implementation:classic-dates", "implementation:legacy-cutoff-check", "implementation:legacy-points-calc", "implementation:month-end-export", "implementation:price-book-pages", "implementation:report-mailer", "implementation:trade-desk-invoices"]);
 });
 
 test("scope gathers the rules, terms, people and objectives around code", () => {
@@ -60,7 +64,7 @@ test("context puts known-false claims before the rules an agent must follow", ()
   const f = md.indexOf("## Known false"), r = md.indexOf("## Rules that apply");
   assert.ok(f > 0 && r > f);
   assert.match(md, /Old tax helper does not enforce Tax is added at checkout/);
-  assert.match(md, /\*\*Single source\*\* Tax is added at checkout/);
+  assert.match(md, /\*\*Single source\*\*.* Tax is added at checkout/);
 });
 
 test("context gives what the code is tied to in full and only names what it reaches through dependents", () => {
@@ -68,23 +72,39 @@ test("context gives what the code is tied to in full and only names what it reac
   const rules = md.slice(md.indexOf("## Rules that apply"), md.indexOf("## Concepts"));
   assert.match(rules, /Late orders move to the next bake day/);
   assert.doesNotMatch(rules, /two-hour delivery windows/, "a rule on another feature is not handed over as if it applied here");
-  const far = md.slice(md.indexOf("## Also reached"));
-  assert.match(far, /rule:promise-two-hour-windows/);
-  assert.match(far, /use_case:cancel-order/);
+  assert.match(md.slice(md.indexOf("## Also reached")), /use_case:plan-daily-bake/);
   // A shared library is tied to nothing itself, so everything it reaches still comes in full.
   assert.match(contextMarkdown(fixtureGraph(), ["implementation:price-lib"]), /## Rules that apply[\s\S]*Tax is added at checkout/);
 });
 
+test("code shared by many use cases gets the rules it has a part in, and is told who follows the others", () => {
+  const g = new Graph(load(EXAMPLE));
+  const md = contextMarkdown(g, ["implementation:preorder-api"]);
+  const others = md.slice(md.indexOf("## Rules other code follows here"), md.indexOf("## Also reached"));
+  assert.match(others, /- Promise two-hour delivery windows \(`rule:promise-two-hour-windows`\): Order tracking page, Route planner/);
+  assert.doesNotMatch(md, /How long is a delivery window/, "it takes no side in this, so it needn't wait for the answer");
+  // Asked about the use case, every rule on it comes in full, and so does everything to decide on it.
+  const use = contextMarkdown(g, ["use_case:track-order"]);
+  assert.match(use, /Promise two-hour delivery windows: Deliveries are promised as a two-hour window/);
+  assert.match(use, /How long is a delivery window/);
+  // A pull request is told the same way.
+  const a = affected(g, ["src/Orders/Data/OrderRepository.cs"], "bakery-orders").governedBy.map((r) => r.id);
+  assert.ok(a.includes("rule:late-orders-move-to-next-bake") && !a.includes("rule:promise-two-hour-windows"), a.join(" "));
+  // What a library does is what the code that builds it in does.
+  assert.ok(scopeOf(g, ["implementation:price-book-pages"]).direct.rules.some((r) => r.id === "rule:tier-from-eight-week-volume"));
+});
+
 test("trace lists the shortest paths first", () => {
   const paths = new Graph(load(EXAMPLE)).pathsUp("implementation:preorder-api");
-  assert.deepEqual(paths[0], ["implementation:preorder-api", "use_case:place-preorder", "persona:online-customer"]);
+  assert.ok(paths.some((p) => p.join() === "implementation:preorder-api,use_case:place-preorder,persona:online-customer"));
+  assert.equal(paths[0].length, 3);
   for (let i = 1; i < paths.length; i++) assert.ok(paths[i].length >= paths[i - 1].length);
 });
 
 test("coverage separates what the map claims from what it can vouch for", () => {
   const c = coverage(fixtureGraph());
   assert.equal(c.codeToPersona.hit, 2, "the checkout API, and the price library through a proposed link");
-  assert.equal(c.codeToPersonaReviewed.hit, 1, "only the checkout API gets there on confirmed links");
+  assert.deepEqual([c.reviewed.hit, c.reviewed.total], [3, 8], "what was read from code or is a third party needs nobody to vouch for it");
 });
 
 test("affected separates what code delivers from what it reaches through dependents", () => {
@@ -135,7 +155,7 @@ test("search ranks title matches first", () => {
 test("questions include recorded gaps and the ones the map's shape raises", () => {
   const qs = questions(fixtureGraph());
   const kinds = new Set<string>(qs.map((q) => q.kind));
-  for (const k of ["Open question", "Known false", "Single source", "Dark code", "Nothing implements", "Nothing advances", "Unenforced rule"]) assert.ok(kinds.has(k), k);
+  for (const k of ["Open question", "Single source", "Dark code", "Nothing implements", "Nothing advances", "Unenforced rule"]) assert.ok(kinds.has(k), k);
   assert.ok(qs.some((q) => q.routeTo === "cy" && q.text.includes("gift wrap")));
 });
 
@@ -154,13 +174,13 @@ test("a survey starts from what the map expects, then lists what is gone and wha
   assert.deepEqual(s.wanting.useCases.map((n) => n.id), ["use_case:gift-wrap"]);
   assert.deepEqual(s.wanting.rules.map((n) => n.id), ["rule:wrap-fee"]);
   assert.deepEqual(s.gone.map((x) => x.node.id), ["implementation:old-tax"]);
-  assert.deepEqual(s.mapped.map((x) => [x.node.id, x.traces]), [["implementation:checkout-api", "reviewed"], ["implementation:price-lib", "unreviewed"]]);
+  assert.deepEqual(s.mapped.map((x) => [x.node.id, x.traces]), [["implementation:checkout-api", true], ["implementation:price-lib", true]]);
   assert.deepEqual(s.unmapped.map((u) => [u.dir, u.files]), [["src/Reports/", 2], ["(top level)", 1]]);
   const text = surveyText(g, s);
   assert.ok(text.indexOf("Start here") < text.indexOf("Not on the map"), "the business comes before the code");
   assert.deepEqual(survey(g, ["src/Checkout/Pay.ts"], "other-repo").gone, [], "code named for another repo is not called gone");
   const empty = new Graph(memRepo([]));
-  assert.match(surveyText(empty, survey(empty, ["src/a.ts"])), /holds no business knowledge yet.*Start with an interview/);
+  assert.match(surveyText(empty, survey(empty, ["src/a.ts"])), /Nothing is on the map yet about what people do here\. Read it out of the code/);
 });
 
 const code = (slug: string, repo: string, links: Record<string, unknown>[] = [], more: Record<string, unknown> = {}) => ({
@@ -197,14 +217,14 @@ test("parity counts business knowledge carried from one system to another, not f
     code("new-pay", "new", [{ to: "use_case:pay", type: "realizes", status: "proposed" }]),
   ]));
   const p = parity(g, "old", "new");
-  assert.deepEqual(p.carried.map((r) => [r.node.id, r.toReviewed]), [["use_case:pay", false]]);
+  assert.deepEqual(p.carried.map((r) => r.node.id), ["use_case:pay"]);
   assert.deepEqual(p.missing.map((r) => r.node.id), ["rule:tax"], "the old app and its database aren't knowledge to carry over");
   assert.deepEqual(p.knownFalse.map((k) => k.node.id), ["rule:rounding"]);
   assert.deepEqual(p.thirdParties.map((n) => n.id), ["integration:bank"]);
   const text = parityText(g, p);
   assert.match(text, /old → new: 1 of 2 carried over/);
   assert.ok(text.indexOf("Known false in old") < text.indexOf("Not carried over yet"));
-  assert.match(text, /claimed, not reviewed/);
+  assert.match(text, /Carried over \(1\):\n {2}pay \(Use case, Unreviewed\): old-pay → new-pay/);
   assert.match(parityText(g, parity(g, "nowhere", "new")), /^No code on the map has `repo: nowhere`\. Repos on the map: new, old\.$/);
   const start = parityText(g, parity(g, "old", "newer"));
   assert.match(start, /^old → newer: 0 of 2 carried over\nNo code on the map has `repo: newer` yet\. If it should, check the spelling\. Repos on the map: new, old\.\n/);
@@ -250,9 +270,9 @@ test("code read at a commit is compared exactly, and code read from another copy
   assert.deepEqual(d.changed.map((r) => [r.node.id, r.at, r.commits, r.last, r.elsewhere]), [["implementation:pay", "aaaaaaa", 2, "2026-03-02", undefined], ["implementation:mail", "bbbbbbb", 0, undefined, ["staging"]]]);
   assert.deepEqual([d.checked, d.unknown.map((u) => u.at)], [5, ["ccccccc"]]);
   const text = driftText(g, d);
-  assert.match(text, /^Code changed since the map was last checked against it \(1 of 5\):\n\npay .*\n {2}checked 2026-03-01 at aaaaaaa; 2 commits since, latest 2026-03-02\n {2}pay\/Card\.cs, pay\/Tax\.cs\n.*\n {2}Steps in those files: Order a cake: 1\. Pay \(Inferred\)\n\n/);
+  assert.match(text, /^Code changed since the map was last checked against it \(1 of 5\):\n\npay .*\n {2}checked 2026-03-01 at aaaaaaa; 2 commits since, latest 2026-03-02\n {2}pay\/Card\.cs, pay\/Tax\.cs\n.*\n {2}Steps in those files: Order a cake: 1\. Pay\n\n/);
   assert.match(text, /Read from another copy of the code, and different in this one \(1 of 5\)\. .*\n\nmail .*\n {2}read 2026-03-05 at bbbbbbb, which is on staging and not in this copy\n {2}mail\/Send\.cs/);
-  assert.match(text, /Not compared, read at a commit this repo doesn't have \(1\): scan \(Unreviewed\) at ccccccc\n/);
+  assert.match(text, /Not compared, read at a commit this repo doesn't have \(1\): scan at ccccccc\n/);
 });
 
 test("validate says when the day code was read isn't one drift can use", () => {
@@ -264,7 +284,7 @@ test("drift says when it compared nothing, instead of that nothing changed", () 
   const g = new Graph(memRepo([code("pay", "shop"), code("mail", "shop", [], { status: "confirmed", review: { author: "dev", reviewed_by: ["ben"], sources: ["code:shop"] } })]));
   const text = driftText(g, drift(g, () => [{ date: "2026-04-02", files: ["pay/Tax.cs"] }]));
   assert.match(text, /^Nothing was compared: no code on the map says when it was last checked/);
-  assert.match(text, /Not compared, with no `review\.verified_at` \(2\): mail \(Reviewed\), pay \(Unreviewed\)/, "unconfirmed code counts too, after confirmed");
+  assert.match(text, /Not compared, with no `review\.verified_at` \(2\): mail, pay/);
   assert.doesNotMatch(text, /No code has changed/);
   assert.match(driftText(g, drift(g, () => [], "elsewhere")), /^Nothing was compared: no code on the map with `paths` is in this repo\./);
 });
@@ -275,7 +295,23 @@ test("drift names the steps that run in the files that changed", () => {
     code("pay", "shop", [{ to: "use_case:order", type: "realizes", status: "proposed" }], { review: { author: "sam", verified_at: "2026-03-01" } }),
     { id: "use_case:order", type: "use_case", title: "Order a cake", status: "proposed", summary: "s", review: { author: "ana" }, steps },
   ]));
-  assert.match(driftText(g, drift(g, () => [{ date: "2026-04-02", files: ["pay/Card.cs"] }])), /Steps in those files: Order a cake: 2\. Pay \(Inferred\)/);
+  assert.match(driftText(g, drift(g, () => [{ date: "2026-04-02", files: ["pay/Card.cs"] }])), /Steps in those files: Order a cake: 2\. Pay/);
+});
+
+test("a use case is read again when a file its steps run in has changed, and only then", () => {
+  const order = (reading: string) => ({ "read/order.yaml": reading });
+  const docs = [code("pay", "shop"), { id: "use_case:order", type: "use_case", title: "Order a cake", status: "proposed", summary: "s", review: { author: "ana" } }];
+  const steps = "steps:\n  - id: pick\n    title: Pick a cake\n    code: [code:shop/pay/Pick.cs]\n  - id: pay\n    title: Pay\n    code: ['code:shop/pay/Card.cs#Charge', code:other/x.cs]\n";
+  const byDay = new Graph(memRepo(docs, order(`of: use_case:order\nread: 2026-03-01\n${steps}`)));
+  const asked: string[] = [];
+  const d = drift(byDay, (day) => (asked.push(day), [{ date: "2026-04-02", files: ["pay/Card.cs"] }, { date: "2026-03-01", files: ["pay/Pick.cs"] }]), "shop");
+  assert.deepEqual(d.again.map((r) => [r.useCase.id, r.on, r.files, r.steps.map((s) => s.step.id)]), [["use_case:order", "2026-03-01", ["pay/Card.cs"], ["pay"]]]);
+  assert.deepEqual(asked, ["2026-03-01"]);
+  assert.match(driftText(byDay, d), /^Read these again: the code isn't what it was when they were read \(1 of 1\):\n\nOrder a cake {2}use_case:order\n {2}read 2026-03-01; changed since: pay\/Card\.cs\n {2}2\. Pay/);
+  const at = new Graph(memRepo(docs, order(`of: use_case:order\nread: 2026-03-01\ncommits: {shop: "1234567"}\n${steps}`)));
+  assert.deepEqual(drift(at, () => [], "shop", () => ({ files: ["pay/Tax.cs"], commits: [] })).again, [], "another file changed");
+  assert.deepEqual(drift(at, () => [], "shop", () => undefined).unknown.map((u) => u.at), ["1234567"]);
+  assert.equal(drift(at, () => [], "elsewhere").readings, 0);
 });
 
 test("unreviewed knowledge from documents is flagged for a double-check with the document's date, oldest first", () => {
@@ -369,12 +405,12 @@ test("diff --base reads the knowledge repo from git history", () => {
 
 // ------------------------------------------------------------ the map
 
-test("map data carries trust words, link directions and coverage", () => {
-  const d = mapData(fixtureGraph());
-  assert.equal(d.nodes.length, 12);
-  assert.equal(d.links.depends_on.up, "reverse");
-  assert.equal(d.nodes.find((n) => n.id === "rule:tax-at-checkout")!.trust, "single-source");
-  assert.equal(d.coverage.darkCode.length, 1);
+test("the pages say who stands behind what people said, and nothing of the kind about code", () => {
+  const d = pagesData(fixtureGraph(), "");
+  assert.equal(d.pages.length, 12);
+  assert.deepEqual(d.pages.find((n) => n.id === "rule:tax-at-checkout")!.backers.map((b) => b.by), ["cy"]);
+  const code = d.pages.find((n) => n.id === "implementation:checkout-api")!;
+  assert.deepEqual([code.backers, code.state], [[], null]);
 });
 
 test("the map is one file with the data embedded safely", () => {
@@ -382,8 +418,8 @@ test("the map is one file with the data embedded safely", () => {
   const html = renderMap(new Graph(repo));
   assert.ok(html.startsWith("<!doctype html>"));
   assert.ok(!/__ORBIT_[A-Z_]+__/.test(html));
-  // The map's data and script, then the List view's data and script.
-  assert.equal(html.match(/<\/script>/g)!.length, 4);
+  // The theme before anything is drawn, then System's data and script, then the pages' data and script.
+  assert.equal(html.match(/<\/script>/g)!.length, 5);
   assert.match(html, /Bad \\u003c\/script> title/);
 });
 
@@ -433,7 +469,7 @@ test("survey and drift read a real code repo", () => {
   assert.equal(s.code, 0);
   assert.equal(run("survey", kb, "--code-dir", shop, "--repo", "shop", "--strict").code, 1);
   const d = run("drift", kb, "--code-dir", shop);
-  assert.match(d.out, /Checkout API \(Reviewed\)/);
+  assert.match(d.out, /Checkout API {2}implementation:checkout-api/);
   assert.match(d.out, /checked 2026-01-10; 1 commit since, latest 2026-02-20/);
   assert.match(d.out, /Re-check what rests on it: Check out .*Tax is added at checkout \(Single source\)/);
   // Two copies of one app, the old way they come: production first, then staging on a branch from it.
@@ -462,7 +498,7 @@ test("survey and drift read a real code repo", () => {
   writeFileSync(join(both, "shop/src/Checkout/Pay.ts"), "four");
   outer("commit", "-qam", "change pay");
   assert.match(run("drift", kb, "--code-dir", join(both, "shop"), "--repo", "shop").out, /1 commit since, .*\n {2}src\/Checkout\/Pay\.ts/);
-  assert.match(run("affected", kb, "--from-git", from, "--code-dir", join(both, "shop"), "--repo", "shop").out, /Checkout API \(Reviewed\): src\/Checkout\/Pay\.ts/);
+  assert.match(run("affected", kb, "--from-git", from, "--code-dir", join(both, "shop"), "--repo", "shop").out, /Checkout API: src\/Checkout\/Pay\.ts/);
   const loose = join(dir, "loose");
   execFileSync("mkdir", ["-p", loose]);
   assert.equal(run("drift", kb, "--code-dir", loose).code, 2, "a folder with no git history has nothing to compare with");
@@ -471,10 +507,6 @@ test("survey and drift read a real code repo", () => {
 test("today is the day where this runs, not the day in UTC", () => {
   assert.equal(today(new Date(2026, 11, 24, 23, 59)), "2026-12-24");
   assert.equal(today(new Date(2026, 0, 3, 0, 1)), "2026-01-03");
-});
-
-test("fixture node count stays in step with the helpers", () => {
-  assert.equal(fixture().nodes.length, mapData(fixtureGraph()).nodes.length);
 });
 
 test("init lays out a knowledge repo and never overwrites", () => {

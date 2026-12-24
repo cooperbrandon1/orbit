@@ -1,0 +1,13 @@
+id: gap:why-schedule-staff
+kind: why
+question: Why build the week's shifts from the bake plan?
+guess: So nobody is paid to bake on a day with nothing to bake.
+notes: There's only a bake shift when something is planned.
+category: business
+status: open
+about:
+  - use_case:schedule-staff
+route_to: rosa
+raised_by: sam
+sources:
+  - code:bakery-orders/src/Staff/Planning/ShiftPlan.cs#ForDay

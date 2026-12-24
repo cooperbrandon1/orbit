@@ -12,6 +12,18 @@ Orbit records what a team knows as a graph of small YAML files. Every piece of c
 
 Rules and concepts are not the bottom rung. Rules constrain use cases and are enforced by code; concepts are the vocabulary rules are written in. They govern every layer at once.
 
+A map keeps two kinds of knowledge apart, because they are found out in different ways:
+
+| | What it does | What it should do, and why |
+|---|---|---|
+| Comes from | The code, the logs and the database, read by an agent | People, and documents somebody stands behind |
+| Lives in | `read/`, and the code and third-party nodes in `nodes/` | The other nodes in `nodes/`, and the answers in `gaps/` |
+| Carries | The day and the commit it was read at | Who said it, when, and who agreed |
+| Wrong when | The code changed (`orbit drift`), or it was read badly. Read it again | Somebody says otherwise |
+| Reviewed by | Nobody. `orbit survey --strict` holds it against the code | Somebody other than whoever said it |
+
+Where the two disagree, or the code disagrees with itself, one question holds both sides and [a person picks](#what-people-decide). Whatever nobody asks about stays the way the code has it, in a new version too.
+
 "Roles" is the layer's name; the node type is `persona`, so it is never confused with access-control roles.
 
 ## Node types
@@ -20,11 +32,11 @@ Rules and concepts are not the bottom rung. Rules constrain use cases and are en
 |---|---|---|
 | `objective` | `summary` | `measure` (how you would know it is working), `owner` |
 | `persona` | `summary` | |
-| `use_case` | `summary` | `goal` (what the person wants, in their words), `steps` and `traffic` (see "Steps and traffic") |
+| `use_case` | `summary` | `goal` (what the person wants, in their words). How it is done is in its reading (see "What the code does") |
 | `rule` | `statement` (one sentence someone could test) | `rationale`, `caveats`, `applies_when`, `owner` |
 | `concept` | `definition` | `also_called` (other words people use for it) |
 | `app` | `summary` | `also_called` (the other names people use for it), `owner` (who knows the work in it), `hosts` |
-| `implementation` | `summary` | `repo`, `paths` (globs, used by `orbit affected`), `library` (true for code that only runs inside what builds it in; see "Shared code"), `endpoints`, `calls`, `hosts` (see "Calls between repos") |
+| `implementation` | `summary` (what it does, a sentence for each thing) | `repo`, `paths` (globs, used by `orbit affected`), `library` (true for code that only runs inside what builds it in; see "Shared code"), `endpoints`, `calls`, `hosts` (see "Calls between repos") |
 | `integration` | `summary` | `endpoints`, `hosts` |
 | `server` | `summary` | `hosts` (names it is reached at), `os`, `platform`, `hosting`, `environment` (production, test…), `also_called` (other names people use) |
 | `database` | `summary` | `engine` (the product it runs on, like PostgreSQL), `environment`, `also_called` |
@@ -35,7 +47,7 @@ Every node also has `id` (`<type>:<slug>`, matching the file `nodes/<type>/<slug
 
 A concept's definition comes along with whatever uses its name. `orbit context` looks for each concept's title and its `also_called` names in the text it hands over (the use case, its steps, the rules on it) and adds the definitions, so terms need no links of their own. The links to a concept say more than that a word appears: a rule is `about` it, code `implements`, `reads` or `writes` it.
 
-An app is what a user would name: the Trade desk, the online shop, the driver app, an API outside developers call. People say app, system, site, portal or API for the same idea, so a node has one title and lists the other names in `also_called`, which search matches as well as the title. A name only engineers use (a service, a worker, a queue processor) is code that is `part_of` an app. Apps group use cases and code sideways: one app holds many use cases and many pieces of code, a use case can happen in several apps, and the why chain still runs from code straight to the use case it realizes, so apps never change coverage or the "why" sentences. A knowledge repo that says "System" can rename the type in its config (`types: [{ id: app, layer: implementation, label: System, plural: Systems, required: [summary] }]`); the map, its Home pages and the CLI use that word. Apps are optional.
+An app is what a user would name: the Trade desk, the online shop, the driver app, an API outside developers call. People say app, system, site, portal or API for the same idea, so a node has one title and lists the other names in `also_called`, which search matches as well as the title. A name only engineers use (a service, a worker, a queue processor) is code that is `part_of` an app. Apps group use cases and code sideways: one app holds many use cases and many pieces of code, a use case can happen in several apps, and the why chain still runs from code straight to the use case it realizes, so apps never change coverage or the "why" sentences. A knowledge repo that says "System" can rename the type in its config (`types: [{ id: app, layer: implementation, label: System, plural: Systems, required: [summary] }]`); the map and the CLI use that word. Apps are optional.
 
 A server is a machine or hosting service that apps and code run on: a VM, a box in an office, a cloud web host. Code and apps `runs_on` it. The link points down, so a server sits under what runs on it: its "why" sentences read up through the code ("Office server runs Nightly cleanup job, which delivers …"), `orbit trace` from a server reaches the people a patch or an outage would touch, and `orbit servers` lists every server with the apps and code on it. An app counts as on a server when it runs there itself or when code that belongs to it does. Link the app when nobody has mapped its code yet. Servers come from people and documents, never from a survey: the same deployment config points at different machines in each environment. A repo that says "Host" or "Machine" can rename the type in its config. Servers are optional; once a map has one, `orbit gaps` asks where each app runs and what runs on each server. What a server is: any name will do for the title, a made-up one included, and `also_called` holds the rest; `hosts` lists names it is reached at (`web-01.bakery.example`), never a network address; `os` its operating system ("Linux"); `platform` what it runs apps on, a line or a list ("nginx", "Node"), both without versions; `hosting` where it lives and who provides it ("Rented VM, CloudCo"); `environment` which one it serves. These are the server's own, not what is deployed to it: the version of an app on a server changes with every deploy, and the deploy pipeline already knows it. A server's `hosts` count for the code and apps that run on it, so `orbit calls` can tie a request to the server it reaches (see "Calls between repos").
 
@@ -55,26 +67,33 @@ A library has no server of its own; `validate` warns about a `runs_on` from one.
 
 The file-by-file include graph is not kept on the map. It changes with every edit, and a stale one looks like fact. The map keeps one code node per library and the links between pieces of code, which is what blast radius and port order need.
 
-## Steps and traffic
+## What the code does
 
-A use case says what someone does and why. `steps` says how, in order, and `traffic` says how often people were seen doing it.
+A use case says what someone comes to get done. Its reading says how, step by step, as read from the code: `read/<use-case-slug>.yaml`, one file for each use case.
 
 ```yaml
-# Place a standing order
+of: use_case:place-standing-order
+read: 2026-12-24                 # the day the code was read
+commits:
+  TradeDesk: "3f2a9c1d20"        # and the commit, for each repo that has one
+nothing_in: [app:kitchen-display]  # apps whose code was read and that don't do this
 steps:
   - id: set-up
-    title: Set up the order
     app: app:trade-desk          # needed when the use case happens in more than one app
-    evidence: inferred           # read out of code or logs; leave it out when a person described the step
+    title: Set up the order
     person: Picks a bread, how many loaves a week and a delivery day, and saves.
-    system: Saves the order and starts it on the next bake day.
-    code: [code:TradeDesk/orders/standing.asp]
+    system: Shows the account's tier and prices, saves the order and starts it the next day.
+    code:
+      - code:TradeDesk/orders/standing.asp
+      - code:Includes/inc_dates.asp#GetNextBakeDay
+    reads: [trade-desk-db.tblProducts, trade-desk-db.tblPrices]
+    changes: [trade-desk-db.tblStandingOrders]
+    calls: [integration:mailpost]
     at: [/tradedesk/orders/standing.asp]
   - id: change-or-pause
-    title: Change or pause it
     app: app:trade-desk
-    side_trip: true              # something people may do from the step before it
-    evidence: inferred
+    title: Change or pause it
+    when: something about it has to change
     code: [code:TradeDesk/orders/edit.asp]
 traffic:
   - source: Web server logs, office server
@@ -86,18 +105,75 @@ traffic:
     arrives_from: { Trade desk sign-in: 171 }
 ```
 
-- **Steps live on the use case**, not as nodes: a step means nothing without its journey. The order in the file is the order people go in.
-- **`app`** keeps an old app's steps apart from its replacement's. Each app reads as its own journey on the same page.
+- **Nobody writes in `read/` by hand.** Reading the code again replaces the file, so what people said is kept somewhere else and never touched by it. `orbit diff` lists what was read again and asks nobody to review it. `orbit init` marks the folder as generated, so GitHub folds it in a pull request.
+- **The order in the file** is the order people go in. A step with **`when`** only happens sometimes; the words read on from "When".
 - **`person`** is what the person does, from their side; **`system`** is what happens in answer.
-- **`code`** is written the way `review.sources` writes it. `orbit survey --strict` fails when the file or symbol is gone, and `orbit affected` says which steps a change is in. Name a symbol, not a line number.
+- **`code`** is every file the step runs, with the function when a file holds several. Code a step runs delivers the use case, so nobody links the two as well. A library doesn't: it is reached through the code that builds it in.
+- **`reads` and `changes`** name tables, each after its database: `trade-desk-db.tblTiers`. The names come from the code, so they are kept current by reading it again. A table is not a node.
+- **`calls`** is a third party or other code on the map, or a plain name for something nobody has placed yet.
 - **`at`** is the address without the site's name or anything from the `?` on, which is often about a person.
-- **Each step carries its own Inferred mark**, whatever the use case's trust word. Drafting steps on a Reviewed use case leaves its review alone; adding or rewording a step a person described is a substantive edit. Taking the mark off needs that person's words as a source.
-- **`stamp: { by, on }`** on an inferred step says who confirmed that this is how it's done, and when (`orbit confirm --steps`, or the button under the steps). The mark stays, since the step was still read out of code. Rewording a confirmed step needs a new call; its `code` and `at` can move without one. Confirming the use case doesn't confirm its steps, and the steps of an Inferred use case wait until someone has said the use case itself.
-- **`traffic` is an observation, not a claim.** It never needs a review, and it always carries its source and the days it covers, so an old count can't pass for a current one. The page shows the most recent one for each app. No traffic is not proof nobody does it: a yearly job falls outside a month of logs.
+- **Step ids stay the same** when the code is read again and it is still the same step. Counts and test results are tied to them.
+- **`traffic` is an observation.** It always carries its source and the days it covers, so an old count can't pass for a current one. No traffic is not proof nobody does it: a yearly job falls outside a month of logs. A log shows the page and not the button, so when several steps share an address the count is for all of them, and the page says so.
 
-A use case's page on Home draws the steps down the middle, with what their code uses on one side and its data on the other. Pick a step to see what it touches, or a thing to see which steps use it. That comes from the code nodes the step's files belong to: when one code node covers every step, everything is behind every step. Map a page as its own code node to tell them apart.
+`orbit survey --strict` fails when a reading names a file, a function or a table that isn't in the code. With `--schema <database>=<file>`, a list of the tables and columns the database really has, `orbit survey` also finds code that saves into something that was dropped: it fails when it runs, and the code alone doesn't show it. `orbit drift` lists the use cases to read again.
 
-Tests stay off the map; a test can name the use case and step it covers.
+A use case's page draws the steps down the middle, with the code they run and what they call on one side and the tables on the other. Point at a step to see what it uses, or at a file or table to see which steps use it.
+
+Maps from before readings had `steps` and `traffic` on the use case. They still load, validate and draw, and a reading takes their place for the apps it covers. A step a person described, where no code can be read, still goes there, and is part of what a review of the use case covers.
+
+Tests stay off the map; a test can name the use case and step it covers. `orbit viz --results` shows what they last said beside each use case, from a file of its own ([Test results](commands.md#test-results)).
+
+## What people decide
+
+The code can go against what somebody said, and two apps can do the same thing differently. That is one question with both sides, and a person picks:
+
+```yaml
+id: gap:standing-change-starts
+question: When does a change to a standing order start?
+category: business
+status: open
+about: [rule:standing-changes-after-cutoff]
+options:
+  - says: After the next cutoff          # what the rule says now
+    code: [code:bakery-orders/src/Wholesale/Portal/StandingOrderChange.cs#EffectiveFrom]
+  - says: Straight away
+    code: [code:TradeDesk/orders/edit.asp]
+    rule: A change to a standing order starts straight away.
+route_to: rosa
+raised_by: sam
+```
+
+- **An option with no `rule`** is what the rule in `about` says now, so whoever said the rule stands behind it. The others say what the rule would become. With no rule on the map yet, every option has one, and picking it writes the rule.
+- **`said_by`** names who said a side when it isn't a rule: `[priya@2026-10-16]`, or a document. **`more`** is a line on what a side means for people.
+- **It comes up** on every step that runs the code in question, on that use case's page and in `orbit context`. When somebody has given their word on a side, only the code that goes against it asks. An app in `about` keeps the question to that app.
+- **`orbit validate` refuses a side no step runs.** Old apps are full of routines nothing leads to, and asking somebody to settle a difference that isn't one costs their trust.
+
+`orbit answer <question> --by <person> --option <n>` writes the answer down: who, the day and why, on the question. When it changes the rule, the rule gets the new words and that person as its author, and the side that leaned on the old words keeps them, with who said them. `--says` is for neither side, in the person's own words.
+
+```yaml
+status: answered
+answer: { option: 1, why: Late sales belong to the night they were made on., by: priya, on: 2026-12-09 }
+```
+
+**Known false is what comes out of that:** the code on a side nobody picked has it wrong. `orbit context`, `orbit affected`, `orbit parity` and `orbit shared` say so first, with who decided, so an agent doesn't copy it. Something people believe that isn't true can be recorded as known false too, with a node or a link (`status: contradicted` and the reason).
+
+**Why** the business wants a use case is an objective it advances, or a reason somebody gave. When there is neither, an agent guesses from the code and a person says yes or puts it right:
+
+```yaml
+id: gap:why-schedule-staff
+kind: why
+question: Why build the week's shifts from the bake plan?
+guess: So nobody is paid to bake on a day with nothing to bake.
+notes: There's only a bake shift when something is planned.     # what it was guessed from
+status: open
+about: [use_case:schedule-staff]
+```
+
+`--yes` records `agreed: true`: a yes to somebody else's words, which is weaker than their own (`--says`). Both are shown as what they are.
+
+`orbit answer` records what a person said, as an interview does. It confirms nothing, and an agent runs it only on an answer the person has just given. People can also pick on the map's page. A page opened from a file can't write to the repo, so what they pick stays in their browser until they copy it out, and `orbit answer --from <file>` writes the whole block down.
+
+A plain question that reading the code settles ("does the cutoff move on holidays?") is answered with `says` and `code` in place of `by`.
 
 ## One use case after another
 
@@ -135,8 +211,8 @@ links:
     note: standing.asp inserts into tblStandingOrders; edit.asp updates it.
 ```
 
-- The link goes to the concept the data is about, never to a table. Name the table and the file in the `note`, where it is evidence for the link and not a list to keep current.
-- `writes` covers adding, changing and deleting. Code that reads and writes the same data gets `writes` only.
+- The link goes to the concept the data is about. Tables are in the readings, where each step names the ones it uses.
+- `writes` covers adding, changing and deleting. Code that reads and writes the same data gets `writes` only, unless different files do each. Then both links are there, each with its files in `at`.
 - Link the app when nobody has mapped its code.
 
 `orbit data` lists each kind of data with what writes and reads it, **grouped by database**, worked out from the `uses` links of the code and of the libraries it builds in. An old app and its replacement can both write standing orders and share nothing, because each keeps its own copy. Data written in more than one database is pointed out, since a rewrite has to decide what happens to both. Code with no database recorded is listed apart.
@@ -185,16 +261,38 @@ Links live on the node they start from. "Up" means toward people and objectives.
 | `reads` | app, implementation | concept | sideways |
 | `writes` | app, implementation | concept | sideways |
 
-A link has `to`, `type`, `status` and optionally `note` and `evidence` (`stated`, `observed`, `inferred`). Inferred links draw dotted on the map.
+A link has `to`, `type`, and optionally `status` (proposed when left out), `note` and `evidence` (`stated`, `observed`, `inferred`). On an `enforces` link the `note` says in plain words what the code does, because it is what the rule's page shows.
+
+A link from code can say which of that code's files it is true of, in `at`, from the top of the repo:
+
+```yaml
+# TradeDesk/orders: three pages, and only one of them shows prices
+links:
+  - to: implementation:inc-pricing
+    type: depends_on
+    status: proposed
+    at: [orders/standing.asp]
+  - to: concept:standing-order
+    type: writes
+    status: proposed
+    at: [orders/standing.asp, orders/edit.asp]
+  - to: concept:standing-order
+    type: reads
+    status: proposed
+    at: [orders/confirm.asp]          # src/Risk.cs#Load names one function in a file
+```
+
+Left out, the link is true of all of them. `orbit validate` checks that each file is in the node's `paths`, and `orbit survey --strict` that it is still in the code. Adding or changing `at` leaves the node's review alone.
 
 ## Status and trust
 
 | Status | Trust word | Means |
 |---|---|---|
+| any, on code and third parties | Read from the code | True of the code on the day it was read, and no sign that it is right |
 | `confirmed` | Reviewed | Confirmed by someone other than its author, with a source |
 | `confirmed` + `review.bypass` | Single source | Confirmed on one person's word, with the reason that is enough. With `review.stamp`, an override |
 | `proposed` | Unreviewed | Recorded, not yet checked |
-| `proposed` + `review.evidence: inferred` | Inferred | Read out of code or documents by an agent; nobody has said it yet |
+| `proposed` + `review.evidence: inferred` | Inferred | Worked out from code or documents by an agent; nobody has said it |
 | `stale` | Needs re-check | Was confirmed; may no longer be true |
 | `contradicted` | Known false | Recorded as wrong, with the reason |
 
@@ -209,27 +307,32 @@ review:
 
 ### Inferred knowledge
 
-A map of a system nobody documented starts blind: no people to interview yet, and nothing on the map for a survey to attach code to. So a survey or an import in draft mode may read personas, use cases, rules and concepts out of code, and objectives out of documents, and write them as **Inferred**: `status: proposed` with `review.evidence: inferred` and every place they were read from in `review.sources`. `review.author` is the person who ran the reading.
+A map of a system nobody documented starts from its code. The people, use cases and rules an agent reads there go on the map as **Inferred**: `status: proposed` with `review.evidence: inferred`, and every place they were read from in `review.sources`. An import can do the same with what documents imply, objectives included. An objective never comes from code.
 
-Inferred is the weakest trust word that is still followed. A path through a guess carries it, so a why sentence reads as a guess; `orbit context` tells agents to treat it as one and says what it was read from ("read from code", "read from 2 documents and code"); and coverage doesn't count code that reaches a person only through inferred knowledge (it is listed apart, neither covered nor dark), because a use case read out of the code it explains makes the map agree with the code by construction. `orbit gaps` and `orbit agenda` ask one question about each guess, whether it is right and why, best supported first: the number of separate documents, plus code once. That count is a fact shown beside the claim, not a score.
+Inferred says that nobody has said it. It isn't a list of things to approve:
 
-A guess becomes a person's word only when a person says it:
+- A rule read from the code ("a preorder over 200 items needs a store manager's approval") stays as it is, in a new version too, unless somebody says otherwise. If something contradicts it, that is something to decide.
+- It counts as read, never as anything a person stands behind: `orbit coverage` counts it in what has been read and leaves it out of what is reviewed. A path through it carries the word, and `orbit context` tells agents never to repeat it to someone as how the business works.
+- `orbit agenda` lists what is worth going over while somebody is sitting down anyway, best supported first: the number of separate documents, plus code once.
+
+It becomes a person's word only when a person says it:
 
 - `validate`: inferred knowledge must cite its sources and stay proposed (or known false, once someone rejects it). An objective can't be inferred from code alone. A node with an interview or session source is warned that it isn't inferred any more.
-- `orbit confirm` refuses inferred knowledge: someone who knows says it in their own words first, in an interview (which rewrites it in their words, makes them the author and takes the mark off) or with `orbit override`, which takes the mark off and puts it on their word, Single source. `orbit reject` records a wrong guess as known false, so nobody infers it again.
-- `orbit diff` refuses a change that takes `review.evidence: inferred` off without a new `interview:` or `session:` source or a new stamp.
+- `orbit confirm` refuses inferred knowledge: someone who knows says it in their own words first, in an interview or with `orbit override`. `orbit reject` records a wrong guess as known false, so nobody infers it again.
+- `orbit diff` refuses a change that takes `review.evidence: inferred` off without a new `interview:`, `session:` or `answer:` source or a new stamp.
 - `orbit merge` keeps what a person stated over what was inferred.
 
-`review.sources` entries are plain strings with a kind in front: `interview:<session>`, `session:<YYYY-MM-DD>-<slug>` for something a person said while working with an agent, `code:<repo>/<path>#<symbol>`, `survey:<date>-<repo>`, and `doc:<where>#<section>@<YYYY-MM-DD>` for a document, the date being the day it was last edited. A document on the web is recorded by its full address, and a PDF page as `#page=<n>`, so the map links to it: `doc:https://example.com/guides/ordering-guide.pdf#page=12@2025-03-01`. The map's side panel and Home pages show every source under "Where it came from", and `orbit validate` warns about a proposed objective, persona, use case, rule or concept with none. Unreviewed knowledge whose only sources are documents is shown with that date ("Unreviewed, from a document last edited 2023-02-14") and listed by `orbit gaps` for a double-check, oldest first. There is no stored confidence score: the trust words say who has vouched for a claim, and the sources say where it came from and how old it is. Inferred knowledge adds how many separate sources it was read from (see "Inferred knowledge" below), counted from `review.sources`, never written down as a number.
+`review.sources` entries are plain strings with a kind in front: `interview:<session>`, `session:<YYYY-MM-DD>-<slug>` for something a person said while working with an agent, `answer:<question>@<YYYY-MM-DD>` for what they said when they settled that question, `code:<repo>/<path>#<symbol>`, `survey:<date>-<repo>`, and `doc:<where>#<section>@<YYYY-MM-DD>` for a document, the date being the day it was last edited. A document on the web is recorded by its full address, and a PDF page as `#page=<n>`, so the map links to it: `doc:https://example.com/guides/ordering-guide.pdf#page=12@2025-03-01`. Every page on the map lists its sources under "Where this came from", and `orbit validate` warns about a proposed objective, persona, use case, rule or concept with none. Unreviewed knowledge whose only sources are documents is shown with that date ("Unreviewed, from a document last edited 2023-02-14") and listed by `orbit gaps` for a double-check, oldest first. There is no stored confidence score: the trust words say who has vouched for a claim, and the sources say where it came from and how old it is. Inferred knowledge adds how many separate sources it was read from (see "Inferred knowledge" below), counted from `review.sources`, never written down as a number.
 
-`review.stamp: { by, on }` records one person's call on a node: on confirmed knowledge, an override (`by` is then the author, and `bypass` holds the reason; no other source is needed); on known-false knowledge, who rejected it. A link can carry a `stamp` too, saying who confirmed or rejected it. See "Calls from the page" below.
+`review.stamp: { by, on }` records one person's call on a node: on confirmed knowledge, an override (`by` is then the author, and `bypass` holds the reason; no other source is needed); on known-false knowledge, who rejected it. A link can carry a `stamp` too, saying who confirmed or rejected it. See "Calls a person makes" below.
 
-Known false is usually a link, not a node: "Legacy cutoff check does not enforce *Late orders move to the next bake day*: it uses the server's clock." A contradicted link needs a `note`; a contradicted node needs `notes`. Known-false links, and links to known-false nodes, are never followed when tracing: nothing is justified through something recorded as wrong. They are shown first everywhere.
+A contradicted link needs a `note`; a contradicted node needs `notes`. Known-false links, and links to known-false nodes, are never followed when tracing: nothing is justified through something recorded as wrong. They are shown first everywhere.
 
 ## Review rules
 
 `orbit validate` checks a snapshot:
 
+- Every reading is of a use case on the map, has its day, and names databases, apps and code that are there. Every question with sides has two that differ, code behind them that people can reach, and an answer with a name and a day once it is answered.
 - Confirmed knowledge has an author, at least one source, and either a reviewer who is not the author or a `bypass` reason.
 - The author is never a reviewer.
 - A link can be confirmed only on a node whose own review is recorded.
@@ -237,31 +340,31 @@ Known false is usually a link, not a node: "Legacy cutoff check does not enforce
 
 `orbit diff --base <ref> --actor <user>` checks a change:
 
+- What was read from the code, in `read/` or on code and third parties, needs no review. It is listed as read.
 - New knowledge arrives as proposed. Nobody confirms their own knowledge, and nobody adds themselves as a reviewer.
 - Confirming needs a new reviewer who is not the author. It may be the person making the change only when the change does nothing else to that node (a confirm from the page).
 - A stamp, on a node or a link, names the person making the change. Editing overridden knowledge needs a new call, a new reviewer, or a step back to proposed.
-- A substantive edit to confirmed knowledge (its title, summary, statement, definition, goal, measure, rationale, applies_when, caveats, the steps a person described, any fact about code, a server or a database, or its links) needs a new independent review, or the status goes back to proposed.
-- What arrives with its own mark leaves the review of the node alone and is listed as "to confirm": an inferred step, and a proposed link beside the up/down chain, like another app a use case happens in (`happens_in`) or the use case it starts from (`comes_after`). `orbit confirm --link` or `--steps` settles it.
+- A substantive edit to confirmed knowledge (its title, summary, statement, definition, goal, measure, rationale, applies_when, caveats, the steps a person described, any fact about a server or a database, or its links) needs a new independent review, or the status goes back to proposed.
+- A proposed link beside the up/down chain, like another app a use case happens in (`happens_in`) or the use case it starts from (`comes_after`), leaves the review of the node alone and is listed as new.
 - Deleting confirmed knowledge is flagged: record it as contradicted instead.
 
 With `--approved-by <user,user>` (the people who approved the pull request on the git host), every newly named reviewer must be among them. The approval is the review; `reviewed_by` records it. Without the flag, as on a laptop, the name is taken on trust.
 
-### Calls from the page
+### Calls a person makes
 
-A person can make three calls on a claim without a pull request, each one commit in their own name:
+Besides [picking a side](#what-people-decide), a person can make three calls on what somebody said without a pull request, each one commit in their own name. None of them works on code, which is read and has nothing to confirm; `reject --link` on code records that it doesn't call what a match says it does.
 
 | Call | Command | Result | Trailer |
 |---|---|---|---|
 | Confirm | `orbit confirm <id> --by <user> [--link <type>><to>]` | Added to `reviewed_by` (a link: confirmed and stamped). Reviewed | `Reviewed-by` |
-| Confirm the steps | `orbit confirm <use case> --by <user> --steps <app\|all>` | Each inferred step in that app, or in all of them, is stamped | `Reviewed-by` |
-| Override | `orbit override <id> --by <user> --reason "…" [--set <field>=<text>] [--steps <app\|all>]` | New words; they become the author; `bypass` and `stamp`. Single source. With `--steps`, its steps are stamped too | `Overridden-by` |
+| Override | `orbit override <id> --by <user> --reason "…" [--set <field>=<text>]` | New words; they become the author; `bypass` and `stamp`. Single source | `Overridden-by` |
 | Reject | `orbit reject <id> --by <user> --reason "…" [--link <type>><to>]` | `notes` (a link: `note`) and `stamp`. Known false. A link that isn't there yet is added already known false, so a match nobody drew stops being proposed | `Rejected-by` |
 
 Anyone signed in can make any of them; the name on the call is what it is worth. Each command writes the node's file, prints the commit message and lists who had vouched for what was overridden or rejected, so they can be told. A confirm is refused for your own claim and for one with no source; an override sets only the words of a claim (title, summary, statement, definition, goal, measure, applies_when, rationale), never code facts. A peer's confirm on an override makes it Reviewed. CI checks such a commit with `orbit diff --base HEAD~1 --actor <commit author> --approved-by ""`.
 
 Reviewer names are the usernames people use on the git host, so the actor in CI and the names in YAML match.
 
-`review.verified_at` is the day the knowledge was last checked against its code and, after an `@`, the commit that was read: `2026-12-20@3f2a9c1d20`. A survey writes it on the code it reads, and `orbit survey` prints it for the copy it is looking at. `orbit drift` compares that commit with the code you give it and lists what isn't the same, reviewed or not, with the use cases and rules that rest on it and the steps in the files that changed. With only a day, it looks for commits made after that day. Code with neither is listed as not compared, and a folder with no git history has nothing to compare with, so commit old code as it stands before you survey it. Nothing is written: `stale` is still set by a person.
+`review.verified_at` on code is the day it was read and, after an `@`, the commit: `2026-12-20@3f2a9c1d20`. A reading has the same two as `read` and `commits`. A survey writes them, and `orbit survey` prints it for the copy it is looking at. `orbit drift` compares that commit with the code you give it. It lists the use cases to read again first, then the code that isn't the same, with the rules that rest on it and the steps in the files that changed. With only a day, it looks for commits made after that day. Code with neither is listed as not compared, and a folder with no git history has nothing to compare with, so commit old code as it stands before you survey it. Nothing is written: `stale` is still set by a person.
 
 When an app has two copies, like production and a staging site that has moved ahead of it, keep both in one repo: production as the first commit, staging on a branch from it. The commit on a claim then says which copy it was read from.
 
@@ -270,7 +373,7 @@ When an app has two copies, like production and a staging site that has moved ah
 
 ## Gaps
 
-An open question is a file in `gaps/`:
+A question is a file in `gaps/`. It is a plain one like this, one with [sides to pick from or a guess at why](#what-people-decide), or a [report](#reports):
 
 ```yaml
 id: gap:holiday-cutoff
@@ -288,13 +391,11 @@ sources: [code:bakery-orders/src/Orders/Cutoff.cs#IsLate]   # optional: where th
 - **business**: how people work and what the business wants. Who reads the Monday report, what happens next, is that limit a rule.
 - **technical**: how it is built and where it runs. Which site serves which app, which folder an address points to, whether two repos are one app.
 
-Draft mode is where this matters most, since reading code to guess who uses it raises both at once. A question that needs both people is written as two. Left out, the side comes from what the question is about when that settles it: anything about a persona, objective, use case, rule or concept is business, and anything only about servers, databases and third parties is technical. Code and apps settle nothing, so a question about those alone is listed as "Not sorted yet" and `orbit validate` warns about it.
-
-A code survey raises questions: what the code does that the map cannot explain becomes a gap with the code it was seen in, for a person to answer. In draft mode it also writes Inferred drafts beside those questions; the questions stay open until someone answers them.
+A question that needs both people is written as two. Left out, the side comes from what the question is about when that settles it: anything about a persona, objective, use case, rule or concept is business, and anything only about servers, databases and third parties is technical. Code and apps settle nothing, so a question about those alone is listed as "Not sorted yet" and `orbit validate` warns about it.
 
 Name the person who knows the work in an app as its `owner`, and every business question about its use cases, steps, rules and terms goes to them unless the claim names someone itself. When a claim is in two apps with different owners, nobody is picked.
 
-`orbit gaps` sorts every question by side, business first, then by kind, and says who each side's questions go to. `--category` gives one side and `--for <person>` one person (theirs, and the ones nobody is named for). `orbit agenda` takes the same two, and Home's "To confirm" page is laid out the same way with a "Who to ask" filter. `orbit gaps` adds the questions the map's shape raises: dark code, use cases nothing implements, objectives nothing advances, rules no code enforces, use cases with no rules or no objective, single-source and stale knowledge. `orbit agenda` turns them into an interview plan.
+`orbit gaps` lists what somebody is waiting on, by side, business first: what to decide, the guesses at why, reports, open questions, and the ones the map's shape raises (code nobody's work leads to, use cases and apps nobody has found the code for, requests nothing serves, rules no code follows). It says who each side's questions go to. `--category` gives one side and `--for <person>` one person (theirs, and the ones nobody is named for). `orbit agenda` takes the same two and adds what is worth going over with somebody who is already there: rules nobody else has agreed with, claims from old documents, what was worked out from the code. The map's Questions page has the first list, by who each decision is for, and `#questions/<name>` on the end of its address shows one person only theirs.
 
 ### Reports
 
@@ -313,7 +414,7 @@ route_to: rosa
 sources: [session:2026-11-20-tracking-page-copy]
 ```
 
-A report needs `found`, `about` and at least one source. It changes no status and no trust word: the node keeps what it says until a person decides. Until then `orbit context` shows it right after the known-false claims, and `orbit gaps` and `orbit agenda` list it first on its side.
+A report needs `found`, `about` and at least one source. It changes no status and no trust word: the node keeps what it says until a person decides. Until then `orbit context` shows it right after the known-false claims, and `orbit gaps` and `orbit agenda` list it near the top of its side.
 
 Reports come from work (an agent sees the map and a page disagree, or a person corrects an agent) and from interviews: a speaker who disagrees with a node someone else stands behind is asked whether to raise it or leave the map as it is, and raising it writes a report routed to that person. A speaker correcting their own node just edits it. Nobody's disagreement records someone else's claim as known false.
 
@@ -407,4 +508,4 @@ web_addresses:          # which repo each web address on the server points to, a
   /includes: Includes
 ```
 
-A type's `layer` is one of `objectives`, `roles`, `use_cases`, `implementation` or `rules_and_concepts`; it decides where the type sorts on the map and Home. Left out, it is `use_cases`. The older ids `behaviors` and `terms` still load, with a warning to rename them; anything else is an error.
+A type's `layer` is one of `objectives`, `roles`, `use_cases`, `implementation` or `rules_and_concepts`; it decides where the type sorts on the map. Left out, it is `use_cases`. The older ids `behaviors` and `terms` still load, with a warning to rename them; anything else is an error.

@@ -1,0 +1,27 @@
+id: gap:sales-day-ends
+question: When does a sales day end?
+notes: Priya checked a weekend's late orders against GetBusinessDay(). Every page that includes it counts them on the wrong day.
+category: business
+status: answered
+about:
+  - rule:sales-day-closes-at-3am
+options:
+  - says: At 3 a.m., store time
+    code:
+      - code:bakery-orders/src/Finance/Reconcile/SalesDay.cs#Bounds
+      - code:bakery-orders/src/Inventory/Count/CountDay.cs#For
+      - code:bakery-orders/src/Finance/MonthEnd/MonthEndJob.cs#Main
+  - says: At midnight, by the server's clock
+    more: The Trade desk marks the open month by it. The Price book dates price changes by it.
+    code:
+      - code:Includes/inc_dates.asp#GetBusinessDay
+      - code:TradeDesk/invoices/list.asp
+      - code:PriceBook/admin/prices.asp
+    rule: A sales day ends at midnight, by the server's clock.
+answer:
+  option: 1
+  why: Late sales belong to the night they were made on.
+  by: priya
+  on: 2026-12-09
+route_to: priya
+raised_by: sam

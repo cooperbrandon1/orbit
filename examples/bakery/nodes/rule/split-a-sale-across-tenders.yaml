@@ -1,0 +1,13 @@
+id: rule:split-a-sale-across-tenders
+type: rule
+title: A sale can be split
+statement: A sale can be split across card, cash, gift card and points.
+# Read out of the code. Nobody has said why, so a new version keeps it as it is.
+review:
+  author: sam
+  evidence: inferred
+  sources:
+    - code:bakery-orders/src/Pos/Basket.cs#Covers
+links:
+  - to: use_case:pay-at-counter
+    type: constrains

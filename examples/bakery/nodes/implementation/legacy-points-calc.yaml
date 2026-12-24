@@ -1,19 +1,11 @@
 id: implementation:legacy-points-calc
 type: implementation
 title: Legacy points calculator
-status: confirmed
-summary: An old helper that totals points for finance exports.
+summary: Adds up the points on some sales, before discounts. Gift cards earn none. Only the Month-end export uses it.
 repo: bakery-orders
 paths:
   - src/Legacy/PointsCalc.cs
 review:
-  author: sam
-  reviewed_by:
-    - jon
+  verified_at: 2026-12-24
   sources:
     - code:bakery-orders
-links:
-  - to: rule:points-after-discounts
-    type: enforces
-    status: contradicted
-    note: Counts points before discounts. It was written for a 2019 double-points promotion and never reverted. Month-end exports still call it, so point totals in finance reports run high.

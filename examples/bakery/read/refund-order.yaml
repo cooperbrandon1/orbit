@@ -1,0 +1,25 @@
+of: use_case:refund-order
+read: 2026-12-24
+steps:
+  - id: choose-an-amount
+    title: Choose what to refund
+    person: Picks the payment, and an amount or all of it.
+    system: Won't refund more than was paid.
+    code:
+      - code:bakery-orders/src/Support/Refunds/RefundTool.cs
+      - code:bakery-orders/src/Support/Refunds/RefundDecision.cs
+    calls:
+      - integration:paygate
+  - id: needs-a-manager
+    title: See if it needs a manager
+    system: Says whether a store manager has to approve it.
+    code:
+      - code:bakery-orders/src/Support/Refunds/RefundDecision.cs
+      - code:bakery-orders/src/Orders/Refunds/RefundWindow.cs
+  - id: money-goes-back
+    title: The money goes back
+    system: Refunds the card.
+    code:
+      - code:bakery-orders/src/Support/Refunds/RefundTool.cs
+    calls:
+      - integration:paygate

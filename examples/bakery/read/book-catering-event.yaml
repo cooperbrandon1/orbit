@@ -1,0 +1,28 @@
+of: use_case:book-catering-event
+read: 2026-12-24
+steps:
+  - id: pay-the-deposit
+    app: app:back-office
+    title: Pay the deposit
+    person: Gives a contact email and a card.
+    system: Prices the event again and charges 30% of it.
+    code:
+      - code:bakery-orders/src/Catering/Bookings/CateringBookings.cs
+      - code:bakery-orders/src/Catering/Bookings/Deposit.cs
+      - code:bakery-orders/src/Catering/Quotes/QuoteBuilder.cs
+    calls:
+      - integration:paygate
+    reads:
+      - orders-db.catering_menu
+      - orders-db.recipe_versions
+  - id: get-it-confirmed
+    app: app:back-office
+    title: Get it confirmed
+    system: Confirms the booking once the deposit goes through, and emails what's paid, what's due and the allergens.
+    code:
+      - code:bakery-orders/src/Catering/Bookings/CateringBookings.cs
+      - code:bakery-orders/src/Catering/Bookings/Deposit.cs
+    calls:
+      - integration:mailpost
+    changes:
+      - orders-db.catering_bookings

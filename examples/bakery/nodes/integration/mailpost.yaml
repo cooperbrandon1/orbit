@@ -1,7 +1,4 @@
 id: integration:mailpost
 type: integration
 title: MailPost
-status: proposed
 summary: Fictional email delivery service.
-review:
-  author: sam
