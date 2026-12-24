@@ -2,9 +2,13 @@ import type { Problem, Repo } from "./load.js";
 import { Graph } from "./graph.js";
 import { DATABASE_FIELDS, EVIDENCE, SERVER_FIELDS, STATUSES } from "./model.js";
 import { distinctOf, mergedInto, replacesOf } from "./merge.js";
-import { NEEDS_SOURCE, isSpoken } from "./sources.js";
+import { NEEDS_SOURCE, VERIFIED_AT, isSpoken } from "./sources.js";
 import { callFieldProblems } from "./calls.js";
 import { gapCategory } from "./category.js";
+import { stepProblems } from "./steps.js";
+import { unreadMessage } from "./fields.js";
+import { conceptsNamed } from "./names.js";
+import { loops } from "./sequence.js";
 import { gapLeaks, hasVersion, leakMessage, nodeLeaks } from "./safety.js";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -48,6 +52,7 @@ export function validate(repo: Repo): Problem[] {
     if (!STATUSES.includes(n.status)) err(file, id, `Status must be one of ${STATUSES.join(", ")}; got "${n.status}".`);
     if (n.fields.paths != null && !Array.isArray(n.fields.paths)) err(file, id, "`paths` must be a list of globs.");
     for (const m of callFieldProblems(n)) err(file, id, m);
+    for (const p of stepProblems(n, (x) => byId.get(x)?.type)) problems.push({ ...p, file, id });
     for (const l of nodeLeaks(n)) err(file, id, leakMessage(l));
     for (const f of ["os", "platform", "engine"]) {
       if (hasVersion(n.fields[f])) warn(file, id, `\`${f}\` gives a version, which tells an attacker what to try. The product's name is enough ("Windows", "PostgreSQL").`);
@@ -90,6 +95,7 @@ export function validate(repo: Repo): Problem[] {
       if (n.status === "proposed") err(file, id, "A stamp records an override or a rejection; this is neither. Take `review.stamp` off.");
     }
     if (r.author && r.reviewed_by?.includes(r.author)) err(file, id, `The author (${r.author}) cannot also be a reviewer.`);
+    if (r.verified_at && !VERIFIED_AT.test(r.verified_at)) warn(file, id, `\`review.verified_at\` is the day the code was read, with the commit that was read after an @: 2026-12-20@3f2a9c1. Got "${r.verified_at}", which \`orbit drift\` can't use as it is.`);
 
     // Inferred: read out of code or documents by an agent. It stays a guess until a person says it in their own words.
     if (r.evidence != null) {
@@ -147,15 +153,25 @@ export function validate(repo: Repo): Problem[] {
     }
   }
 
+  // Names nothing reads, once each: a field of someone's own can be in every file of a type.
+  const unread = new Map<string, Repo["unread"]>();
+  for (const u of repo.unread) unread.set(`${u.type} ${u.path}`, [...(unread.get(`${u.type} ${u.path}`) ?? []), u]);
+  for (const [first, ...rest] of unread.values()) (first.holdsBack ? err : warn)(first.file, first.id, unreadMessage(first, new Set(rest.map((u) => u.file).filter((f) => f !== first.file)).size));
+
   // Knowledge worth adding: shapes that are legal but leave a question open.
   const g = new Graph(repo);
+  for (const loop of loops(g)) {
+    const [first] = loop;
+    err(first.file, first.id, `Comes after itself: ${[...loop, first].map((n) => n.title).join(" after ")}. One of these \`comes_after\` links is wrong; it goes from the later use case to the one it starts from.`);
+  }
+  const named = new Set(conceptsNamed(g, g.nodes).map((c) => c.id));
   for (const n of g.nodes) {
     const outs = n.links.filter((l) => l.status !== "contradicted");
     const ins = g.edgesOf(n.id).filter((e) => e.to === n.id && e.status !== "contradicted");
     if (n.type === "rule" && !outs.some((l) => l.type === "constrains")) warn(n.file, n.id, "This rule constrains no use case yet.");
     if (n.type === "rule" && !outs.some((l) => l.type === "about")) warn(n.file, n.id, "This rule is not about any concept yet.");
-    if (n.type === "concept" && !ins.some((e) => e.type === "about" || e.type === "implements") && !g.edgesOf(n.id).some((e) => e.type === "relates_to")) {
-      warn(n.file, n.id, "No rule or code refers to this concept.");
+    if (n.type === "concept" && !ins.some((e) => ["about", "implements", "reads", "writes"].includes(e.type)) && !g.edgesOf(n.id).some((e) => e.type === "relates_to") && !named.has(n.id)) {
+      warn(n.file, n.id, "No rule or code links to this concept, and nothing on the map uses its name.");
     }
     if (n.type === "implementation" && !n.fields.paths) warn(n.file, n.id, "Code without `paths` cannot be matched by `orbit affected`.");
     if (n.fields.library === true && outs.some((l) => l.type === "runs_on"))

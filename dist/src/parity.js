@@ -1,7 +1,8 @@
 import { field } from "./graph.js";
 import { TRUST_WORDS } from "./model.js";
-const isBuilt = (n) => n?.type === "implementation" || n?.type === "integration";
 export function parity(g, from, to) {
+    // What a system is, runs on and keeps its data in isn't knowledge to carry over: the old app itself never moves.
+    const isBuilt = (n) => g.nodeTypes.get(n.type)?.layer === "implementation";
     const repoOf = (id) => field(g.byId.get(id), "repo");
     const repos = [...new Set(g.ofType("implementation").map((n) => field(n, "repo")).filter((r) => !!r))].sort();
     const rows = new Map();
@@ -55,15 +56,18 @@ export function parity(g, from, to) {
     };
 }
 export function parityText(g, p) {
-    for (const r of [p.from, p.to]) {
-        if (!p.repos.includes(r))
-            return `No code on the map has \`repo: ${r}\`. Repos on the map: ${p.repos.join(", ") || "none"}.`;
-    }
+    const repos = `Repos on the map: ${p.repos.join(", ") || "none"}.`;
+    if (!p.repos.includes(p.from))
+        return `No code on the map has \`repo: ${p.from}\`. ${repos}`;
     const t = (n) => `${n.title} (${g.label(n.type)}, ${TRUST_WORDS[g.trust(n.id)]})`;
     const names = (ns) => ns.map((n) => n.title).join(", ");
     const verb = (e) => g.linkTypes.get(e.type)?.verb ?? e.type.replace(/_/g, " ");
     const total = p.carried.length + p.missing.length;
-    const out = [`${p.from} → ${p.to}: ${p.carried.length} of ${total} carried over`, ""];
+    const out = [`${p.from} → ${p.to}: ${p.carried.length} of ${total} carried over`];
+    // A rewrite starts here, before any of the new code is on the map. So does a misspelled name.
+    if (!p.repos.includes(p.to))
+        out.push(`No code on the map has \`repo: ${p.to}\` yet. If it should, check the spelling. ${repos}`);
+    out.push("");
     if (p.knownFalse.length) {
         out.push(`Known false in ${p.from}. Decide what the new system should do before copying the old behavior:`);
         for (const k of p.knownFalse)

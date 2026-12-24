@@ -4,6 +4,36 @@ title: Cancel an order
 status: proposed
 summary: A customer or support agent cancels an order before it is baked.
 goal: Stop an order and get the money back without a phone call.
+steps:
+  - id: ask-to-cancel
+    title: Ask to cancel
+    evidence: inferred
+    person: Gives the order and the email address it was placed with.
+    system: Checks that both match and that the bake hasn't started, then refunds the card in full.
+    code:
+      - code:bakery-orders/src/Web/Cancel/CancelOrderFlow.cs#CancelAsync
+  - id: go-to-the-store
+    title: Ask a store manager
+    side_trip: true
+    evidence: inferred
+    person: Goes to the store for the refund, because the bake has already started.
+    code:
+      - code:bakery-orders/src/Web/Cancel/CancelDecision.cs#Decide
+  - id: order-is-closed
+    title: See the order cancelled
+    evidence: inferred
+    system: Marks the order cancelled, so it can't be collected or cancelled again.
+    code:
+      - code:bakery-orders/src/Orders/Preorders/PreorderService.cs#CancelAsync
+traffic:
+  - source: Web server logs, shop web host
+    from: 2026-11-01
+    to: 2026-11-30
+    counted: sessions
+    steps:
+      ask-to-cancel: 138
+      go-to-the-store: 19
+      order-is-closed: 112
 review:
   author: dana
   sources:
@@ -20,4 +50,7 @@ links:
     status: proposed
   - to: app:online-shop
     type: happens_in
+    status: proposed
+  - to: use_case:place-preorder
+    type: comes_after
     status: proposed

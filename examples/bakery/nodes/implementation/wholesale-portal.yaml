@@ -31,3 +31,13 @@ links:
   - to: database:orders-db
     type: uses
     status: proposed
+  - to: concept:standing-order
+    type: writes
+    status: proposed
+    evidence: inferred
+    note: "StandingOrders.cs#ChangeAsync inserts into standing_orders."
+  - to: concept:wholesale-price-tier
+    type: reads
+    status: proposed
+    evidence: inferred
+    note: "PortalPrices.cs selects from price_tiers."

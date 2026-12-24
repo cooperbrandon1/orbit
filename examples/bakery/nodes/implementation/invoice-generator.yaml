@@ -24,3 +24,8 @@ links:
   - to: app:wholesale-portal
     type: part_of
     status: proposed
+  - to: concept:wholesale-price-tier
+    type: reads
+    status: proposed
+    evidence: inferred
+    note: "MonthlyInvoices.cs selects from price_tiers."

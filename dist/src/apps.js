@@ -1,3 +1,4 @@
+import { field } from "./graph.js";
 // Apps group use cases and code sideways (`happens_in`, `part_of`), so the up/down traversal never reaches them.
 // These helpers answer the two questions an app is for: what people use it for, and what it is built from.
 export const APP_LINKS = new Set(["happens_in", "part_of"]);
@@ -19,4 +20,34 @@ export function membersOf(g, appId) {
         .filter(Boolean)
         .sort(byTitle);
     return { useCases: ends.filter((n) => n.type === "use_case"), code: ends.filter((n) => n.type !== "use_case") };
+}
+/** What to look through for the app of a claim that isn't in one itself. An objective is the business's call, not an app's. */
+const THROUGH = {
+    use_case: ["implementation"],
+    rule: ["use_case", "implementation"],
+    persona: ["use_case"],
+    concept: ["app", "implementation", "rule"],
+};
+/** The apps a claim is about: its own, or those of the use cases, code and rules it is tied to. */
+function appsNear(g, id) {
+    const n = g.byId.get(id);
+    if (!n || n.type === "app")
+        return n ? [n] : [];
+    const own = appsOf(g, id);
+    if (own.length)
+        return own;
+    return g
+        .edgesOf(id)
+        .filter((e) => e.status !== "contradicted")
+        .map((e) => (e.from === id ? e.to : e.from))
+        .filter((x) => THROUGH[n.type]?.includes(g.byId.get(x)?.type ?? ""))
+        .flatMap((x) => appsNear(g, x));
+}
+/**
+ * Who to ask when a claim names nobody: the person who knows the work in its app (`owner` on the app). Nobody when its
+ * apps name two different people, since either could be the wrong one.
+ */
+export function appOwner(g, id) {
+    const owners = new Set(appsNear(g, id).map((a) => field(a, "owner")).filter((o) => !!o));
+    return owners.size === 1 ? [...owners][0] : undefined;
 }

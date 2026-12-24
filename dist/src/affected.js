@@ -3,9 +3,13 @@ import { field, fieldList } from "./graph.js";
 import { matchesAny } from "./glob.js";
 import { falseSentence, trustWord } from "./commands.js";
 import { callsBetween } from "./calls.js";
-/** Files changed between a base ref and HEAD in a code repository. */
+import { stepsTouched, touchedLine } from "./steps.js";
+import { dataReach, dataReachLine } from "./data.js";
+import { laterThan } from "./sequence.js";
+import { appsOf } from "./apps.js";
+/** Files changed between a base ref and HEAD in a code repository, or in one folder of a bigger one. */
 export function changedFiles(codeDir, base) {
-    const out = execFileSync("git", ["-C", codeDir, "diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" });
+    const out = execFileSync("git", ["-C", codeDir, "diff", "--relative", "--name-only", `${base}...HEAD`], { encoding: "utf8" });
     return out.split("\n").map((s) => s.trim()).filter(Boolean);
 }
 export function affected(g, files, repoName) {
@@ -49,6 +53,9 @@ export function affected(g, files, repoName) {
     }
     const deliveredIds = new Set(g.edges.filter((e) => e.type === "realizes" && ids.has(e.from) && g.live(e)).map((e) => e.to));
     const delivered = [...deliveredIds].map((id) => g.byId.get(id)).sort((a, b) => a.title.localeCompare(b.title));
+    const steps = stepsTouched(g, files, repoName);
+    const changed = new Set([...deliveredIds, ...steps.map((s) => s.useCase.id)]);
+    const later = [...new Map([...changed].flatMap((id) => laterThan(g, id)).filter((h) => !changed.has(h.node.id)).map((h) => [h.node.id, h])).values()];
     const reached = nodes((n) => n.type === "use_case" && !deliveredIds.has(n.id));
     const governed = new Map();
     for (const e of g.edges) {
@@ -65,6 +72,9 @@ export function affected(g, files, repoName) {
         unmapped: files.filter((f) => !claimed.has(f)),
         delivered,
         dependents,
+        steps,
+        later,
+        data: dataReach(g, ids),
         reached,
         personas: nodes((n) => n.type === "persona"),
         objectives: nodes((n) => n.type === "objective"),
@@ -80,8 +90,13 @@ function dependentLine(d) {
     const trust = d.reviewed ? "Reviewed link" : `Unreviewed link${d.inferred ? ", inferred" : ""}`;
     return `${d.node.title}${where} on ${d.on.title}${calls}. ${trust}.`;
 }
+/** "Confirm a delivery (Unreviewed), in Driver app, after Follow a delivery route" */
+function laterLine(g, h, trust) {
+    const where = appsOf(g, h.node.id).map((x) => x.title).join(", ");
+    return `${trust(h.node)}${where ? `, in ${where}` : ""}, after ${h.beside.title}`;
+}
 export function affectedText(g, a) {
-    if (!a.code.length)
+    if (!a.code.length && !a.steps.length)
         return `None of the ${a.files.length} changed files is on the map.`;
     const out = [];
     const t = (n) => `${n.title} (${trustWord(g, n.id)})`;
@@ -91,13 +106,20 @@ export function affectedText(g, a) {
             out.push(`  ${falseSentence(g, e)}. ${e.note ?? ""}`);
         out.push("");
     }
-    out.push("Changed code:");
+    if (a.code.length)
+        out.push("Changed code:");
     for (const c of a.code)
         out.push(`  ${t(c.node)}: ${c.files.join(", ")}`);
     if (a.delivered.length)
         out.push("", "Delivers:", ...a.delivered.map((n) => `  ${t(n)}`));
+    if (a.steps.length)
+        out.push("", "Steps it changes:", ...a.steps.map((s) => `  ${touchedLine(s)}`));
+    if (a.later.length)
+        out.push("", "Comes after it, and starts from what it leaves:", ...a.later.map((h) => `  ${laterLine(g, h, t)}`));
     if (a.dependents.length)
         out.push("", "Code that depends on it:", ...a.dependents.map((d) => `  ${dependentLine(d)}`));
+    if (a.data.length)
+        out.push("", "Shares the data it writes with:", ...a.data.flatMap((d) => d.others.map((t) => `  ${dataReachLine(d, t)}`)));
     if (a.reached.length)
         out.push("", "Also reaches, through code that depends on it:", ...a.reached.map((n) => `  ${t(n)}`));
     if (a.personas.length)
@@ -116,7 +138,7 @@ export function affectedText(g, a) {
 /** A pull request comment. Directly delivered use cases come first; rules that govern them come next. */
 export function affectedMarkdown(g, a) {
     const out = ["### Orbit: what this change touches", ""];
-    if (!a.code.length) {
+    if (!a.code.length && !a.steps.length) {
         out.push(`None of the ${a.files.length} changed files is on the knowledge map. If this code serves someone, add it with the knowledge-interview skill.`);
         return out.join("\n") + "\n";
     }
@@ -127,11 +149,16 @@ export function affectedMarkdown(g, a) {
             out.push(`> - ${falseSentence(g, e)}. ${e.note ?? ""}`);
         out.push("");
     }
-    out.push(`**Changed code:** ${a.code.map((c) => c.node.title).join(", ")}`, "");
+    if (a.code.length)
+        out.push(`**Changed code:** ${a.code.map((c) => c.node.title).join(", ")}`, "");
     if (a.personas.length)
         out.push(`A change here reaches ${a.delivered.length + a.reached.length} use case(s) for **${a.personas.map((p) => p.title).join(", ")}**.`, "");
     if (a.delivered.length)
         out.push("#### Directly delivered", "", ...a.delivered.map((n) => `- ${t(n)}`), "");
+    if (a.steps.length)
+        out.push("#### Steps it changes", "", ...a.steps.map((s) => `- ${touchedLine(s)}`), "");
+    if (a.later.length)
+        out.push("#### Comes after it", "", "These start from what the use cases above leave, so check them too.", "", ...a.later.map((h) => `- ${laterLine(g, h, t)}`), "");
     if (a.governedBy.length) {
         out.push("#### Governed by", "", "| Rule | Trust | Statement |", "|---|---|---|");
         for (const r of a.governedBy)
@@ -140,6 +167,8 @@ export function affectedMarkdown(g, a) {
     }
     if (a.dependents.length)
         out.push("#### Code that depends on it", "", ...a.dependents.map((d) => `- ${dependentLine(d)}`), "");
+    if (a.data.length)
+        out.push("#### Shares the data it writes with", "", ...a.data.flatMap((d) => d.others.map((t) => `- ${dataReachLine(d, t)}`)), "");
     if (a.reached.length) {
         out.push("<details><summary>Also reaches, through code that depends on it</summary>", "", ...a.reached.map((n) => `- ${t(n)}`), "", "</details>", "");
     }

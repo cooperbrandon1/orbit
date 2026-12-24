@@ -1703,6 +1703,14 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
       }
       return pick(out, "app");
     };
+    // What it reads and writes, or what reads and writes it: sideways links, so the path up and down never reaches them.
+    const dataEnds = (type) => {
+      const here = (touching.get(n.id) || []).filter((e) => e.type === type && e.status !== "contradicted");
+      return sortNodes([...new Set(here.map((e) => (e.from === n.id ? e.to : e.from)))].map((x) => byId.get(x)).filter((m) => m && m.trust !== "known-false"));
+    };
+    // The use cases right before and right after this one, in whatever app they happen.
+    const beside = (back) => sortNodes((touching.get(n.id) || []).filter((e) => e.type === "comes_after" && e.status !== "contradicted" && (back ? e.from : e.to) === n.id).map((e) => byId.get(back ? e.to : e.from)).filter((m) => m && m.trust !== "known-false"));
+    const isData = n.type === "concept";
     const apps = isApp ? [] : n.type === "server" ? serverApps() : n.type === "database" ? databaseApps() : pick(seen, "app");
 
     body.innerHTML = `
@@ -1729,8 +1737,12 @@ button:focus-visible, .chip:focus-visible { outline: 2px solid var(--ink); outli
       ${people.length ? `<section><h3>Personas reached</h3><div class="chips">${people.map((p) => `<button class="chip" data-id="${esc(p.id)}">${dotHtml("persona")}${esc(p.title)}</button>`).join("")}</div></section>` : ""}
       ${list(n.type === "objective" ? "Use cases that advance it" : "Use cases", n.type === "objective" || n.type === "persona" ? pick(downIds, "use_case") : useCases)}
       ${n.type === "objective" ? list("Personas", siblingPeople) : ""}
+      ${list("Comes after", beside(true))}
+      ${list("What comes next", beside(false))}
       ${list("Rules in play", rules)}
       ${list("Concepts", concepts)}
+      ${list(isData ? "Written by" : "Data it writes", dataEnds("writes"))}
+      ${list(isData ? "Read by" : "Data it reads", dataEnds("reads"))}
       ${list("Code that uses this", usedBy)}
       ${list(n.type === "persona" || n.type === "objective" ? "Code behind it" : "Built on code", code)}
       ${list("Third parties", third)}

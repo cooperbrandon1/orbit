@@ -24,3 +24,10 @@ links:
   - to: app:recipe-book
     type: happens_in
     status: proposed
+  - to: use_case:place-preorder
+    type: comes_after
+    status: proposed
+    note: The order list at cutoff is the preorders taken for that bake day.
+  - to: use_case:place-standing-order
+    type: comes_after
+    status: proposed

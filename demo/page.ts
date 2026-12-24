@@ -242,7 +242,7 @@ export function evidencePage(p: PageInput): string {
     ["People", "knowledge-interview", "Someone who knows the business talks. What they said becomes proposed knowledge, citing the interview, for someone else to confirm."],
     ["Documents", "knowledge-import", "What a document states, each claim citing the document and the day it was last edited. Two documents that disagree become a question."],
     ["Code", "knowledge-survey", "What the code proves: code, includes, imports, references, read from its own lines with no model. What it means for the business is a question for a person."],
-    ["Work", "knowledge-check · answer", "When work shows the map is wrong, the agent files a report on that spot. It never edits what people said."],
+    ["Work", "knowledge-check · rewrite · answer", "When work shows the map is wrong, the agent files a report on that spot. It never edits what people said."],
   ];
 
   return `<!doctype html>

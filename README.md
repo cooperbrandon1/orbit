@@ -60,6 +60,7 @@ The plugin carries its own copy of the CLI; it needs only Node.js 20 or later. U
 | knowledge-import | Bring in what documents already say, with their dates. |
 | knowledge-survey | Add a folder of code to the map. |
 | knowledge-check | Check a requirement or a change against the rules before building. |
+| knowledge-rewrite | Build the new version of an old app from the map, one use case at a time. |
 | knowledge-answer | Ask the map a question; every claim comes with who stands behind it. |
 | knowledge-reconcile | Sort out what was written twice and rules that disagree, by asking. |
 | knowledge-publish | Build the map as one HTML file. |

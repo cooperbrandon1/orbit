@@ -188,6 +188,60 @@
 #listview .item .qual { grid-column: 1 / -1; font-size: 13px; color: var(--ink-faint); font-style: italic; }
 #listview .item .trust { justify-self: end; }
 
+/* ---- a use case's steps: the way through down the middle, what its code uses on either side */
+#listview .page.wide { max-width: 1080px; }
+#listview .journey { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 56px; align-items: start; }
+#listview .journey.plain { grid-template-columns: minmax(0, 760px); }
+#listview .j-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#listview .j-lines path { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+#listview .j-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#listview .j-side h3 { margin: 0 0 2px; border: 0; padding: 0; font-size: 12px; }
+#listview .j-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+#listview .j-steps li { position: relative; }
+#listview .j-steps li + li::before { content: ""; position: absolute; left: 26px; top: -14px; height: 14px; border-left: 2px solid var(--rule-strong); }
+#listview .j-steps li.j-trip { padding-left: 44px; }
+#listview .j-steps li.j-trip::before { border-left-style: dashed; }
+#listview .j-steps li.j-trip:not(:last-child)::before { height: calc(100% + 14px); border-left-style: solid; }
+#listview .j-steps li.j-trip::after { content: ""; position: absolute; left: 26px; top: 24px; width: 18px; border-top: 2px dashed var(--rule-strong); }
+#listview .j-steps li.j-trip:last-child::before { height: 38px; }
+#listview .j-box, #listview .j-step { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 6px; color: var(--ink); }
+#listview .j-box { padding: 7px 10px; border-left: 4px solid var(--c, var(--rule-strong)); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+#listview .j-step { padding: 10px 12px; }
+#listview .j-trip .j-step { border-style: dashed; }
+#listview .j-box:hover, #listview .j-step:hover { background: var(--hover); }
+#listview .j-box:focus-visible, #listview .j-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#listview .j-top { display: flex; align-items: baseline; gap: 10px; }
+#listview .j-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 600 14px/28px var(--label); text-align: center; align-self: center; }
+#listview .j-title { font: 600 16px/1.3 var(--label); min-width: 0; flex: 1; }
+#listview .j-count { font: 400 14px/1 var(--mono); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+#listview .j-person { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--ink-dim); }
+#listview .j-bar { display: block; margin-top: 8px; height: 3px; background: var(--rule); border-radius: 2px; }
+#listview .j-bar span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+#listview .journey[data-on] .j-box:not(.on), #listview .journey[data-on] .j-step:not(.on) { opacity: 0.4; }
+#listview .journey .j-box.on, #listview .journey .j-step.on { border-color: var(--accent); }
+#listview .journey .j-box.on { border-left-color: var(--c, var(--accent)); }
+#listview .j-other { position: relative; padding-left: 44px; }
+#listview .j-other::before { content: ""; position: absolute; left: 26px; top: 0; bottom: 0; border-left: 2px dashed var(--rule-strong); }
+#listview .j-steps + .j-other { padding-top: 14px; }
+#listview .j-steps:has(+ .j-other) li.j-trip:last-child::before { height: calc(100% + 14px); }
+#listview .j-other:first-child { padding-bottom: 14px; }
+#listview .j-other h3 { margin: 0 0 6px; }
+#listview .j-beside { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 12px; border: 1px dashed var(--rule-strong); border-radius: 6px; color: var(--ink); font: 600 15px/1.35 var(--label); text-decoration: none; }
+#listview .j-beside + .j-beside { margin-top: 8px; }
+#listview .j-beside:hover { background: var(--hover); }
+#listview .j-detail { margin-top: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+#listview .j-detail[hidden] { display: none; }
+#listview .j-meta { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; font-size: 14px; color: var(--ink-dim); }
+#listview .j-meta p { margin: 0; }
+#listview .j-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+#listview .j-tags .linkbtn { margin: 0 0 0 6px; }
+#listview .j-said { margin: 0 0 12px; }
+@media (max-width: 1100px) {
+  #listview .journey { grid-template-columns: minmax(0, 1fr); gap: 18px 0; }
+  #listview .journey .j-mid { order: -1; }
+  #listview .j-lines { display: none; }
+}
+
 #listview .src-meta { color: var(--ink-faint); font-size: 14px; }
 #listview .whys { display: flex; flex-direction: column; gap: 8px; }
 #listview .whyline { margin: 0; max-width: 70ch; }
@@ -436,6 +490,8 @@ function viewNode(p) {
   if (p.paths.length) rows.push(`<dt>Paths</dt><dd>${p.paths.map((x) => `<code>${esc(x)}</code>`).join("<br>")}</dd>`);
   if (rows.length) out.push(`<dl class="fields">${rows.join("")}</dl>`);
 
+  p.journeys.forEach((j, i) => out.push(viewJourney(p, j, i)));
+
   for (const s of p.sections) {
     out.push(`<section><h2>${esc(s.heading)}<span class="count">${s.items.length}</span></h2><ul class="items">${s.items
       .map((it) => {
@@ -477,15 +533,111 @@ function viewNode(p) {
     return `${name}${meta.length ? ` <span class="src-meta">· ${esc(meta.join(" · "))}</span>` : ""}`;
   };
   prov.push(`<dt>Came from</dt><dd>${p.sources.length ? p.sources.map(srcItem).join("<br>") : '<span class="empty">Nothing says where this came from</span>'}</dd>`);
-  if (r.verified_at) prov.push(`<dt>Checked</dt><dd>${esc(r.verified_at)}</dd>`);
+  if (r.verified_at) prov.push(`<dt>Checked</dt><dd>${esc(r.verified_at.replace("@", ", at commit "))}</dd>`);
   prov.push(`<dt>File</dt><dd><code>${esc(p.file)}</code></dd>`);
 
   out.push(`<section class="prov" aria-label="Where this came from"><dl class="fields">${prov.join("")}</dl>
     <p class="l-hint">${CALLS ? "Right, wrong or out of date? Use Confirm, Fix or Wrong at the top of the page, or on a single link." : "Wrong or out of date? Say so in an interview, or change the file in a pull request. This page is rebuilt from the YAML, never edited."}</p>
   </section>`);
 
-  return `<article class="page">${out.join("")}</article>`;
+  return `<article class="page${p.journeys.length ? " wide" : ""}">${out.join("")}</article>`;
 }
+
+// ---------------------------------------------------------------- how a use case is done
+
+/** Used by the code behind every step, so it tells no step apart: listed under the drawing, not in it. */
+const everyStep = (j) => (b) => j.steps.length > 1 && b.steps.length === j.steps.length;
+
+function viewJourney(p, j, i) {
+  const all = everyStep(j);
+  const side = (xs) => xs.filter((b) => !all(b));
+  const needs = side(j.needs), data = side(j.data), common = [...j.needs, ...j.data].filter(all);
+  const top = Math.max(1, ...j.steps.map((s) => s.count ?? 0));
+  const inferred = j.steps.filter((s) => s.inferred).length;
+  // Steps somebody confirmed say who and when; ones a person described are covered by the page's own trust word.
+  const said = [...new Set(j.steps.filter((s) => s.stamp).map((s) => `${s.stamp.by} on ${s.stamp.on}`))];
+  const wait = p.trust === "inferred" ? "Confirm the use case first, at the top of the page." : "";
+  const yes = CALLS && inferred && p.trust !== "known-false" ? `<button type="button" class="linkbtn" data-steps="${i}" data-id="${esc(p.id)}"${wait ? ` disabled title="${esc(wait)}"` : ""}>This is how it's done</button>` : "";
+  const box = (b) => `<button type="button" class="j-box t-${esc(b.type)}" data-jbox="${esc(b.id)}" aria-pressed="false">${esc(b.title)}${b.writes ? ` <span class="kind">changed</span>` : ""}</button>`;
+  const col = (title, xs) => `<div class="j-side">${xs.length ? `<h3>${title}</h3>${xs.map(box).join("")}` : ""}</div>`;
+  const step = (s) => `<li${s.n === null ? ' class="j-trip"' : ""}><button type="button" class="j-step" data-jstep="${esc(s.id)}" aria-expanded="false">
+      <span class="j-top">${s.n === null ? "" : `<span class="j-n">${s.n}</span>`}<span class="j-title">${s.n === null ? '<span class="kind">Side trip</span> ' : ""}${esc(s.title)}</span>${s.count === null ? "" : `<span class="j-count">${s.count.toLocaleString()}</span>`}</span>
+      ${s.person || s.system ? `<span class="j-person">${s.person ? "" : '<span class="kind">System</span> '}${esc(s.person ?? s.system)}</span>` : ""}
+      ${s.count === null ? "" : `<span class="j-bar"><span style="width:${Math.round((s.count / top) * 100)}%"></span></span>`}
+    </button></li>`;
+  const plain = !needs.length && !data.length;
+  // Where the journey starts from and where it carries on, often in another app and in somebody else's hands.
+  const other = (label, xs) => xs.length ? `<div class="j-other"><h3>${label}</h3>${xs.map((x) => `<a class="j-beside" href="#list/${slug(x.id)}"><span>${esc(x.title)}</span>${x.where ? `<span class="kind">${esc(x.where)}</span>` : ""}</a>`).join("")}</div>` : "";
+  return `<section data-journey="${i}" data-of="${esc(p.id)}"><h2>${j.app ? `Steps in ${esc(j.app.title)}` : "Steps"}<span class="count">${j.steps.length}</span></h2>
+    ${inferred ? `<div class="j-tags">${trust("inferred")}<span class="src-meta">${inferred === j.steps.length ? "Read out of code or logs. Nobody has said this is how it goes." : `${plural(inferred, "step was", "steps were")} read out of code or logs. Nobody has said ${inferred === 1 ? "it is" : "they are"} right.`}</span>${yes}</div>` : said.length ? `<p class="j-said src-meta">Read out of code or logs. Confirmed by ${esc(said.join(" and "))}.</p>` : ""}
+    <div class="journey${plain ? " plain" : ""}">
+      ${plain ? "" : `<svg class="j-lines" aria-hidden="true"></svg>${col("What it uses", needs)}`}
+      <div class="j-mid">${other("After", j.before)}<ol class="j-steps">${j.steps.map(step).join("")}</ol>${other("Then", j.next)}</div>
+      ${plain ? "" : col("Data", data)}
+    </div>
+    <div class="j-detail" hidden></div>
+    <div class="j-meta">
+      ${common.length ? `<p>Behind every step: ${common.map(nodeLink).join(", ")}</p>` : ""}
+      ${j.traffic ? `<p>${esc(j.traffic.note)}.</p>` : ""}
+      ${j.traffic?.arrivesFrom.length ? `<p>Arrives from: ${j.traffic.arrivesFrom.map(([name, n]) => `${esc(name)} <span class="mono">${n.toLocaleString()}</span>`).join(", ")}</p>` : ""}
+    </div>
+  </section>`;
+}
+
+function stepDetail(s, j) {
+  const uses = [...j.needs, ...j.data].filter((b) => b.steps.includes(s.id));
+  const rows = [
+    ["The person", s.person && esc(s.person)],
+    ["The system", s.system && esc(s.system)],
+    ["Code", s.code.length && s.code.map((c) => `<code>${esc(c)}</code>`).join("<br>")],
+    ["Address", s.at.length && s.at.map((a) => `<code>${esc(a)}</code>`).join("<br>")],
+    ["Its code uses", uses.length && uses.map(nodeLink).join(", ")],
+  ].filter(([, v]) => v);
+  return `<dl class="fields">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+
+/** Light one step and what its code uses, or one thing and the steps that use it. The same pick again clears it. */
+function pickJourney(section, kind, id) {
+  const j = byId.get(section.dataset.of).journeys[Number(section.dataset.journey)];
+  const root = section.querySelector(".journey"), detail = section.querySelector(".j-detail");
+  const same = root.dataset.on === `${kind}:${id}`;
+  const all = [...j.needs, ...j.data];
+  const pairs = same ? [] : all.filter((b) => (kind === "step" ? b.steps.includes(id) : b.id === id)).flatMap((b) => b.steps.filter((s) => kind === "box" || s === id).map((s) => [b.id, s]));
+  const onSteps = new Set(pairs.map((x) => x[1])), onBoxes = new Set(pairs.map((x) => x[0]));
+  if (!same && kind === "step") onSteps.add(id);
+  if (same) delete root.dataset.on; else root.dataset.on = `${kind}:${id}`;
+  for (const b of root.querySelectorAll("[data-jbox]")) {
+    b.classList.toggle("on", onBoxes.has(b.dataset.jbox));
+    b.setAttribute("aria-pressed", String(!same && kind === "box" && b.dataset.jbox === id));
+  }
+  for (const b of root.querySelectorAll("[data-jstep]")) {
+    b.classList.toggle("on", onSteps.has(b.dataset.jstep));
+    b.setAttribute("aria-expanded", String(!same && kind === "step" && b.dataset.jstep === id));
+  }
+  detail.hidden = same;
+  if (!same) {
+    const b = all.find((x) => x.id === id);
+    detail.innerHTML = kind === "step" ? stepDetail(j.steps.find((s) => s.id === id), j) : `<ul class="items">${item(b)}</ul>`;
+  }
+  root.lines = pairs;
+  drawJourney(root);
+}
+
+function drawJourney(root) {
+  const svg = root.querySelector(".j-lines");
+  if (!svg) return;
+  const o = root.getBoundingClientRect();
+  const find = (attr, id) => [...root.querySelectorAll(`[${attr}]`)].find((x) => x.getAttribute(attr) === id)?.getBoundingClientRect();
+  svg.innerHTML = (root.lines ?? []).map(([box, step]) => {
+    const a = find("data-jbox", box), b = find("data-jstep", step);
+    if (!a || !b) return "";
+    const left = a.left < b.left;
+    const x1 = (left ? a.right : a.left) - o.left, x2 = (left ? b.left : b.right) - o.left;
+    const y1 = a.top + a.height / 2 - o.top, y2 = b.top + b.height / 2 - o.top, mid = (x1 + x2) / 2;
+    return `<path d="M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}"/>`;
+  }).join("");
+}
+window.addEventListener("resize", () => { for (const r of main.querySelectorAll(".journey")) drawJourney(r); });
 
 // ---------------------------------------------------------------- about, and the overview
 
@@ -650,20 +802,56 @@ function viewType(t) {
   </article>`;
 }
 
-function viewSearch(q) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hay = (p) => [p.title, p.lead, p.summary, ...p.fields.map((f) => f.value), ...p.caveats, ...p.paths, p.review?.author, ...(p.review?.reviewed_by || [])].join(" ").toLowerCase();
-  const hits = D.pages
-    .map((p) => {
-      const h = hay(p), t = p.title.toLowerCase();
-      if (!words.every((w) => h.includes(w))) return null;
-      return { p, score: words.reduce((s, w) => s + (t.includes(w) ? 3 : 1), 0) };
+// ---- rank: the same lines as src/search.ts, which has the reasons. A test runs one against the other.
+const FILLER = new Set(
+  "a about an and any are as at be been but by can could did do does during for from get gets had happen happens has have how i if in into is it its me my no not of on or our should so than that the their them then there these they this those to us was we were what when where which who whom whose why will with would you your".split(" "),
+);
+const wordsIn = (text) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function stem(w) {
+  const verb = w.replace(/([^aeiou])(ing|ed)$/, "$1"), noun = w.replace(/(ies|es|e|y)$/, "");
+  const s = verb !== w && verb.length > 2 && /[aeiouy]/.test(verb) ? verb : noun.length > 3 ? noun : w;
+  return s.length > 3 ? s.replace(/([^s])s$/, "$1") : s;
+}
+const meets = (word, s) => (word.startsWith(s) || (word.length > 3 && s.startsWith(word) && s.length - word.length < 3) ? 1 : s.length > 3 && word.includes(s) ? 0.5 : 0);
+function rank(entries, query, limit = 10) {
+  const typed = [...new Set(wordsIn(query))];
+  const said = typed.filter((w) => !FILLER.has(w));
+  const words = said.length ? said : typed;
+  const stems = words.map(stem);
+  const best = (text, s) => Math.max(0, ...text.map((w) => meets(w, s)));
+  const rows = entries.map((e) => {
+    const names = [e.title, ...e.names].map(wordsIn), body = wordsIn(e.body);
+    return { e, got: stems.map((s) => Math.max(...names.map((n) => best(n, s) * (meets(n[0] ?? "", s) === 1 ? 6 : 4)), best(body, s))) };
+  });
+  const weight = stems.map((_, i) => Math.log(1 + rows.length / (1 + rows.filter((r) => r.got[i] > 0).length)));
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  const hits = rows
+    .map(({ e, got }) => {
+      const share = sum(weight.filter((_, i) => got[i] > 0)) / sum(weight);
+      return { id: e.id, title: e.title, share, score: Math.round(sum(got.map((x, i) => x * weight[i])) * share * 100) / 100, missing: words.filter((_, i) => !got[i]) };
     })
-    .filter(Boolean)
-    .sort((a, b) => b.score - a.score || a.p.title.localeCompare(b.p.title));
+    .filter((h) => h.share > 0);
+  const top = Math.max(0, ...hits.map((h) => h.share));
+  const enough = hits.some((h) => !h.missing.length) ? 2 / 3 : top / 2;
+  return hits
+    .filter((h) => h.share >= enough)
+    .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || b.score - a.score || a.title.localeCompare(b.title))
+    .slice(0, limit)
+    .map(({ id, score, missing }) => ({ id, score, missing }));
+}
+// ---- end of rank
+
+function viewSearch(q) {
+  const hay = (p) => [p.id, p.lead, p.summary, ...p.fields.map((f) => f.value), ...p.caveats, ...p.paths, ...p.journeys.flatMap((j) => j.steps.flatMap((s) => [s.title, s.person, s.system, ...s.at])), p.review?.author, ...(p.review?.reviewed_by || [])].filter(Boolean).join(" ");
+  const hits = rank(D.pages.map((p) => ({ id: p.id, title: p.title, names: p.names, body: hay(p) })), q, 50).map((h) => ({ p: byId.get(h.id), missing: h.missing }));
+  const whole = hits.filter((h) => !h.missing.length).length;
+  const rows = (hs) => `<ul class="items">${hs.map(({ p, missing }) => item({ id: p.id, title: p.title, type: p.type, trust: p.trust, gist: p.lead }, missing.length ? `<span class="qual">Doesn't mention ${esc(missing.join(", "))}.</span>` : "")).join("")}</ul>`;
+  const near = hits.slice(whole);
   return `<article class="page">
-    <header class="head"><div class="l-eyebrow">Search</div><h1>“${esc(q)}”</h1><p class="sub">${plural(hits.length, "match", "matches")}</p></header>
-    <section><ul class="items">${hits.map(({ p }) => item({ id: p.id, title: p.title, type: p.type, trust: p.trust, gist: p.lead })).join("") || '<li class="item"><span class="empty">Nothing matches. Try fewer words.</span></li>'}</ul></section>
+    <header class="head"><div class="l-eyebrow">Search</div><h1>“${esc(q)}”</h1><p class="sub">${whole || !near.length ? plural(whole, "match", "matches") : "Nothing has every word. These come closest."}</p></header>
+    ${whole ? `<section>${rows(hits.slice(0, whole))}</section>` : ""}
+    ${near.length ? `<section>${whole ? "<h2>Close</h2>" : ""}${rows(near)}</section>` : ""}
+    ${hits.length ? "" : '<section><p class="empty">Nothing matches.</p></section>'}
   </article>`;
 }
 
@@ -814,6 +1002,19 @@ function settle(p) {
   D.questions = D.questions.filter((q) => !(q.about?.id === p.id && SETTLED.has(q.kind)));
   const c = document.querySelector('#listview [data-route="review"] .count');
   if (c) c.textContent = D.questions.length;
+}
+
+/** Saying the steps are right changes no trust word: they carry their own mark, apart from the use case's. */
+function doConfirmSteps(p, j) {
+  snapshot();
+  const ids = j.steps.filter((s) => s.inferred).map((s) => s.id);
+  for (const s of j.steps) if (s.inferred) { s.inferred = false; s.stamp = { by: me, on: today() }; }
+  const left = (q) => !(q.kind === "Inferred steps" && (!j.app || q.text.includes(` in ${j.app.title},`)));
+  p.questions = p.questions.filter(left);
+  D.questions = D.questions.filter((q) => q.about?.id !== p.id || left(q));
+  const c = document.querySelector('#listview [data-route="review"] .count');
+  if (c) c.textContent = D.questions.length;
+  record("Confirmed steps", p, `Confirm how to “${p.title}”${j.app ? ` in ${j.app.title}` : ""}`, `Confirm steps of ${p.id}${j.app ? ` in ${j.app.id}` : ""}\n\n${ids.join(", ")}\n\nReviewed-by: ${me}`, []);
 }
 
 function setNotes(p, text) {
@@ -1003,6 +1204,8 @@ main.addEventListener("change", (e) => {
   }
 });
 main.addEventListener("click", (e) => {
+  const js = e.target.closest("[data-jstep], [data-jbox]");
+  if (js) { pickJourney(js.closest("[data-journey]"), js.dataset.jstep ? "step" : "box", js.dataset.jstep ?? js.dataset.jbox); return; }
   const c = e.target.closest("[data-call]");
   if (c && !c.disabled) {
     const p = byId.get(c.dataset.id);
@@ -1010,6 +1213,14 @@ main.addEventListener("click", (e) => {
     else openForm = openForm?.key === p.id && openForm.kind === c.dataset.call ? null : { key: p.id, kind: c.dataset.call };
     redraw();
     main.querySelector(".callform textarea:not([name=lead]), .callform input")?.focus();
+    return;
+  }
+  const st = e.target.closest("[data-steps]");
+  if (st && !st.disabled) {
+    const p = byId.get(st.dataset.id);
+    openForm = null;
+    doConfirmSteps(p, p.journeys[Number(st.dataset.steps)]);
+    redraw();
     return;
   }
   const lc = e.target.closest("[data-lcall]");

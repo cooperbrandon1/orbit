@@ -35,6 +35,13 @@ export function corroboration(n) {
     const docs = new Set(sources.filter((s) => s.startsWith("doc:")).map((s) => s.slice(4).replace(DATED, "").split("#")[0])).size;
     return docs + (sources.some((s) => s.startsWith("code:") || s.startsWith("survey:")) ? 1 : 0);
 }
+/** The whole of `review.verified_at`, written right: "2026-12-20", or "2026-12-20@3f2a9c1". */
+export const VERIFIED_AT = /^\d{4}-\d{2}-\d{2}(?:@[0-9a-f]{7,40})?$/i;
+/** When a claim was last checked against its code: the day, and the commit that was read when that was recorded. */
+export function checkedAt(n) {
+    const m = n.review.verified_at?.match(/^(\d{4}-\d{2}-\d{2})(?:@([0-9a-f]{7,40})$)?/i);
+    return m ? { day: m[1], ...(m[2] ? { commit: m[2].toLowerCase() } : {}) } : undefined;
+}
 /** "from a document last edited 2023-02-14", or "from an undated document". */
 export const docNote = (o) => (o.date ? `from a document last edited ${o.date}` : "from an undated document");
 const WEB = /^https?:\/\//i;

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse } from "yaml";
 import { CORE_LINK_TYPES, CORE_NODE_TYPES, CATEGORIES, GAP_KINDS, LAYERS, RENAMED_LAYERS, } from "./model.js";
+import { unreadInGap, unreadInNode } from "./fields.js";
 export const diskSource = (root) => ({
     list(dir) {
         const abs = join(root, dir);
@@ -27,7 +28,7 @@ const isYaml = (p) => /\.ya?ml$/i.test(p);
 const asString = (v) => (typeof v === "string" ? v : v == null ? undefined : String(v));
 const asStrings = (v) => (Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)]);
 /** `{ by, on }`. A date YAML reads as a Date comes back as YYYY-MM-DD. */
-const asStamp = (v) => {
+export const asStamp = (v) => {
     if (!v || typeof v !== "object" || Array.isArray(v))
         return undefined;
     const o = v;
@@ -167,6 +168,8 @@ export function loadFrom(src, root) {
     const problems = [];
     const config = readConfig(src, problems);
     const nodes = [];
+    const unread = [];
+    const required = config.types.flatMap((t) => t.required);
     for (const file of src.list("nodes").filter(isYaml)) {
         let doc;
         try {
@@ -181,8 +184,10 @@ export function loadFrom(src, root) {
             continue;
         }
         const n = toNode(file, doc, problems);
-        if (n)
-            nodes.push(n);
+        if (!n)
+            continue;
+        nodes.push(n);
+        unread.push(...unreadInNode(doc, required).map((u) => ({ ...u, file, id: n.id, type: n.type })));
     }
     const gaps = [];
     for (const file of src.list("gaps").filter(isYaml)) {
@@ -216,11 +221,12 @@ export function loadFrom(src, root) {
                 status: asString(g.status) === "answered" ? "answered" : "open",
                 file,
             });
+            unread.push(...unreadInGap(g).map((u) => ({ ...u, file, id, type: "gap" })));
         }
         catch (e) {
             problems.push({ level: "error", file, message: `Cannot parse YAML: ${e.message.split("\n")[0]}` });
         }
     }
-    return { root, config, nodes, gaps, problems };
+    return { root, config, nodes, gaps, unread, problems };
 }
 export const load = (root) => loadFrom(diskSource(root), root);

@@ -1,13 +1,18 @@
 import { matchCalls } from "./calls.js";
 import { Graph, field, fieldList } from "./graph.js";
+import { search } from "./search.js";
+import { conceptsNamed } from "./names.js";
+import { earlierThan, laterThan } from "./sequence.js";
 import { CATEGORIES, TRUST_WORDS, UNSORTED_LABEL, isInferred } from "./model.js";
 import { KIND_ORDER, QUESTION_KINDS, gapCategory, nodeCategory } from "./category.js";
 import { coverage } from "./coverage.js";
 import { gist, scopeOf } from "./scope.js";
 import { corroboration, docNote, docOrigin, inferredNote } from "./sources.js";
-import { appsOf, membersOf } from "./apps.js";
+import { appOwner, appsOf, membersOf } from "./apps.js";
 import { runningOn, serversOf } from "./servers.js";
 import { usersOf } from "./databases.js";
+import { journeyLines, journeysOf, stepLabel } from "./steps.js";
+import { storesOf, touchName, unwritten } from "./data.js";
 export const trustWord = (g, id) => TRUST_WORDS[g.trust(id)];
 const name = (g, id) => g.byId.get(id)?.title ?? id;
 const line = (g, n) => `${n.title} (${g.label(n.type)}, ${trustWord(g, n.id)})`;
@@ -139,10 +144,27 @@ export function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.s
         const why = field(n, "rationale");
         if (why)
             out.push(`Why: ${why}`, "");
+        const journeys = n.type === "use_case" ? journeysOf(g, n) : [];
+        for (const j of journeys)
+            out.push(`### How it is done${j.app ? ` in ${j.app.title}` : ""}`, "", ...journeyLines(j), "");
         const paths = fieldList(n, "paths");
         if (paths.length)
             out.push(`Lives in: ${paths.map((p) => `\`${field(n, "repo") ? field(n, "repo") + "/" : ""}${p}\``).join(", ")}`, "");
     }
+    // What this starts from and what starts from it, leaving out what the reader already asked about.
+    const code = s.start.some((n) => n.type === "implementation");
+    const doing = [...new Map([...s.start.filter((n) => n.type === "use_case"), ...(code ? s.direct.useCases : [])].map((n) => [n.id, n])).values()];
+    const elsewhere = (hops) => [...new Map(hops.filter((h) => !doing.some((n) => n.id === h.node.id)).map((h) => [h.node.id, h])).values()];
+    const hop = (h) => {
+        const where = appsOf(g, h.node.id).map((a) => a.title).join(", ");
+        return `${h.node.title}${where ? `, in ${where}` : ""} (${trustWord(g, h.node.id)}, \`${h.node.id}\`)${h.link.evidence === "inferred" && h.link.status === "proposed" ? ". Nobody has said these are linked" : ""}${h.link.note ? `. ${h.link.note.replace(/\.$/, "")}` : ""}.`;
+    };
+    const first = elsewhere(doing.flatMap((n) => earlierThan(g, n.id)));
+    const later = elsewhere(doing.flatMap((n) => laterThan(g, n.id)));
+    if (first.length)
+        out.push("## What comes before", "", "Each leaves something a later one starts from. To try this out from the start, go through them in this order.", "", ...first.map((h, i) => `${i + 1}. ${hop(h)}`), "");
+    if (later.length)
+        out.push("## What comes after", "", "These start from what is left here, so a change can break them even in an app that never calls this one.", "", ...later.map((h) => `- After ${h.beside.title}: ${hop(h)}`), "");
     if (s.contradictions.length || s.falseNodes.length) {
         out.push("## Known false: do not repeat these", "");
         for (const e of s.contradictions)
@@ -164,7 +186,10 @@ export function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.s
     // named in one line each, so an agent is not handed another feature's rules as if they applied here.
     const tied = s.direct.useCases.length > 0;
     const rules = tied ? s.direct.rules : s.rules;
-    const concepts = tied ? s.direct.concepts : s.concepts;
+    // Terms the start, its apps and the rules on it use by name come with their definitions, linked or not.
+    const linked = tied ? s.direct.concepts : s.concepts;
+    const terms = conceptsNamed(g, [...apps, ...s.start, ...rules]);
+    const concepts = [...linked, ...terms.filter((c) => !linked.some((x) => x.id === c.id))].sort((a, b) => a.title.localeCompare(b.title));
     const useCases = tied ? s.direct.useCases : s.useCases;
     const personas = tied ? s.direct.personas : s.personas;
     const objectives = tied ? s.direct.objectives : s.objectives;
@@ -172,6 +197,8 @@ export function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.s
         out.push("## Rules that apply", "");
         for (const r of rules) {
             out.push(`- ${t(r)} ${r.title}: ${field(r, "statement") ?? ""}${field(r, "rationale") ? ` _Why: ${field(r, "rationale")}_` : ""}`);
+            if (field(r, "applies_when"))
+                out.push(`  - Applies when: ${field(r, "applies_when")}`);
             for (const c of fieldList(r, "caveats"))
                 out.push(`  - Caveat: ${c}`);
         }
@@ -215,42 +242,23 @@ export function contextMarkdown(g, ids, openGaps = g.repo.gaps.filter((x) => x.s
     if (built.length) {
         out.push("## Built on", "", ...built.map((n) => `- ${line(g, n)}: ${field(n, "summary") ?? ""}`), "");
     }
+    const data = [...new Map(s.start.flatMap((n) => (n.type === "concept" ? [n] : g.edgesOf(n.id).filter((e) => (e.type === "reads" || e.type === "writes") && e.from === n.id && g.live(e)).map((e) => g.byId.get(e.to)))).map((c) => [c.id, c])).values()].map((c) => ({ c, stores: storesOf(g, c.id) })).filter((d) => d.stores.length);
+    if (data.length) {
+        out.push("## Data it reads and writes", "", "Code that reads or writes the same data in the same database can break when its shape or meaning changes. Data under different databases may be separate copies.", "");
+        for (const { c, stores } of data) {
+            out.push(`- **${c.title}** (${trustWord(g, c.id)}${origin(c)}): ${gist(c)}`);
+            for (const st of stores) {
+                const sides = [st.writers.length ? `written by ${st.writers.map(touchName).join(", ")}` : "", st.readers.length ? `read by ${st.readers.map(touchName).join(", ")}` : ""].filter(Boolean);
+                out.push(`  - ${st.database?.title ?? "Database not recorded"}: ${sides.join("; ")}`);
+            }
+        }
+        out.push("");
+    }
     const gaps = inScope.filter((x) => x.kind !== "report");
     if (gaps.length) {
         out.push("## Open questions nobody has answered", "", ...gaps.map((x) => `- ${x.question}${x.route_to ? ` (ask ${x.route_to})` : ""}`), "");
     }
     return out.join("\n").trimEnd() + "\n";
-}
-export function search(g, query, limit = 10) {
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length)
-        return [];
-    const hits = [];
-    for (const n of g.nodes) {
-        // Other names count as much as the title: people search for "eFiling" as often as "eFile".
-        const title = [n.title, ...fieldList(n, "also_called")].join(" | ").toLowerCase();
-        const body = [n.id, gist(n), field(n, "summary"), field(n, "rationale"), ...fieldList(n, "caveats")].join(" ").toLowerCase();
-        let score = 0;
-        for (const t of terms) {
-            if (title.includes(t))
-                score += title.startsWith(t) || title.includes(`| ${t}`) ? 6 : 4;
-            else if (body.includes(t))
-                score += 1;
-            else {
-                score = 0;
-                break;
-            }
-        }
-        if (score)
-            hits.push({ node: n, score });
-    }
-    return hits.sort((a, b) => b.score - a.score || a.node.title.localeCompare(b.node.title)).slice(0, limit);
-}
-export function searchText(g, query) {
-    const hits = search(g, query);
-    if (!hits.length)
-        return `Nothing matches "${query}".`;
-    return hits.map((h) => `${h.node.id}\n  ${line(g, h.node)}\n  ${gist(h.node)}`).join("\n");
 }
 /** Recorded open questions plus the ones the map's shape raises. */
 export function questions(g, within) {
@@ -317,6 +325,23 @@ export function questions(g, within) {
         if (!g.reachesType(u.id, "objective"))
             qs.push({ kind: "No objective", category: "business", about: u.id, text: `Why does the business want people to ${u.title.toLowerCase()}?` });
     }
+    for (const u of g.ofType("use_case")) {
+        if (!inScope(u.id) || isInferred(u) || u.status === "contradicted")
+            continue;
+        for (const j of journeysOf(g, u)) {
+            if (!j.steps.some((s) => s.inferred))
+                continue;
+            qs.push({ kind: "Inferred steps", category: "business", about: u.id, text: `Is this how people ${u.title.charAt(0).toLowerCase()}${u.title.slice(1)}${j.app ? ` in ${j.app.title}` : ""}, and what is missing? ${j.steps.map(stepLabel).join(". ")}.`, routeTo: field(u, "owner") });
+        }
+    }
+    for (const e of g.edges) {
+        if (e.type !== "comes_after" || e.status !== "proposed" || e.evidence !== "inferred" || !g.live(e) || (!inScope(e.from) && !inScope(e.to)))
+            continue;
+        const later = g.byId.get(e.from), first = g.byId.get(e.to);
+        if (isInferred(later) || isInferred(first))
+            continue;
+        qs.push({ kind: "Inferred order", category: "business", about: later.id, text: `Does "${later.title}" start from what "${first.title}" leaves?${e.note ? ` ${e.note}` : ""}`, routeTo: field(later, "owner") });
+    }
     // Calls between code: a match is an inference, so it is a question for whoever wrote the calling code.
     const calls = matchCalls(g, 0);
     const callOwner = (id) => {
@@ -374,7 +399,20 @@ export function questions(g, within) {
         if (servers.length && !u.servers.length)
             qs.push({ kind: "Where it runs", category: "technical", about: d.id, text: `Which server does ${d.title} run on?` });
     }
-    return qs;
+    // Data that is read has to come from somewhere: often a component or stored procedure the survey couldn't see into.
+    for (const c of g.ofType("concept")) {
+        if (!inScope(c.id) || isInferred(c))
+            continue;
+        for (const s of unwritten(g, c.id))
+            qs.push({ kind: "Nothing writes it", category: "technical", about: c.id, text: `What writes ${c.title}${s.database ? ` in ${s.database.title}` : ""}? ${s.readers.map(touchName).join(", ")} ${s.readers.length > 1 ? "read" : "reads"} it.` });
+    }
+    // Nobody named on the claim itself: a question about how people work goes to whoever knows that app. Never to the
+    // claim's own author, who can't settle a guess they had read out, or be the second person on their own word.
+    return qs.map((q) => {
+        const to = !q.routeTo && q.category === "business" && q.about ? appOwner(g, q.about) : undefined;
+        const own = (q.kind === "Inferred" || q.kind === "Single source") && to === g.byId.get(q.about)?.review.author;
+        return to && !own ? { ...q, routeTo: to } : q;
+    });
 }
 /** Every server and what runs on it: the answer to "which apps are on which servers". */
 export function serversText(g) {
@@ -496,7 +534,8 @@ export function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, categ
     let within;
     let heading = `Interview agenda: ${g.repo.config.name}`;
     if (topic) {
-        const found = g.byId.has(topic) ? [topic] : search(g, topic, 6).map((h) => h.node.id);
+        const hits = g.byId.has(topic) ? [] : search(g, topic, 6);
+        const found = g.byId.has(topic) ? [topic] : hits.filter((h) => !h.missing.length).map((h) => h.node.id);
         // An app is reached sideways, so a topic that names one covers what it is used for and built from.
         const start = [...new Set(found.flatMap((id) => {
                 if (g.byId.get(id)?.type !== "app")
@@ -504,8 +543,10 @@ export function agendaMarkdown(g, topic, forPerson, limit = DEFAULT_LIMIT, categ
                 const m = membersOf(g, id);
                 return [id, ...m.useCases.map((n) => n.id), ...m.code.map((n) => n.id)];
             }))];
-        if (!start.length)
-            return `Nothing on the map matches "${topic}". Start the interview from scratch: ask for the people involved, what they do, and the rules they follow.`;
+        if (!start.length) {
+            const near = hits.slice(0, 3).map((h) => `${h.node.title} (\`${h.node.id}\`)`);
+            return `Nothing on the map matches "${topic}".${near.length ? ` The closest: ${near.join(", ")}. If one of those is it, ask for the agenda by its id.` : ""} Otherwise start the interview from scratch: ask for the people involved, what they do, and the rules they follow.`;
+        }
         within = new Set(start);
         for (const id of start) {
             for (const x of g.reach(id, "up"))

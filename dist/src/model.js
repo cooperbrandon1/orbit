@@ -1,4 +1,4 @@
-// The Orbit model: five layers, ten core node types, fourteen link types.
+// The Orbit model: five layers, ten core node types, seventeen link types.
 // Layers from why to how: objectives, roles (who), use cases (what they do), implementation, rules and concepts.
 export const TRUST_WORDS = {
     reviewed: "Reviewed",
@@ -41,6 +41,8 @@ export const CORE_LINK_TYPES = [
     { id: "advances", from: ["use_case"], to: ["objective"], up: "forward", verb: "advance" },
     { id: "serves", from: ["use_case"], to: ["persona"], up: "forward", verb: "serve" },
     { id: "refines", from: ["use_case"], to: ["use_case"], up: "forward", verb: "refine" },
+    // Sideways: the later use case starts from what the earlier one left, often in another app. See src/sequence.ts.
+    { id: "comes_after", from: ["use_case"], to: ["use_case"], up: "none", verb: "come after" },
     { id: "realizes", from: ["implementation"], to: ["use_case"], up: "forward", verb: "realize" },
     { id: "constrains", from: ["rule"], to: ["use_case"], up: "forward", verb: "constrain" },
     { id: "enforces", from: ["implementation"], to: ["rule"], up: "forward", verb: "enforce" },
@@ -55,6 +57,10 @@ export const CORE_LINK_TYPES = [
     { id: "runs_on", from: ["app", "implementation", "database"], to: ["server"], up: "reverse", verb: "run on" },
     // Points down too: the database is under what uses it. An app can use one before anyone has mapped its code.
     { id: "uses", from: ["app", "implementation"], to: ["database"], up: "reverse", verb: "use" },
+    // Sideways: sharing data with code that serves someone doesn't give code a reason to exist, so these stay out of the
+    // why chain and coverage. The concept is the business data ("Standing order"), never a table. See src/data.ts.
+    { id: "reads", from: ["app", "implementation"], to: ["concept"], up: "none", verb: "read" },
+    { id: "writes", from: ["app", "implementation"], to: ["concept"], up: "none", verb: "write" },
 ];
 export const STATUSES = ["proposed", "confirmed", "contradicted", "stale"];
 export const EVIDENCE = ["stated", "observed", "inferred"];
@@ -79,9 +85,12 @@ export function trustOf(n) {
             return n.review.evidence === "inferred" ? "inferred" : "unreviewed";
     }
 }
-/** Substantive fields: an edit to any of these on confirmed knowledge needs a new review. */
 /** What a server is, beyond its summary: its operating system, what it runs apps on, and where it is hosted. */
 export const SERVER_FIELDS = ["os", "platform", "hosting"];
 /** What a database is, beyond its summary: the product it runs on. */
 export const DATABASE_FIELDS = ["engine"];
-export const SUBSTANTIVE_FIELDS = ["title", "summary", "statement", "definition", "goal", "measure", "applies_when", "repo", "paths", "library", "endpoints", "calls", "hosts", "environment", ...SERVER_FIELDS, ...DATABASE_FIELDS];
+/**
+ * Fields that say something: an edit to any of these on confirmed knowledge needs a new review. Whatever `orbit context`
+ * prints beside a trust word belongs here, or an edit nobody checked is handed to an agent as Reviewed.
+ */
+export const SUBSTANTIVE_FIELDS = ["title", "summary", "statement", "definition", "goal", "measure", "rationale", "applies_when", "caveats", "repo", "paths", "library", "endpoints", "calls", "hosts", "environment", ...SERVER_FIELDS, ...DATABASE_FIELDS];

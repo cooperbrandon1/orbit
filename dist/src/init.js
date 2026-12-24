@@ -30,6 +30,7 @@ This folder is an Orbit knowledge repo, not code. Use the Orbit plugin's skills 
 - **knowledge-survey** to hold a code repo up against the map: record the code, link it to what the map already holds, and turn the rest into questions. It never invents a use case or a rule to explain code.
 - **knowledge-answer** for questions about the business or system.
 - **knowledge-check** to test a requirement or planned change against the rules.
+- **knowledge-rewrite** to build the new version of an app from the map, one use case at a time.
 
 Rules: every node and link you write is \`status: proposed\`. Never mark anything confirmed and never add a reviewer. Run \`orbit validate\` before committing.
 `;

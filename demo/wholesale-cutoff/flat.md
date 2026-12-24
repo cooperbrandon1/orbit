@@ -99,10 +99,14 @@ Happens in Online shop.
 
 A customer or support agent cancels an order before it is baked.
 Goal: Stop an order and get the money back without a phone call.
+Step: Ask to cancel. Gives the order and the email address it was placed with. The system: Checks that both match and that the bake hasn't started, then refunds the card in full. Code: bakery-orders/src/Web/Cancel/CancelOrderFlow.cs#CancelAsync.
+Side trip: Ask a store manager. Goes to the store for the refund, because the bake has already started. Code: bakery-orders/src/Web/Cancel/CancelDecision.cs#Decide.
+Step: See the order cancelled. The system: Marks the order cancelled, so it can't be collected or cancelled again. Code: bakery-orders/src/Orders/Preorders/PreorderService.cs#CancelAsync.
 Serves Online customer.
 Serves Support agent.
 Advances Resolve issues on first contact.
 Happens in Online shop.
+Comes after Place a preorder.
 
 ### Check a gift card balance
 
@@ -128,6 +132,7 @@ Goal: Prove delivery and tell the customer it arrived.
 Serves Delivery driver.
 Advances Grow wholesale and catering.
 Happens in Driver app.
+Comes after Follow a delivery route.
 
 ### Count end-of-day stock
 
@@ -154,6 +159,7 @@ Goal: Reach every stop inside its promised window.
 Serves Delivery driver.
 Advances Grow wholesale and catering.
 Happens in Driver app.
+Comes after Place a standing order.
 
 ### Look up a customer
 
@@ -198,6 +204,11 @@ Happens in Online shop.
 
 A wholesale buyer sets up an order that repeats weekly.
 Goal: Get the same bread every week without re-ordering.
+Step in Trade desk: Set up the order. Picks a bread, how many loaves a week and a delivery day, and saves. The system: Shows the account's price tier and prices, saves the order and starts it on the next bake day. Code: TradeDesk/orders/standing.asp.
+Step in Trade desk: See that it was saved. Reads back the bread, the quantity, the delivery day and when it starts. Code: TradeDesk/orders/confirm.asp.
+Side trip in Trade desk: Change or pause it. Changes the delivery day or the note, or ticks Paused. The system: Saves the change straight away. Code: TradeDesk/orders/edit.asp.
+Step in Wholesale portal: Set up or change the order. Picks the breads, the quantities and the delivery days. The system: Saves a new version of the order that takes effect after the next cutoff. Code: bakery-orders/src/Wholesale/Portal/StandingOrders.cs#ChangeAsync.
+Step in Wholesale portal: Get each week's bread ordered. The system: Places the coming week as preorders, one for each delivery day, billed to the account. Code: bakery-orders/src/Wholesale/Portal/Orders/StandingOrderClient.cs#PlaceWeek.
 Serves Wholesale buyer.
 Advances Grow wholesale and catering.
 Happens in Wholesale portal.
@@ -212,6 +223,8 @@ Serves Production lead.
 Advances Bake what sells.
 Happens in Back office.
 Happens in Recipe book.
+Comes after Place a preorder.
+Comes after Place a standing order.
 
 ### Quote a catering event
 
@@ -313,6 +326,7 @@ Serves Finance analyst.
 Advances Close the books on time.
 Happens in Wholesale portal.
 Happens in Trade desk.
+Comes after Place a standing order.
 
 ## Rules
 
@@ -685,6 +699,7 @@ Enforces Price tier from eight-week volume.
 Belongs to Trade desk.
 Depends on inc_dates.asp.
 Depends on conn.asp.
+Reads Wholesale price tier.
 
 ### Ingredient ordering
 
@@ -707,6 +722,7 @@ Enforces Price tier from eight-week volume.
 Depends on Ledgerly.
 Depends on MailPost.
 Belongs to Wholesale portal.
+Reads Wholesale price tier.
 
 ### Legacy cutoff check
 
@@ -799,6 +815,7 @@ Belongs to Price book.
 Depends on inc_pricing.asp.
 Depends on inc_dates.asp.
 Depends on conn.asp.
+Writes Wholesale price tier.
 
 ### RecipeBook.Web
 
@@ -913,6 +930,7 @@ Belongs to Trade desk.
 Depends on inc_dates.asp.
 Depends on conn.asp.
 Depends on inc_pricing.asp.
+Writes Standing order.
 
 ### Waste log
 
@@ -935,6 +953,8 @@ Enforces Price tier from eight-week volume.
 Depends on Bake calendar.
 Belongs to Wholesale portal.
 Uses Orders database.
+Writes Standing order.
+Reads Wholesale price tier.
 
 ## Third parties
 
@@ -979,6 +999,7 @@ Fictional SMS provider that sends order confirmations.
 ### Back office
 
 Where store managers and the production lead plan the bake, count stock, order ingredients, schedule staff and handle catering.
+Owner: rosa
 Runs on Office server.
 
 ### Catering portal
@@ -998,6 +1019,7 @@ Runs on Store app host.
 ### Online shop
 
 The website where customers order ahead, buy gift cards, subscribe to the weekly box and follow their order.
+Owner: dana
 Runs on Shop web host.
 
 ### Price book
@@ -1024,6 +1046,7 @@ Runs on Store app host.
 ### Trade desk
 
 The classic ASP site wholesale buyers used before the Wholesale portal. About a dozen cafés still set up standing orders and print invoices there, so it stays on until the portal does everything it does.
+Owner: dana
 Runs on Office server.
 
 ### Wholesale portal

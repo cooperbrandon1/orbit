@@ -5,6 +5,7 @@ import { load, loadFrom, type FileSource, type Problem, type Repo } from "./load
 import { SUBSTANTIVE_FIELDS, type KNode, type Link } from "./model.js";
 import { mergedInto } from "./merge.js";
 import { isSpoken } from "./sources.js";
+import { stampChanges, statedSteps, stepsOf } from "./steps.js";
 
 const git = (dir: string, args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
 
@@ -37,6 +38,10 @@ export interface NodeChange {
   statusFrom?: string;
   statusTo?: string;
   substantive: string[];
+  /** Steps a person said are right as written. */
+  confirmedSteps?: string[];
+  /** What arrived with its own mark and waits for its own check: inferred steps, and links beside the chain. */
+  arrived?: string[];
 }
 
 export interface DiffResult {
@@ -75,10 +80,24 @@ const stampedLinks = (a: KNode, b: KNode): Map<string, Link> => {
   return out;
 };
 
-const substantiveChanges = (a: KNode, b: KNode, m: Merges): string[] => {
+/**
+ * What arrives on a node with its own mark: steps read out of code, and proposed links beside the up/down chain, like
+ * the new app a use case also happens in. Each is checked on its own, so none of it undoes the review of the node.
+ */
+const arrivedOn = (a: KNode, b: KNode, sideways: Set<string>): { steps: string[]; links: string[] } => {
+  const had = (l: Link) => a.links.some((x) => x.type === l.type && x.to === l.to);
+  return {
+    steps: stampChanges(a, b).drafted,
+    links: b.links.filter((l) => l.status === "proposed" && sideways.has(l.type) && !had(l)).map((l) => `${l.type}>${l.to}`),
+  };
+};
+
+const substantiveChanges = (a: KNode, b: KNode, m: Merges, arrived: string[]): string[] => {
   const out: string[] = [];
   if (a.title !== b.title) out.push("title");
   for (const f of SUBSTANTIVE_FIELDS) if (f !== "title" && !isDeepStrictEqual(a.fields[f], b.fields[f])) out.push(f);
+  // Inferred steps carry their own mark, so drafting them leaves what a person reviewed as it was. So does saying one is right.
+  if (!isDeepStrictEqual(statedSteps(a), statedSteps(b, stampChanges(a, b).confirmed))) out.push("steps");
   const to = (id: string) => m.retarget.get(id) ?? id;
   const stamped = stampedLinks(a, b);
   // A stamped status change reads as the status it had before, so it is not an edit.
@@ -89,7 +108,7 @@ const substantiveChanges = (a: KNode, b: KNode, m: Merges): string[] => {
   const taken = m.takenOver.get(b.id) ?? new Set<string>();
   const lost = [...before].some((k) => !after.has(k));
   const rejectedFresh = (l: Link) => stamped.has(`${l.type}>${l.to}`) && !was(l);
-  const gained = b.links.some((l) => !rejectedFresh(l) && !before.has(`${l.type}>${l.to}>${statusOf(l)}`) && !taken.has(`${l.type}>${l.to}`));
+  const gained = b.links.some((l) => !rejectedFresh(l) && !before.has(`${l.type}>${l.to}>${statusOf(l)}`) && !taken.has(`${l.type}>${l.to}`) && !arrived.includes(`${l.type}>${l.to}`));
   if (lost || gained) out.push("links");
   return out;
 };
@@ -115,6 +134,7 @@ export function diffRepos(base: Repo, head: Repo, actor?: string, approvedBy?: s
   const err = (n: KNode, message: string) => problems.push({ level: "error", file: n.file, id: n.id, message });
   const warn = (n: KNode, message: string) => problems.push({ level: "warning", file: n.file, id: n.id, message });
 
+  const sideways = new Set(head.config.links.filter((l) => l.up === "none").map((l) => l.id));
   const merges: Merges = { retarget: new Map(), takenOver: new Map() };
   const alreadyMerged = mergedInto(base);
   for (const [old, kept] of mergedInto(head)) {
@@ -130,9 +150,11 @@ export function diffRepos(base: Repo, head: Repo, actor?: string, approvedBy?: s
   for (const [id, b] of after) {
     const a = before.get(id);
     const newReviewers = (b.review.reviewed_by ?? []).filter((p) => !(a?.review.reviewed_by ?? []).includes(p));
-    const substantive = a ? substantiveChanges(a, b, merges) : [];
+    const fresh = a ? arrivedOn(a, b, sideways) : { steps: [], links: [] };
+    const substantive = a ? substantiveChanges(a, b, merges, fresh.links) : [];
+    const arrived = [...fresh.steps.map((s) => `step ${s}`), ...fresh.links.filter((l) => !merges.takenOver.get(id)?.has(l)).map((l) => l.replace(">", " "))];
     // Confirming someone else's knowledge and touching nothing else: the change is the review.
-    const reviewOnly = !!a && !substantive.length && a.review.author === b.review.author && b.review.author !== actor;
+    const reviewOnly = !!a && !substantive.length && !arrived.length && a.review.author === b.review.author && b.review.author !== actor;
     if (actor && newReviewers.includes(actor) && !reviewOnly) {
       err(b, `${actor} added themselves as a reviewer while changing it. Confirm it in a change that does nothing else, or have someone else review it.`);
     }
@@ -144,6 +166,10 @@ export function diffRepos(base: Repo, head: Repo, actor?: string, approvedBy?: s
         if (actor && !same(l.stamp!.by, actor)) err(b, `The stamp on ${name} names ${l.stamp!.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
         if (l.status === "confirmed" && b.review.author && same(l.stamp!.by, b.review.author)) err(b, `${l.stamp!.by} wrote ${b.title}, so someone else confirms its links.`);
       }
+      const steps = stampChanges(a, b);
+      for (const s of steps.stamped) if (actor && !same(s.stamp!.by, actor)) err(b, `The stamp on step ${s.id} names ${s.stamp!.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
+      for (const s of steps.edited) err(b, `Step ${s.id} was reworded after ${s.stamp!.by} confirmed it. Take its stamp off, or have someone confirm the new words.`);
+      for (const s of steps.deleted) warn(b, `Step ${s.id} was deleted, and ${s.stamp!.by} had confirmed it on ${s.stamp!.on}. Ask them before this is merged.`);
     }
     if (approvedBy) {
       for (const p of newReviewers) {
@@ -154,6 +180,7 @@ export function diffRepos(base: Repo, head: Repo, actor?: string, approvedBy?: s
 
     if (!a) {
       changes.push({ id, kind: "added", statusTo: b.status, substantive: [] });
+      for (const s of stepsOf(b)) if (actor && s.stamp && !same(s.stamp.by, actor)) err(b, `The stamp on step ${s.id} names ${s.stamp.by}, but ${actor} made this change. Only the person who makes a call can stamp it.`);
       if (b.status === "confirmed" && !b.review.bypass) {
         if (actor && b.review.author === actor) err(b, "New knowledge arrives as proposed. Someone other than its author confirms it in a later change.");
       }
@@ -167,9 +194,16 @@ export function diffRepos(base: Repo, head: Repo, actor?: string, approvedBy?: s
         err(b, "Taking `review.evidence: inferred` off says a person stands behind it now. Add their words as a source (`interview:…` or `session:…`), or have them override it.");
       }
     }
+    // A stamp keeps the mark, so a step with neither reads as one a person described.
+    const readOut = new Set(stepsOf(a).filter((s) => s.inferred || s.stamp).map((s) => s.id));
+    const nowStated = stepsOf(b).filter((s) => !s.inferred && !s.stamp && readOut.has(s.id));
+    if (nowStated.length && !newStamp && !(b.review.sources ?? []).some((s) => isSpoken(s) && !(a.review.sources ?? []).includes(s))) {
+      err(b, `Taking \`evidence: inferred\` off ${nowStated.map((s) => s.id).join(", ")} says a person described it. Add their words as a source (\`interview:…\` or \`session:…\`), or have them confirm it with \`orbit confirm --steps\`.`);
+    }
     const statusChanged = a.status !== b.status;
-    if (!substantive.length && !statusChanged && isDeepStrictEqual(a.review, b.review)) continue;
-    changes.push({ id, kind: "changed", statusFrom: a.status, statusTo: b.status, substantive });
+    const confirmedSteps = stampChanges(a, b).confirmed;
+    if (!substantive.length && !statusChanged && !confirmedSteps.length && !arrived.length && isDeepStrictEqual(a.review, b.review)) continue;
+    changes.push({ id, kind: "changed", statusFrom: a.status, statusTo: b.status, substantive, ...(confirmedSteps.length ? { confirmedSteps } : {}), ...(arrived.length ? { arrived } : {}) });
 
     if (b.status === "confirmed") {
       const independent = newReviewers.filter((p) => p !== b.review.author && (p !== actor || reviewOnly));
@@ -215,7 +249,7 @@ export function diffText(r: DiffResult): string {
   const out: string[] = [];
   for (const c of r.changes) {
     const status = c.kind === "merged" ? ` into ${c.into}` : c.kind === "changed" && c.statusFrom !== c.statusTo ? ` ${c.statusFrom} → ${c.statusTo}` : c.statusTo ? ` (${c.statusTo})` : "";
-    out.push(`${c.kind.padEnd(8)} ${c.id}${status}${c.substantive.length ? `  [${c.substantive.join(", ")}]` : ""}`);
+    out.push(`${c.kind.padEnd(8)} ${c.id}${status}${c.substantive.length ? `  [${c.substantive.join(", ")}]` : ""}${c.confirmedSteps ? `  steps confirmed: ${c.confirmedSteps.join(", ")}` : ""}${c.arrived ? `  to confirm: ${c.arrived.join(", ")}` : ""}`);
   }
   if (r.problems.length) {
     out.push("");

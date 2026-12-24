@@ -18,3 +18,7 @@ links:
   - to: app:driver-app
     type: happens_in
     status: proposed
+  - to: use_case:place-standing-order
+    type: comes_after
+    status: proposed
+    note: The stops on a run are the week's standing orders for that day.

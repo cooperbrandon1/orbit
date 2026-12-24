@@ -2,6 +2,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import { load } from "./load.js";
+import { today } from "./today.js";
 import { gist } from "./scope.js";
 import { TRUST_WORDS, isInferred, trustOf } from "./model.js";
 const str = (v) => (typeof v === "string" ? v : v == null ? undefined : String(v));
@@ -24,7 +25,6 @@ export class MergeError extends Error {
 }
 /** Keep long lines and flow lists the way people wrote them, so a merge's diff shows only what changed. */
 const FORMAT = { lineWidth: 0, flowCollectionPadding: false };
-const today = () => new Date().toISOString().slice(0, 10);
 function readDoc(root, file) {
     return parseDocument(readFileSync(join(root, file), "utf8"));
 }
@@ -107,6 +107,15 @@ export function merge(root, fromId, intoId, opts = {}) {
             else
                 doc.setIn(["review", "sources"], doc.createNode([...existing, ...add]));
         }
+    }
+    // How it is done comes along too, unless the kept node already says.
+    for (const f of ["steps", "traffic"]) {
+        if (from.fields[f] == null)
+            continue;
+        if (into.fields.steps == null)
+            doc.set(f, doc.createNode(from.fields[f]));
+        else if (f === "steps")
+            result.notes.push(`${into.title} kept its own steps. ${from.title} had steps too, in ${from.file} before this change; bring over any that are missing.`);
     }
     const replaces = seqAt(doc, "replaces");
     const entry = { id: fromId, title: from.title };

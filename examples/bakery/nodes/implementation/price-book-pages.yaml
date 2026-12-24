@@ -37,3 +37,8 @@ links:
     status: proposed
     evidence: stated
     note: '<!--#include virtual="/includes/conn.asp"--> in tiers.asp. Sam says /includes is the shared Includes folder on the office server.'
+  - to: concept:wholesale-price-tier
+    type: writes
+    status: proposed
+    evidence: inferred
+    note: "tiers.asp updates tblTiers."

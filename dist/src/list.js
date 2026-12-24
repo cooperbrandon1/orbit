@@ -6,15 +6,19 @@ import { QUESTION_KINDS } from "./category.js";
 import { gist } from "./scope.js";
 import { whySentences } from "./why.js";
 import { sourceView } from "./sources.js";
-import { membersOf } from "./apps.js";
+import { appsOf, membersOf } from "./apps.js";
 import { runningOn } from "./servers.js";
 import { usersOf } from "./databases.js";
+import { storesOf, touchName } from "./data.js";
+import { journeysOf, trafficNote } from "./steps.js";
 import { appsBuilding, isLibrary, librariesOf, sharedIds } from "./shared.js";
 import { systemView } from "./system.js";
+import { besides } from "./sequence.js";
 // The map's List view: the same knowledge as pages to read, one per node, with an overview and a
 // "To confirm" page. Built here as plain data; viz/list.html draws it inside the map file.
 /** Section headings for each link type, read from the node's end: [this node is the link's `from`, its `to`]. */
 const HEADINGS = {
+    comes_after: ["Comes after", "What comes next"],
     advances: ["Objectives it advances", "Use cases that advance it"],
     serves: ["Who it serves", "What they do"],
     refines: ["Part of", "Broken down into"],
@@ -29,6 +33,8 @@ const HEADINGS = {
     part_of: ["Belongs to", "Built from"],
     runs_on: ["Runs on", "Runs here"],
     uses: ["Keeps data in", "Used by"],
+    writes: ["Data it writes", "Written by"],
+    reads: ["Data it reads", "Read by"],
 };
 const FIELD_LABELS = [
     ["also_called", "Also called"],
@@ -133,18 +139,38 @@ export function listData(g, generatedAt, calls) {
             if (people.length)
                 derived.push({ heading: "People who depend on it", items: ofType(people, "persona") });
         }
+        if (n.type === "concept") {
+            // Which database each side is in: two apps that write the same kind of data may each keep their own copy.
+            const kept = storesOf(g, n.id).filter((s) => s.database);
+            const side = (label, xs) => (xs.length ? `${label} ${xs.map(touchName).join(", ")}` : "");
+            if (kept.length)
+                derived.push({ heading: "Kept in", items: kept.map((s) => ({ ...ref(s.database.id), note: [side("written by", s.writers), side("read by", s.readers)].filter(Boolean).join("; ") })) });
+        }
         if (isLibrary(n)) {
             // A library runs inside what builds it in: the apps that do are what a change to it reaches.
             const apps = appsBuilding(g, n.id);
             if (apps.length)
                 derived.push({ heading: apps.length > 1 ? "Shared by these apps" : "Built into", items: apps.map((a) => ref(a.id)) });
         }
+        const beside = (x) => ({ ...ref(x.id), where: appsOf(g, x.id).map((a) => a.title).join(", ") });
+        const { before, next } = n.type === "use_case" ? besides(g, n.id) : { before: [], next: [] };
+        const behind = (b) => ({ ...ref(b.node.id), steps: b.steps, writes: !!b.writes });
+        const journeys = n.type !== "use_case" ? [] : journeysOf(g, n).map((j) => ({
+            app: j.app ? ref(j.app.id) : null,
+            steps: j.steps.map((s) => ({ id: s.id, n: s.n, title: s.title, person: s.person ?? null, system: s.system ?? null, inferred: s.inferred, stamp: s.stamp ?? null, count: s.count, code: s.code.map((c) => c.slice("code:".length)), at: s.at })),
+            traffic: j.traffic ? { note: trafficNote(j.traffic), counted: j.traffic.counted, arrivesFrom: [...j.traffic.arrivesFrom].sort((a, b) => b[1] - a[1]) } : null,
+            needs: j.needs.map(behind),
+            data: j.data.map(behind),
+            before: before.map(beside),
+            next: next.map(beside),
+        }));
         const top = n.type === "objective" || n.type === "persona" || n.type === "app";
         const { whys, more } = whySentences(g, n.id, 8);
         return {
             id: n.id,
             type: n.type,
             title: n.title,
+            names: fieldList(n, "also_called"),
             trust: g.trust(n.id),
             inSystem: inSystem.has(n.id),
             lead: l.text,
@@ -161,6 +187,7 @@ export function listData(g, generatedAt, calls) {
                 .edgesOf(n.id)
                 .filter((e) => e.status === "contradicted")
                 .map((e) => ({ sentence: falseSentence(g, e), note: e.note ?? null, other: e.from === n.id ? e.to : e.from })),
+            journeys,
             sections,
             derived,
             // null: nothing sits above this type, so there is no "why" to read back.

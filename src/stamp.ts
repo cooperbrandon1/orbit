@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap, type YAMLSeq } from "yaml";
 import { load } from "./load.js";
-import type { Config, KNode, Link } from "./model.js";
+import { today } from "./today.js";
+import { isInferred, type Config, type KNode, type Link } from "./model.js";
+import { stepsOf } from "./steps.js";
 
 // What a person does with a claim from the page, without a pull request:
 //
@@ -11,13 +13,16 @@ import type { Config, KNode, Link } from "./model.js";
 //             text, the person becomes its author, and it is Single source with their reason and a stamp.
 //   reject    "this is wrong and nothing replaces it". Known false, with their reason and a stamp.
 //
+// Steps an agent read out of code or logs are confirmed apart from their use case ("yes, that is how it is done"), or
+// along with an override of it. Each one gets the stamp.
+//
 // Anyone signed in can do any of them. The value of an override or a rejection is the name on it, so the name is
 // recorded on the node (`stamp`), in the commit (a trailer), and everyone who had vouched for the old version is
 // told. The core here is pure: file text in, file text out. `stampFile` is the shell that reads and writes.
 
 export type Call =
-  | { kind: "confirm"; by: string }
-  | { kind: "override"; by: string; reason: string; set: Record<string, string> }
+  | { kind: "confirm"; by: string; steps?: string }
+  | { kind: "override"; by: string; reason: string; set: Record<string, string>; steps?: string }
   | { kind: "reject"; by: string; reason: string };
 
 /** A link on the node: `<type>><to>`, e.g. `enforces>rule:late-orders-move-to-next-bake`. */
@@ -66,6 +71,12 @@ export function applyCall(text: string, node: KNode, call: Call, on: string, con
   const stamp = { by, on };
 
   if (link) return applyToLink(doc, node, call, stamp, link);
+  if (call.kind === "confirm" && call.steps) {
+    if (node.status === "contradicted") throw new StampError(`${node.title} is recorded as known false, so its steps are too.`);
+    if (isInferred(node)) throw new StampError(`Nobody has said ${node.title} yet, so its steps can't be right on their own. Vouch for it with an override, and give --steps there to cover both.`);
+    const ids = stampSteps(doc, node, call.steps, stamp);
+    return { text: doc.toString(FORMAT), message: `Confirm steps of ${node.id}${where(call.steps)}\n\n${ids.join(", ")}\n\nReviewed-by: ${by}\n`, notify: [] };
+  }
 
   switch (call.kind) {
     case "confirm": {
@@ -108,7 +119,8 @@ export function applyCall(text: string, node: KNode, call: Call, on: string, con
       doc.deleteIn(["review", "evidence"]);
       doc.setIn(["review", "bypass"], call.reason.trim());
       doc.setIn(["review", "stamp"], doc.createNode(stamp, { flow: true }));
-      const what = changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`;
+      if (call.steps) stampSteps(doc, node, call.steps, stamp);
+      const what = `${changed.length ? `Override ${node.id}` : `Vouch for ${node.id}`}${call.steps ? ` and its steps${where(call.steps)}` : ""}`;
       return {
         text: doc.toString(FORMAT),
         message: `${what}\n\n${call.reason.trim()}\n\nOverridden-by: ${by}\n`,
@@ -131,6 +143,25 @@ export function applyCall(text: string, node: KNode, call: Call, on: string, con
       };
     }
   }
+}
+
+const where = (steps: string) => (steps === "all" ? "" : ` in ${steps}`);
+
+/** Stamp the steps nobody has said are right yet, in one app or all of them. Returns their ids. */
+function stampSteps(doc: ReturnType<typeof parseDocument>, node: KNode, which: string, stamp: { by: string; on: string }): string[] {
+  const steps = stepsOf(node);
+  if (!steps.length) throw new StampError(`${node.title} has no steps.`);
+  const here = steps.filter((s) => which === "all" || s.app === which);
+  if (!here.length) throw new StampError(`${node.title} has no steps in ${which}.`);
+  const open = here.filter((s) => s.inferred);
+  if (!open.length) throw new StampError(`Nothing to confirm: every step${where(which)} was described or confirmed by a person already.`);
+  const seq = doc.get("steps", true);
+  for (const s of open) {
+    const item = isSeq(seq) ? (seq as YAMLSeq).items[steps.indexOf(s)] : undefined;
+    if (!isMap(item)) throw new StampError(`Cannot find step ${s.id} in ${node.file}.`);
+    (item as YAMLMap).set("stamp", doc.createNode(stamp, { flow: true }));
+  }
+  return open.map((s) => s.id);
 }
 
 function applyToLink(doc: ReturnType<typeof parseDocument>, node: KNode, call: Call, stamp: { by: string; on: string }, ref: LinkRef): Applied {
@@ -198,7 +229,7 @@ export function stampFile(root: string, id: string, call: Call, opts: { link?: L
     if (!def || !def.from.includes(node.type) || !def.to.includes(target.type)) throw new StampError(`A ${node.type} cannot "${opts.link.type}" a ${target.type}, so there is nothing to reject.`);
   }
   const path = join(root, node.file);
-  const on = opts.on ?? new Date().toISOString().slice(0, 10);
+  const on = opts.on ?? today();
   const r = applyCall(readFileSync(path, "utf8"), node, call, on, repo.config, opts.link);
   writeFileSync(path, r.text);
   return { ...r, file: node.file };

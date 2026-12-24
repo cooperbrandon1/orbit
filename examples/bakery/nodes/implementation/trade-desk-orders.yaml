@@ -37,3 +37,8 @@ links:
     status: proposed
     evidence: observed
     note: '<!--#include file="../inc/inc_pricing.asp"--> in standing.asp'
+  - to: concept:standing-order
+    type: writes
+    status: proposed
+    evidence: inferred
+    note: "standing.asp inserts into tblStandingOrders; edit.asp updates it."

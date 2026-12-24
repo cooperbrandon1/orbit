@@ -8,10 +8,10 @@ import { validate } from "../src/validate.js";
 import { mapData } from "../src/viz.js";
 
 test("a document recorded by its web address gets a link, opened at its page", () => {
-  const s = sourceView("doc:https://example.com/guides/efile-guide.pdf#page=12@2025-03-01");
+  const s = sourceView("doc:https://example.com/guides/ordering-guide.pdf#page=12@2025-03-01");
   assert.equal(s.kind, "document");
-  assert.equal(s.href, "https://example.com/guides/efile-guide.pdf#page=12");
-  assert.equal(s.label, "efile-guide.pdf (example.com)");
+  assert.equal(s.href, "https://example.com/guides/ordering-guide.pdf#page=12");
+  assert.equal(s.label, "ordering-guide.pdf (example.com)");
   assert.equal(s.section, "page 12");
   assert.equal(s.date, "2025-03-01");
 });
