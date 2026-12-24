@@ -5,6 +5,7 @@
 
 import type { Repo } from "../src/load.js";
 import type { KNode } from "../src/model.js";
+import { stepsOf } from "../src/steps.js";
 
 const FIELDS: [string, string][] = [
   ["summary", ""],
@@ -46,6 +47,10 @@ function nodeText(n: KNode, title: (id: string) => string, verb: (type: string) 
   const out = [`### ${n.title}`, ""];
   for (const [f, label] of FIELDS) {
     for (const v of asList(n.fields[f])) out.push(label ? `${label}: ${v}` : v);
+  }
+  for (const s of stepsOf(n)) {
+    const what = [s.person, s.system ? `The system: ${s.system}` : "", s.code.length ? `Code: ${s.code.map((c) => c.slice(5)).join(", ")}.` : ""].filter(Boolean).join(" ");
+    out.push(`${s.sideTrip ? "Side trip" : "Step"}${s.app ? ` in ${title(s.app)}` : ""}: ${s.title}.${what ? ` ${what}` : ""}`);
   }
   const links = n.links.map((l) =>
     l.status === "contradicted"

@@ -12,10 +12,10 @@
         "path": "plugin",
         "ref": "release"
       },
-      "description": "Build an Orbit knowledge map from interviews, documents and code surveys, reconcile what is written twice, publish the map, check requirements against its rules, and answer questions with trust labels."
+      "description": "Build an Orbit knowledge map from interviews, documents and code surveys, reconcile what is written twice, publish the map, check requirements against its rules, build the new version of an app from it, and answer questions with trust labels."
     }
   ],
   "metadata": {
-    "description": "Skills for the Orbit knowledge map: interview, import, survey, reconcile, publish, check, answer."
+    "description": "Skills for the Orbit knowledge map: interview, import, survey, reconcile, publish, check, rewrite, answer."
   }
 }

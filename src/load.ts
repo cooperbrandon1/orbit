@@ -19,6 +19,7 @@ import {
   type Stamp,
   type Status,
 } from "./model.js";
+import { unreadInGap, unreadInNode, type Unread } from "./fields.js";
 
 export interface Problem {
   level: "error" | "warning";
@@ -27,11 +28,21 @@ export interface Problem {
   message: string;
 }
 
+/** A name nothing reads, and the file it is in. */
+export interface UnreadIn extends Unread {
+  file: string;
+  id: string;
+  /** The node's type, or "gap". */
+  type: string;
+}
+
 export interface Repo {
   root: string;
   config: Config;
   nodes: KNode[];
   gaps: Gap[];
+  /** Names in the files that nothing reads: a typo, or someone's own field. Validation says so. */
+  unread: UnreadIn[];
   /** Problems found while reading files (parse errors, missing ids). Validation adds the rest. */
   problems: Problem[];
 }
@@ -66,7 +77,7 @@ const isYaml = (p: string) => /\.ya?ml$/i.test(p);
 const asString = (v: unknown) => (typeof v === "string" ? v : v == null ? undefined : String(v));
 const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)]);
 /** `{ by, on }`. A date YAML reads as a Date comes back as YYYY-MM-DD. */
-const asStamp = (v: unknown): Stamp | undefined => {
+export const asStamp = (v: unknown): Stamp | undefined => {
   if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
   const o = v as Record<string, unknown>;
   const on = o.on instanceof Date ? o.on.toISOString().slice(0, 10) : asString(o.on);
@@ -198,6 +209,8 @@ export function loadFrom(src: FileSource, root: string): Repo {
   const problems: Problem[] = [];
   const config = readConfig(src, problems);
   const nodes: KNode[] = [];
+  const unread: UnreadIn[] = [];
+  const required = config.types.flatMap((t) => t.required);
   for (const file of src.list("nodes").filter(isYaml)) {
     let doc: unknown;
     try {
@@ -211,7 +224,9 @@ export function loadFrom(src: FileSource, root: string): Repo {
       continue;
     }
     const n = toNode(file, doc as Record<string, unknown>, problems);
-    if (n) nodes.push(n);
+    if (!n) continue;
+    nodes.push(n);
+    unread.push(...unreadInNode(doc as Record<string, unknown>, required).map((u) => ({ ...u, file, id: n.id, type: n.type })));
   }
   const gaps: Gap[] = [];
   for (const file of src.list("gaps").filter(isYaml)) {
@@ -245,11 +260,12 @@ export function loadFrom(src: FileSource, root: string): Repo {
         status: asString(g.status) === "answered" ? "answered" : "open",
         file,
       });
+      unread.push(...unreadInGap(g).map((u) => ({ ...u, file, id, type: "gap" })));
     } catch (e) {
       problems.push({ level: "error", file, message: `Cannot parse YAML: ${(e as Error).message.split("\n")[0]}` });
     }
   }
-  return { root, config, nodes, gaps, problems };
+  return { root, config, nodes, gaps, unread, problems };
 }
 
 export const load = (root: string): Repo => loadFrom(diskSource(root), root);

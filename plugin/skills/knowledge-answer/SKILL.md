@@ -16,6 +16,7 @@ Answer from the map, show how far each claim can be believed, and say plainly wh
    ```
    orbit search <knowledge-dir> <words>
    ```
+   The question can go in as it was asked. A result ending in "Doesn't mention: …" is a near miss: check that it is what the person meant before you answer from it. If none of them is, the map doesn't cover the question.
 3. Gather what bears on them:
    ```
    orbit context <knowledge-dir> <id> [...]        # rules, terms, people, objectives, known false
@@ -33,8 +34,8 @@ Answer from the map, show how far each claim can be believed, and say plainly wh
 - If `orbit context` lists a report under "Reported as not matching", say so next: the claim may be out of date and nobody has decided yet.
 - When the best answer rests on Unreviewed knowledge, say so: "Recorded but not yet checked by a second person."
 - When it rests on Inferred knowledge, say so more plainly: "Nobody has said this. It was read out of the code (`ReportMailer.cs`), so it's a guess." Never pass an inferred persona, use case or rule on as how the business works, and suggest who could settle it.
-- Use plain words: "code" not "implementation", "third party" not "integration". For "what runs on X" or "where does X run", `orbit servers` lists every server with its apps, code and databases. For "which apps use this database", `orbit databases` lists each database with the apps that share it. For "what breaks if X goes down" or "what does X rely on", `orbit blast <knowledge-dir> <id>` (a server, database, third party, app or use case).
-- Questions about an app or system by name ("what is eFile for?", "what does the trade API do?"): `orbit search` finds it by any of its names, and `orbit context <knowledge-dir> app:<slug>` gives what people use it for, what it's built from and the rules in play. Answer with the use cases first, then the code.
+- Use plain words: "code" not "implementation", "third party" not "integration". For "what runs on X" or "where does X run", `orbit servers` lists every server with its apps, code and databases. For "which apps use this database", `orbit databases` lists each database with the apps that share it. For "how do people do X", `orbit context` on the use case gives its steps in each app, with counts and the days they cover; say which steps are Inferred. For "what happens after X" or "what has to happen first", the same command lists what comes before and after, in every app. For "who else changes standing orders" or "what do these two apps share", `orbit data <knowledge-dir> [concept]` lists what reads and writes each kind of data, by database; the same data in two databases may be two copies. For "what breaks if X goes down" or "what does X rely on", `orbit blast <knowledge-dir> <id>` (a server, database, third party, app or use case).
+- Questions about an app or system by name ("what is the Trade desk for?", "what does the trade API do?"): `orbit search` finds it by any of its names, and `orbit context <knowledge-dir> app:<slug>` gives what people use it for, what it's built from and the rules in play. Answer with the use cases first, then the code.
 
 ## When the map doesn't know
 

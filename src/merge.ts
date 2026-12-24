@@ -2,6 +2,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parseDocument, type Document, YAMLMap, YAMLSeq } from "yaml";
 import { load, type Repo } from "./load.js";
+import { today } from "./today.js";
 import { gist } from "./scope.js";
 import { TRUST_WORDS, isInferred, trustOf, type KNode } from "./model.js";
 
@@ -67,7 +68,6 @@ export interface WriteResult {
 /** Keep long lines and flow lists the way people wrote them, so a merge's diff shows only what changed. */
 const FORMAT = { lineWidth: 0, flowCollectionPadding: false } as const;
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 function readDoc(root: string, file: string): Document {
   return parseDocument(readFileSync(join(root, file), "utf8"));
@@ -143,6 +143,13 @@ export function merge(root: string, fromId: string, intoId: string, opts: { by?:
       if (isSeq(cur)) for (const s of add) (cur as YAMLSeq).add(doc.createNode(s));
       else doc.setIn(["review", "sources"], doc.createNode([...existing, ...add]));
     }
+  }
+
+  // How it is done comes along too, unless the kept node already says.
+  for (const f of ["steps", "traffic"]) {
+    if (from.fields[f] == null) continue;
+    if (into.fields.steps == null) doc.set(f, doc.createNode(from.fields[f]));
+    else if (f === "steps") result.notes.push(`${into.title} kept its own steps. ${from.title} had steps too, in ${from.file} before this change; bring over any that are missing.`);
   }
 
   const replaces = seqAt(doc, "replaces");

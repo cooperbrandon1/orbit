@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EXAMPLE } from "./helpers.js";
+import { EXAMPLE, memRepo, persona } from "./helpers.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { appsOf, membersOf } from "../src/apps.js";
-import { agendaMarkdown, contextMarkdown, search } from "../src/commands.js";
+import { agendaMarkdown, contextMarkdown, questions } from "../src/commands.js";
+import { search } from "../src/search.js";
 import { coverage } from "../src/coverage.js";
 import { listData } from "../src/list.js";
 import { validate } from "../src/validate.js";
@@ -86,4 +87,24 @@ test("an app nobody is recorded using gets asked about", () => {
   for (const n of repo.nodes) n.links = n.links.filter((l) => !(l.type === "happens_in" && l.to === "app:driver-app"));
   const md = agendaMarkdown(new Graph(repo), "Driver app", undefined, 0);
   assert.match(md, /## Ask who uses it\n\n- \[ \] Who uses Driver app, and what do they do in it\?/);
+});
+
+test("a question that names nobody goes to whoever knows its app, and never back to its own author", () => {
+  const app = (slug: string, owner?: string) => ({ id: `app:${slug}`, type: "app", title: slug, status: "proposed", summary: "s", ...(owner ? { owner } : {}), review: { author: "ana", sources: ["interview:a"] } });
+  const inApp = (slug: string, apps: string[], author = "sam") => ({
+    id: `use_case:${slug}`, type: "use_case", title: slug, status: "proposed", summary: "s",
+    review: { author, evidence: "inferred", sources: ["code:shop/a.cs"] },
+    links: apps.map((a) => ({ to: `app:${a}`, type: "happens_in", status: "proposed" })),
+  });
+  const rule = { id: "rule:late", type: "rule", title: "late", status: "proposed", statement: "It holds.", review: { author: "sam", evidence: "inferred", sources: ["code:shop/a.cs"] }, links: [{ to: "use_case:pay", type: "constrains", status: "proposed" }] };
+  const asked = (docs: Record<string, unknown>[]) => Object.fromEntries(questions(new Graph(memRepo(docs))).filter((q) => q.kind === "Inferred").map((q) => [q.about, q.routeTo]));
+  assert.deepEqual(asked([app("till", "rosa"), app("shop"), inApp("pay", ["till"]), inApp("both", ["till", "shop"]), rule]), { "use_case:pay": "rosa", "use_case:both": "rosa", "rule:late": "rosa" });
+  const term = { id: "concept:float", type: "concept", title: "float", status: "proposed", definition: "Cash in the till.", review: { author: "sam", evidence: "inferred", sources: ["code:shop/a.cs"] } };
+  const reached = asked([app("till", "rosa"), inApp("pay", ["till"]), { ...rule, links: [...rule.links, { to: "concept:float", type: "about", status: "proposed" }] }, term]);
+  assert.equal(reached["concept:float"], "rosa", "through the rule that uses it");
+  const alone = asked([app("till", "rosa"), persona("cashier"), { ...inApp("pay", ["till"]), links: [...inApp("pay", ["till"]).links, { to: "persona:cashier", type: "serves", status: "proposed" }] }, { ...inApp("count", []), links: [{ to: "persona:cashier", type: "serves", status: "proposed" }] }]);
+  assert.equal(alone["use_case:count"], undefined, "the same people using another app doesn't say who knows this work");
+  assert.deepEqual(asked([app("till", "rosa"), app("shop", "dana"), inApp("both", ["till", "shop"])]), { "use_case:both": undefined }, "two people could each be the wrong one");
+  assert.deepEqual(asked([app("till", "rosa"), inApp("pay", ["till"], "rosa")]), { "use_case:pay": undefined }, "whoever had it read out can't settle it");
+  assert.deepEqual(asked([app("till", "rosa"), { ...inApp("pay", ["till"]), owner: "dana" }]), { "use_case:pay": "dana" }, "a name on the claim itself wins");
 });

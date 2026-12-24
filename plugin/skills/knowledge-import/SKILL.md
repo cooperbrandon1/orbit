@@ -27,7 +27,7 @@ There is no confidence score. You record facts a reader can judge for themselves
 
 Write down three facts. They go into every source you cite.
 
-- **Where it is**, in a form someone can follow. For anything on the web, that is its full address, so the map can link to it: `https://example.com/guides/efile-guide.pdf`, never just the file name you saved it as. Otherwise a wiki path or a file in a repo: `wiki/Ordering/Cutoffs`, `bakery-orders/docs/refunds.md`. A file that exists only on someone's machine can't be followed; ask where it came from.
+- **Where it is**, in a form someone can follow. For anything on the web, that is its full address, so the map can link to it: `https://example.com/guides/ordering-guide.pdf`, never just the file name you saved it as. Otherwise a wiki path or a file in a repo: `wiki/Ordering/Cutoffs`, `bakery-orders/docs/refunds.md`. A file that exists only on someone's machine can't be followed; ask where it came from.
 - **When it was last edited**, as a day. Use the page's own history, the file's document properties (`pdfinfo file.pdf` for a PDF's ModDate), or `git log -1 --format=%cs -- <file>` for a file in a repo. A date typed in the text is weaker than any of those. If you cannot find one, leave it off; the map will say "undated".
 - **Who stands behind it:** the author or owner, as a git host username if you can match one.
 
@@ -43,11 +43,12 @@ Take only what the document states outright:
 - **Rules:** what must always or never happen. One testable sentence, close to the document's own words. `rationale` only if the document gives the reason; never supply one.
 - **Concepts:** words the document defines.
 - **Use cases and the people in them:** who does what, and what they are trying to get done.
+- **What a use case starts from**, when the document says one can't begin until another is done, linked from the later one to the earlier with `comes_after`.
 - **Objectives:** what the business is trying to achieve, when the document says so.
 - **Apps** the document names as something people use, with the other names it gives them in `also_called`, and which use cases happen in them (`happens_in`). A system, portal, site or API people use is an app; a component only engineers name is code.
 - **Code and third parties** the document names, with `paths` only if it gives them.
 - **Servers** the document says an app or code runs on (a server inventory, a runbook, a deployment page), linked with `runs_on`, with `environment` and `hosting` when it says so. Any name the document uses for one is fine; put the others in `also_called`. Leave out addresses, versions of operating systems and platforms, and the versions of apps deployed there: an inventory is full of them, and none belong on the map.
-- **Databases** the document says an app or code keeps its data in, linked with `uses`, and the server a database runs on (`runs_on`). One node per database; leave out tables.
+- **Databases** the document says an app or code keeps its data in, linked with `uses`, and the server a database runs on (`runs_on`). One node per database; leave out tables. When the document says what an app or code reads or changes, link it to that concept with `reads` or `writes`.
 - **Values meant to change** (thresholds, prices, times someone can set) from an older document are a claim about the past: write them, and ask whether they still hold.
 - **Don't link a claim to a node a question is still asking about** ("is this the same cutoff?"): add the link when someone answers.
 - **The person whose document it is wrote these claims**, so they can't be the one to confirm them. Say who else could.
@@ -95,7 +96,7 @@ links:
     status: proposed
 ```
 
-The source is `doc:<where>#<section>@<last-edited day>`. The date on the end is what `orbit context`, `orbit gaps` and `orbit agenda` read to show the claim's age, so keep that exact form. For a PDF, the section is the page as `page=<n>`, which also opens the PDF at that page: `doc:https://example.com/guides/efile-guide.pdf#page=12@2025-03-01`. The map shows a source given as a web address as a link.
+The source is `doc:<where>#<section>@<last-edited day>`. The date on the end is what `orbit context`, `orbit gaps` and `orbit agenda` read to show the claim's age, so keep that exact form. For a PDF, the section is the page as `page=<n>`, which also opens the PDF at that page: `doc:https://example.com/guides/ordering-guide.pdf#page=12@2025-03-01`. The map shows a source given as a web address as a link.
 
 Every node you write or touch carries the document in `review.sources`. `orbit validate` warns about any proposed objective, persona, use case, rule or concept with no source.
 

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { Graph, field, fieldList } from "./graph.js";
+import { stepsOf } from "./steps.js";
 import { matchesAny } from "./glob.js";
 import { coverage } from "./coverage.js";
 import { TRUST_WORDS, isInferred, type KNode } from "./model.js";
@@ -29,6 +30,39 @@ export interface Survey {
   unmappedFiles: number;
   /** Sources and call `at`s naming a file or symbol the repo doesn't have. Filled by the shell, which reads the files. */
   broken?: BrokenSource[];
+  /** Which copy of the code this is, or null when it isn't in git. Filled by the shell. */
+  copy?: Copy | null;
+}
+
+/** One copy of a code repo, so what is read from it can say which one it was. */
+export interface Copy {
+  commit: string;
+  branch?: string;
+  /** It has changes no commit holds, so the commit doesn't say what is in the files. */
+  uncommitted: boolean;
+  /** What to write in `review.verified_at` on code read from this copy. */
+  verified_at: string;
+}
+
+/** The commit and branch a folder of code is at on the day it is read, or null when it isn't in git. */
+export function copyOf(codeDir: string, day: string): Copy | null {
+  const git = (...args: string[]) => execFileSync("git", ["-C", codeDir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    const commit = git("rev-parse", "--short=10", "HEAD");
+    const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+    return { commit, ...(branch !== "HEAD" ? { branch } : {}), uncommitted: !!git("status", "--porcelain", "--untracked-files=no", "--", "."), verified_at: `${day}@${commit}` };
+  } catch {
+    return null;
+  }
+}
+
+/** Which copy this is and what to write down about it, or what to do first when a commit can't say. */
+function copyLine(c: Copy | null): string {
+  if (!c) return "This copy isn't in git, so nothing can say later which code was read or what has changed. Commit it as it is now (`git init`, then one commit) before you read it.";
+  const at = `This copy is at ${c.commit}${c.branch ? ` (${c.branch})` : ""}`;
+  return c.uncommitted
+    ? `${at}, with changes nobody has committed. Commit them before you read it, or the commit won't say what was read.`
+    : `${at}. On code you read here, write \`verified_at: ${c.verified_at}\`.`;
 }
 
 /** Tracked files of a code repo, relative to `codeDir`. Falls back to walking the folder when it is not in git. */
@@ -133,7 +167,7 @@ export interface BrokenSource {
   problem: "no file" | "no symbol";
 }
 
-/** `code:<repo>/<path>#<symbol>` sources and call `at`s on nodes of one repo, as [node, written form, path, symbol]. */
+/** `code:<repo>/<path>#<symbol>` sources, call `at`s and steps' code on nodes of one repo, as [node, written form, path, symbol]. */
 function sourceRefs(g: Graph, repoName: string): [KNode, string, string, string | undefined][] {
   const out: [KNode, string, string, string | undefined][] = [];
   const split = (x: string): [string, string | undefined] => {
@@ -155,6 +189,14 @@ function sourceRefs(g: Graph, repoName: string): [KNode, string, string, string 
       out.push([n, `calls at ${at}`, path, symbol]);
     }
   }
+  // A step's code is a source like any other: when the page moves, the step has to say where it went.
+  for (const n of g.ofType("use_case"))
+    for (const s of stepsOf(n))
+      for (const c of s.code) {
+        if (!c.startsWith(`code:${repoName}/`)) continue;
+        const [path, symbol] = split(c.slice(`code:${repoName}/`.length));
+        out.push([n, `step ${s.id}: ${c}`, path, symbol]);
+      }
   return out;
 }
 
@@ -189,7 +231,7 @@ export function brokenSources(g: Graph, repoName: string, files: string[], text:
 
 export function surveyText(g: Graph, s: Survey): string {
   const t = (n: KNode) => `${n.title} (${TRUST_WORDS[g.trust(n.id)]})`;
-  const out = [`${s.repo ?? "Code"}${s.under ? ` ${s.under}` : ""} against ${g.repo.config.name}: ${s.files} files`, ""];
+  const out = [`${s.repo ?? "Code"}${s.under ? ` ${s.under}` : ""} against ${g.repo.config.name}: ${s.files} file${s.files === 1 ? "" : "s"}`, ...(s.copy === undefined ? [] : [copyLine(s.copy)]), ""];
   if (!g.nodes.some((n) => ["objective", "persona", "use_case", "rule"].includes(n.type))) {
     out.push("The map holds no business knowledge yet, so this code has nothing to attach to. Start with an interview about what the business does and who it is for; until then a survey can only list code and ask what it is for.", "");
   }

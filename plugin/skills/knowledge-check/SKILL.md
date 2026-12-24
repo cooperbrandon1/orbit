@@ -16,6 +16,7 @@ Catch the conflict between a requirement and how the business works while it is 
    ```
    orbit search <knowledge-dir> <words>
    ```
+   A result ending in "Doesn't mention: …" is a near miss, not proof the map covers it.
 3. Gather context for what you found, and for any files the change will touch:
    ```
    orbit context <knowledge-dir> <node-id or file path> [...]
@@ -24,7 +25,7 @@ Catch the conflict between a requirement and how the business works while it is 
 4. Compare the requirement with every rule in play, sentence by sentence. Look for:
    - **Conflicts:** the requirement asks for something a rule forbids, or ignores a condition a rule depends on.
    - **Known false:** the change would build on code recorded as not doing what it seems to do.
-   - **Reach:** use cases, personas and objectives the change touches that the requirement doesn't mention, and code in other repos that depends on what changes ("Code that depends on it" in `orbit affected`, with the requests it makes). A change to a route that code elsewhere calls can break it without touching its repo.
+   - **Reach:** use cases, personas and objectives the change touches that the requirement doesn't mention, and code in other repos that depends on what changes ("Code that depends on it" in `orbit affected`, with the requests it makes). A change to a route that code elsewhere calls can break it without touching its repo. So can a change to what a use case leaves behind: read what comes after it.
    - **Shaky ground:** rules the requirement leans on that are Unreviewed, Single source, Inferred or Needs re-check. An Inferred rule says what the code does, not that the business wants it: a conflict with one is a question about the code, not a reason to refuse the requirement.
    - **Missing knowledge:** the requirement touches something the map doesn't cover.
 

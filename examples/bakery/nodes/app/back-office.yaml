@@ -5,6 +5,7 @@ status: proposed
 summary: Where store managers and the production lead plan the bake, count stock, order ingredients, schedule staff and handle catering.
 also_called:
   - manager tools
+owner: rosa
 review:
   author: rosa
   sources:

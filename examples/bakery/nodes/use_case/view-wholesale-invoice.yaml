@@ -24,3 +24,8 @@ links:
   - to: app:trade-desk
     type: happens_in
     status: proposed
+  - to: use_case:place-standing-order
+    type: comes_after
+    status: proposed
+    evidence: inferred
+    note: The month's invoice is added up from the standing orders placed.

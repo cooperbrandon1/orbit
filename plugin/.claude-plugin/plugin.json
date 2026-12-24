@@ -1,7 +1,7 @@
 {
   "name": "orbit",
-  "version": "0.19.0",
-  "description": "Orbit knowledge map skills: interview experts into proposed knowledge, import existing documents, survey a code repo against the map, reconcile things written twice, build and publish the map, check a requirement against the rules, and answer questions with trust labels.",
+  "version": "0.24.0",
+  "description": "Orbit knowledge map skills: interview experts into proposed knowledge, import existing documents, survey a code repo against the map, reconcile things written twice, build and publish the map, check a requirement against the rules, build the new version of an app from the map, and answer questions with trust labels.",
   "author": { "name": "Brandon Cooper" },
   "license": "Apache-2.0",
   "keywords": ["knowledge-graph", "orbit", "personas", "rules", "onboarding"]
