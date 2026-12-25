@@ -72,6 +72,8 @@ Nobody has to clone the knowledge repo to work with it. The plugin runs a small 
 
 From then on it fetches the map by itself and keeps it current, in every code repo and in both tools, with the git sign-in already on the machine. The agent is told to look up the files it is about to change before it writes code: what they do, what nobody has decided yet, which rules apply, and what else the change reaches. When it finds the map is wrong, it can send a report to a branch of the knowledge repo, for a person to look at. [How it works](docs/commands.md#the-map-in-every-repo).
 
+An agent can forget to look. So when it starts changing a file it hasn't looked up, the plugin holds that first edit once and shows it what the map says: anything nobody has decided, what is known to be wrong, who else uses the code, and the rules. The same edit then goes through. Codex asks each dev to approve this when it first starts with the plugin, and again after an update.
+
 ### Skills
 
 | Skill | Use it to |

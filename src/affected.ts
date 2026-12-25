@@ -125,7 +125,7 @@ function dependentLine(d: Affected["dependents"][number]): string {
 }
 
 /** "When does a change start? After the next cutoff (Rosa said so on …), or straight away (the Trade desk does this)? Ask rosa." */
-const decideLine = (d: Decision): string =>
+export const decideLine = (d: Decision): string =>
   `${d.gap.question} ${sidesText(d)}${d.gap.route_to ? ` Ask ${d.gap.route_to}.` : ""}`;
 
 /** "Confirm a delivery (Unreviewed), in Driver app, after Follow a delivery route" */

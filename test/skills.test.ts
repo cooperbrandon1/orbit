@@ -43,6 +43,13 @@ test("Claude Code and Codex install the same plugin, and each can find the serve
   // Codex leaves ${…} as it is and starts the server where `cwd` says, seen from the plugin's folder.
   assert.deepEqual([codex.command, codex.args, codex.cwd], ["node", ["./" + cli, "mcp"], "."]);
   assert.ok(codex.env_vars.includes("SSH_AUTH_SOCK") && codex.env_vars.includes("HTTPS_PROXY"), "what git needs to sign in and get out");
+  // One hooks file for both. Each fills in the plugin's folder, and calls its editing tools by names of its own.
+  const { hooks } = json("plugin/hooks/hooks.json") as { hooks: Record<string, { matcher: string; hooks: { type: string; command: string; timeout: number }[] }[]> };
+  for (const h of Object.values(hooks).flat().flatMap((x) => x.hooks)) assert.deepEqual([h.type, h.command, h.timeout], ["command", `node "\${CLAUDE_PLUGIN_ROOT}/${cli}" hook`, 10]);
+  const runs = (event: string, name: string) => hooks[event].some((x) => new RegExp(`^(?:${x.matcher})$`).test(name));
+  assert.deepEqual(["Edit", "Write", "NotebookEdit", "apply_patch", "Read", "Bash"].map((t) => runs("PreToolUse", t)), [true, true, true, true, false, false]);
+  assert.deepEqual(["mcp__plugin_orbit_orbit__context", "mcp__orbit__affected", "mcp__orbit__search"].map((t) => runs("PostToolUse", t)), [true, true, false]);
+  assert.deepEqual(["compact", "clear", "startup"].map((t) => runs("SessionStart", t)), [true, true, false]);
   const lists = [json(".claude-plugin/marketplace.json"), json(".agents/plugins/marketplace.json")];
   for (const l of lists) assert.deepEqual([l.name, l.plugins[0].name, l.plugins[0].source.ref, l.plugins[0].source.url], ["orbit", "orbit", "release", lists[0].plugins[0].source.url]);
 });

@@ -53,6 +53,7 @@ orbit procs --schema <database>=<path> [--from <procedure or table>]  What calli
                                               inside a SQL Server database, all the way down, triggers included. Read from the SQL, with no model.
                                               Without --from: what is in there, what runs on its own, and what can't be followed.
 orbit mcp [dir|address]                       The map as tools for a coding agent in any repo. The plugins start it (see "The map in every repo").
+orbit hook                                    What the plugins run when an agent is about to change a file (see "Before an edit").
 orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --focus opens it on one node's page.
            [--results <file>]...              Shows what automated tests last said about each use case (see "Test results").
                                               What people pick on it stays in their browser until they copy it out for `answer --from`.
@@ -81,8 +82,27 @@ Every command takes the knowledge repo's folder first (or `-C <dir>`), except `i
 - **Which map:** the one set with `use_map`, for every code repo on the machine and every tool. A session inside a knowledge repo uses the files there, uncommitted changes included. `ORBIT_KNOWLEDGE` in the environment, or an address after `orbit mcp`, wins over both. When the map is in a folder of a bigger repo, put the folder after a `#`: `https://github.com/example-bakery/monorepo#knowledge`.
 - **How it stays current:** it looks for something newer when its copy is more than five minutes old. Off the network the last copy still answers, and says so. Every answer ends with which map it came from and the day that last changed.
 - **Signing in** is git's job. If `git ls-remote <address>` works on the machine, so does this. An address with a password in it is refused.
-- **What it keeps:** `~/.orbit/settings.json` has the address, and `~/.orbit/maps/` a bare copy of the knowledge repo, read straight from git. Treat that copy like the knowledge repo itself. `ORBIT_HOME` moves both.
+- **What it keeps:** `~/.orbit/settings.json` has the address, `~/.orbit/maps/` a bare copy of the knowledge repo, read straight from git, and `~/.orbit/told/` what each session has been told, for a week. Treat all of it like the knowledge repo itself. `ORBIT_HOME` moves it.
 - **What it can't do:** answer a question, confirm anything or change what is on the map. Those take a person.
+
+### Before an edit
+
+An agent is told to look a file up before it changes it, and it can forget. The plugins also run `orbit hook` before each edit. When the map has something on the file that this session hasn't seen, the edit is held, nothing changes, and the agent gets a short note in place of a result:
+
+- anything nobody has decided that the file is one side of, and who to ask
+- what the file does that is known to be wrong
+- code in another repo or app that uses it
+- the rules it has a part in
+
+The agent can then make the same edit again, and it goes through.
+
+- **Each thing is said once in a session**, and again after the session is compacted. An agent that called `context` or `affected` first isn't held for what they told it.
+- **It never refuses an edit for good.** The map can be wrong, so what to do about it is up to the agent and the person it works for. When the map can't be read, the edit goes through.
+- **It is quick.** It uses the copy of the map on the machine and never the network. An edit to a file it has seen waits about a tenth of a second, and a new one a few tenths.
+- **Codex asks each dev to approve it** when it starts with the plugin for the first time, and again after every update. Until then the tools above still work and nothing is held. Claude Code runs it from the start.
+- **A file changed by a shell command** such as `sed` goes past it. The comment on the pull request ([CI](../README.md#ci)) still covers that.
+
+### Other tools
 
 Any other tool that runs MCP servers can start it, from a clone of the `release` branch:
 

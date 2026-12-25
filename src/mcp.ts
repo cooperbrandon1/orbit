@@ -141,7 +141,7 @@ export function instructions(map: { name: string; repos: string[]; knows?: strin
   return `${is}${map.knows ? `, and ${map.knows} is on it` : ""}. Before you change code ${map.knows ? "here" : "in a repo that is on it"}, call \`context\` with the files you are about to change, and \`affected\` to see what else that reaches. Anything it says nobody has decided is for a person to decide: ask before you build it. When the code and the map disagree, tell the person, and offer to send a \`report\`.${map.knows || !map.repos.length ? "" : ` Repos on it: ${map.repos.join(", ")}.`}`;
 }
 
-const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : []).map((s) => s.trim()).filter(Boolean);
+export const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : []).map((s) => s.trim()).filter(Boolean);
 
 /** The code repos the map has something on. */
 export const reposOf = (g: Graph): string[] => [...new Set(g.ofType("implementation").map((n) => field(n, "repo")).filter((r): r is string => !!r))];
@@ -155,6 +155,19 @@ export interface Here {
   /** With a slash at the end, or empty at the top. */
   under?: string;
   repo?: string;
+}
+
+/** A folder's checkout: its top, the folder's own place under that, and the names its repo might have on the map. */
+export interface Checkout {
+  top: string;
+  under: string;
+  names: string[];
+}
+
+/** The first of these that is a repo on the map, else the first. */
+export function hereOn(g: Graph, at: Checkout[]): Here {
+  const known = at.find((c) => c.names.some((n) => onMap(g, n))) ?? at[0];
+  return known ? { top: known.top, under: known.under, repo: known.names.map((n) => onMap(g, n)).find(Boolean) } : {};
 }
 
 const slashes = (p: string) => p.replace(/\\/g, "/");
@@ -173,7 +186,7 @@ export function placed(g: Graph, path: string, here: Here = {}): { path: string;
 }
 
 /** The code on the map a file belongs to. A path counts only in its own repo, when that is known. */
-function codeAt(g: Graph, file: string, here: Here): { path: string; repo?: string; code: KNode[] } {
+export function codeAt(g: Graph, file: string, here: Here): { path: string; repo?: string; code: KNode[] } {
   const at = placed(g, file, here), find = (path: string) => g.ofType("implementation").filter((n) => (!at.repo || !field(n, "repo") || field(n, "repo") === at.repo) && matchesAny(path, fieldList(n, "paths")));
   const code = find(at.path), relative = at.path === slashes(file).replace(/^\.\//, "");
   if (code.length || !relative || !here.under) return { ...at, code };
@@ -194,12 +207,16 @@ const unclear = (g: Graph, files: string[], here: Here): string[] =>
     return !repo && repos.length > 1 ? [`${f} could be in ${repos.join(" or ")}.`] : [];
   });
 
+/** Where the files in a call are. A repo said out loud that isn't the one it is working in: the folders of this one mean nothing there. */
+export function hereFor(g: Graph, args: Record<string, unknown>, at: Here): Here {
+  const said = strings(args.repo)[0], repo = onMap(g, said) ?? onMap(g, at.repo);
+  return said && onMap(g, said) !== onMap(g, at.repo) ? { repo } : { ...at, repo };
+}
+
 /** What the reading tools say, from a map and where the agent is working. */
 export function read(g: Graph, tool: string, args: Record<string, unknown>, at: Here = {}): Said {
   if (tool === "search") return { text: searchText(g, String(args.words)) };
-  const said = strings(args.repo)[0], repo = onMap(g, said) ?? onMap(g, at.repo);
-  // A repo said out loud that isn't the one it is working in: the folders of this one mean nothing there.
-  const here: Here = said && onMap(g, said) !== onMap(g, at.repo) ? { repo } : { ...at, repo }, files = strings(tool === "affected" ? args.files : args.about), which = unclear(g, files, here);
+  const here = hereFor(g, args, at), files = strings(tool === "affected" ? args.files : args.about), which = unclear(g, files, here);
   if (which.length) return { text: `${which.join(" ")} Call it again with \`repo\`.`, isError: true };
   if (tool === "affected") {
     // Files from two repos are two answers: a path means nothing without its repo.
