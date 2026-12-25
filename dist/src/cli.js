@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { load, loadFrom } from "./load.js";
@@ -24,7 +24,9 @@ import { renderMap } from "./viz.js";
 import { latest, readResults } from "./results.js";
 import { includesText, readable, readIncludes } from "./includes.js";
 import { brokenSources, brokenTables, copyOf, listCodeFiles, sourceFiles, survey, surveyText } from "./survey.js";
-import { notInDatabase, readSchema, sqlWrites } from "./tables.js";
+import { stepsOf } from "./steps.js";
+import { notInDatabase, sqlWrites } from "./tables.js";
+import { databaseText, follow, followText, procsNamed, readDatabase, unsaid } from "./procs.js";
 import { today } from "./today.js";
 import { parity, parityText } from "./parity.js";
 import { changedSince, commitsSince, drift, driftText, noHistory } from "./drift.js";
@@ -50,9 +52,9 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   survey --code-dir <dir> [--repo <name>] [--under <folder>] [--schema <database>=<file>]... [--strict]
                                  A code repo held up against the map: what to look for in it, what hasn't been read,
                                  what the map gets wrong about it, and the code the map does not know.
-                                 --schema: the tables and columns a database really has, as a file of names: the SQL that
-                                 makes them, or a list like table,column. Code that writes to a column that is gone
-                                 fails when it runs, and only this shows it.
+                                 --schema: what a database is made of, as a file or a folder: the SQL that makes its
+                                 tables and procedures, or a list like table,column. Shows code that writes to a column
+                                 that is gone, procedures no step lists, and what triggers do that a step leaves out.
                                  --strict exits 1 when a code node's paths match no file, or (with --repo) the map names a
                                  file, symbol or table the code doesn't have.
   parity --from <repo> --to <repo>
@@ -106,6 +108,10 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  model: classic ASP includes, .vbproj/.csproj references, CreateObject. Prints only
                                  the lines and names, never other file content. --map says which folder an address in
                                  a virtual include points to (/includes=../Includes); without one it's a question.
+  procs --schema <database>=<folder> [--from <procedure or table>]
+                                 What calling a stored procedure, or saving to a table, sets off inside a SQL Server
+                                 database, all the way down: the procedures and functions it runs, the triggers that
+                                 fire, and every table read and changed. Read from the SQL itself, with no model.
   blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
   viz [--out <file>] [--focus <id>] [--results <file>]...
@@ -118,6 +124,48 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
 Options: --json for machine-readable output where it applies. --help.`;
 /** --limit for the long lists: a number, 0 for no cap, the default when not given. */
 const limitOf = (v) => (v === undefined ? undefined : Math.max(0, Number(v) || 0));
+/** The databases --schema names, read from files or folders of scripts and lists. Never from a database. */
+function readSchemas(given) {
+    const databases = new Map();
+    for (const x of given) {
+        const [, db, path] = x.match(/^(?:database:)?([^=]+)=(.+)$/) ?? [];
+        if (!db)
+            return { databases, error: `--schema takes <database>=<file or folder>, like trade-desk-db=../databases/TradeDesk; got "${x}".` };
+        if (!existsSync(path))
+            return { databases, error: `There is no schema at ${path}.` };
+        // A folder of scripts, one for each table and procedure, is as good as one file.
+        const files = statSync(path).isDirectory() ? readdirSync(path, { recursive: true }).map((f) => String(f).replaceAll("\\", "/")).filter((f) => /\.(sql|csv|tsv|txt)$/i.test(f)).sort() : [""];
+        if (!files.length)
+            return { databases, error: `Nothing in ${path} is a schema: give it .sql, .csv, .tsv or .txt files.` };
+        const text = (file) => {
+            const raw = readFileSync(file);
+            // SQL Server's own tools save scripts as UTF-16.
+            return raw[0] === 0xff && raw[1] === 0xfe ? raw.toString("utf16le") : raw.toString("utf8");
+        };
+        databases.set(`database:${db}`, readDatabase(files.map((f) => ({ path: f || path.split(/[\\/]/).pop(), text: text(f ? join(path, f) : path) }))));
+    }
+    return { databases };
+}
+function procsCommand(given, from, asJson) {
+    const { databases, error } = readSchemas(given);
+    const [first] = databases;
+    if (error || !first || databases.size > 1) {
+        console.error(error ?? "procs needs one --schema <database>=<folder>: the SQL of its procedures and triggers, like trade-desk-db=../databases/TradeDesk.");
+        return 2;
+    }
+    const [id, db] = first;
+    if (!from) {
+        console.log(asJson ? JSON.stringify(db.code, null, 2) : databaseText(db));
+        return 0;
+    }
+    const f = follow(db, from);
+    if (!f) {
+        console.error(`No procedure, trigger or table called ${from} is in there.`);
+        return 1;
+    }
+    console.log(asJson ? JSON.stringify({ ...f, code: f.code.map((c) => ({ name: c.name, kind: c.kind, file: c.file })) }, null, 2) : followText(from, f, id.replace(/^database:/, "")));
+    return 0;
+}
 /**
  * The shell around the include reader: list and read the code folder and every folder an address points to, hand
  * the text to the pure reader. Addresses come from the knowledge repo's `web_addresses` (address → repo name, the
@@ -237,6 +285,9 @@ function main(argv) {
         const known = values.dir && existsSync(values.dir) ? load(values.dir).config.web_addresses : {};
         return includesCommand(values["code-dir"] ?? rest[0], values.repo, known, values.map ?? [], !!values.json);
     }
+    // So does the reader of a database's own code.
+    if (cmd === "procs")
+        return procsCommand(values.schema ?? [], values.from ?? rest[0], !!values.json);
     if (cmd === "init") {
         console.log(initText(initRepo(values.dir ?? rest[0] ?? ".", values.name)));
         return 0;
@@ -340,17 +391,13 @@ function main(argv) {
             const files = listCodeFiles(values["code-dir"]);
             const s = survey(g, files, values.repo, values.under);
             s.copy = copyOf(values["code-dir"], today());
-            const schemas = new Map();
-            for (const x of values.schema ?? []) {
-                const [, db, file] = x.match(/^(?:database:)?([^=]+)=(.+)$/) ?? [];
-                if (!db)
-                    return usage(`--schema takes <database>=<file>, like trade-desk-db=tables.csv; got "${x}".`);
-                if (!g.byId.has(`database:${db}`))
-                    return usage(`--schema names ${db}, and there is no database:${db} on the map.`);
-                if (!existsSync(file))
-                    return usage(`There is no schema file at ${file}.`);
-                schemas.set(`database:${db}`, readSchema(readFileSync(file, "utf8")));
-            }
+            const { databases, error } = readSchemas(values.schema ?? []);
+            if (error)
+                return usage(error);
+            for (const id of databases.keys())
+                if (!g.byId.has(id))
+                    return usage(`--schema names ${id.slice("database:".length)}, and there is no ${id} on the map.`);
+            const schemas = new Map([...databases].map(([id, d]) => [id, d.schema]));
             // What the map says is checked against the code: read only the files it names, unless there is a schema to hold them all to.
             if (values.repo) {
                 const texts = new Map(sourceFiles(g, values.repo, files).map((f) => [f, readFileSync(join(values["code-dir"], f), "utf8")]));
@@ -358,7 +405,13 @@ function main(argv) {
             }
             if (schemas.size) {
                 const code = files.filter((f) => /\.(asp|aspx|ascx|inc|vb|vbs|cs|cls|bas|frm|js|ts|sql|php|java|py)$/i.test(f) && (!s.under || f.startsWith(s.under)));
-                s.notThere = notInDatabase([...schemas.values()], code.map((path) => ({ path, uses: sqlWrites(readFileSync(join(values["code-dir"], path), "latin1")) })));
+                const texts = code.map((path) => ({ path, text: readFileSync(join(values["code-dir"], path), "latin1") }));
+                s.notThere = notInDatabase([...schemas.values()], texts.map(({ path, text }) => ({ path, uses: sqlWrites(text) })));
+                const steps = g.ofType("use_case").map((u) => ({ id: u.id, steps: stepsOf(u).filter((x) => x.read) }));
+                s.unsaid = unsaid(databases, steps);
+                const listed = steps.flatMap((u) => u.steps.flatMap((x) => x.code.map((c) => c.toLowerCase())));
+                s.procs = [...databases.values()].flatMap((d) => [...procsNamed(d, texts)].map(([c, at]) => ({ name: c.name, at })))
+                    .filter((p) => !listed.some((c) => c.split(/[/#]/).pop().replace(/\.sql$/, "").split(".").pop() === p.name.toLowerCase().split(".").pop()));
             }
             // What builds what in, read from the code's own lines, so a survey never needs a separate step for it.
             const reader = runReader(values["code-dir"], values.repo, repo.config.web_addresses, values.map ?? []);

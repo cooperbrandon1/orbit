@@ -15,7 +15,8 @@ orbit diff [dir] --base <ref> --actor <user>  Review rules across a change. Exit
            [--approved-by <user,user>]        Named reviewers must be among the people who approved the pull request.
 orbit survey [dir] --code-dir <dir>           A code repo against the map: what to look for, what hasn't been read, what it names that is gone,
            [--repo <name>] [--strict]         and the code it does not know. --strict exits 1 when a file, function or table isn't in the code.
-           [--schema <database>=<file>]...    The tables and columns a database really has: finds code that saves into ones it dropped.
+           [--schema <database>=<path>]...    What a database is made of, as a file or a folder of SQL and lists: finds code that saves into
+                                              columns it dropped, procedures no step lists, and what triggers change that a step leaves out.
            [--under <folder>]                 One project of a big repo per session; paths still match the whole repo.
 orbit parity [dir] --from <repo> --to <repo>  For a rewrite: the use cases and rules one system covers that another does not yet.
 orbit drift [dir] --code-dir <dir>            What to read again: use cases and code changed since they were read, or read from another copy
@@ -48,6 +49,9 @@ orbit data [dir] [concept]                    Which code reads and writes each k
                                               share data without calling each other, and data written in more than one place.
 orbit shared [dir]                            Code built into more than one app, what it builds in, and the order to port it in.
 orbit includes --code-dir <dir> [--map /includes=<dir>]...  What builds what in, read from include and reference lines, with no model and no knowledge repo.
+orbit procs --schema <database>=<path> [--from <procedure or table>]  What calling a stored procedure, or saving to a table, sets off
+                                              inside a SQL Server database, all the way down, triggers included. Read from the SQL, with no model.
+                                              Without --from: what is in there, what runs on its own, and what can't be followed.
 orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --focus opens it on one node's page.
            [--results <file>]...              Shows what automated tests last said about each use case (see "Test results").
                                               What people pick on it stays in their browser until they copy it out for `answer --from`.
@@ -57,9 +61,9 @@ orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --focus
 
 `gaps`, `agenda` and `similar` show ten per section and say how many more there are, so a big map doesn't fill an agent's context. `--limit <n>` changes that; `--limit 0` shows everything, and `--json` always lists every one.
 
-`--json` works on `validate`, `coverage`, `affected`, `diff`, `survey`, `parity`, `drift`, `calls`, `similar`, `confirm`, `override`, `reject`, `search`, `gaps` and `data`.
+`--json` works on `validate`, `coverage`, `affected`, `diff`, `survey`, `parity`, `drift`, `calls`, `similar`, `confirm`, `override`, `reject`, `search`, `gaps`, `data` and `procs`.
 
-Every command takes the knowledge repo's folder first (or `-C <dir>`), except `includes`, which reads code and needs none.
+Every command takes the knowledge repo's folder first (or `-C <dir>`), except `includes` and `procs`, which read code and need none.
 
 ## Test results
 

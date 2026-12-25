@@ -26,13 +26,18 @@ Everything nobody asks about stays as the code has it, in a new version too.
    orbit drift <knowledge-dir> --code-dir <code-dir> --repo <repo-name>
    ```
    `survey` lists what to look for, what hasn't been read and what the map gets wrong. `drift` lists what changed since it was read; read those again first.
-4. **Check which copy of the code this is.** `orbit survey` prints its commit and branch, and says so when the folder isn't in git or has changes nobody has committed. Commit those first. Ask whether there is another copy: old apps often have a staging site that has moved ahead of production. If there is, put both in one repo, production as the first commit and staging on a branch from it, and read the one people use today unless the person says otherwise.
-5. **Ask for the tables and columns** the database really has, as a file of names with no data in it:
-   ```sql
-   SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2
+4. **Find the code, the logs and the database's structure.** Look in `.orbit/local.yaml` in the knowledge repo, then beside it and in the folder Claude Code was started in. Ask once for what you can't find: "Where are the Trade desk's code, its logs and its database's structure?" Write down where they are, so nobody is asked twice, and add `.orbit/local.yaml` to `.gitignore` if it isn't there:
+   ```yaml
+   repos: { TradeDesk: C:/src/TradeDesk }
+   schemas: { trade-desk-db: C:/src/TradeDesk-db }    # a file, or a folder of scripts and lists
+   logs: { trade-desk: C:/collected/office/logs/Trade desk }
    ```
-   Pass it as `--schema <database-slug>=<file>`. Code outlives its database: a page can still save into a column somebody dropped years ago, and reading only the code says that works. Without the file, go on, and say in the summary that nothing was checked against the database. Keep the file out of the knowledge repo.
-6. **Pick one app, the most used first.** Web server logs say which; so will the person. Read one app per session, or one part of a big one (`--under <folder>`).
+   - **Use what is there, as it is.** Never ask anybody to export something again. The structure goes in as `--schema <database-slug>=<file or folder>`, as SQL scripts or a CSV with table and column names. From any other form, make a `table,column` list and a `.sql` file for each procedure and trigger in a scratch folder yourself.
+   - **They don't have the code:** getting it off a server is the knowledge-discover skill, done once, before this one.
+   - **They have the code and not the rest:** offer discovery for what is missing, and go on without it if they'd rather. Say in the summary that nothing was checked against the database, or that nothing says how often anything is used.
+   - **Stored procedures and triggers** that came with the structure are code, and often most of it. Put them in a repo of their own, like `TradeDesk-db`, if they aren't in one, and read them like the rest.
+5. **Check which copy of the code this is.** `orbit survey` prints its commit and branch, and says so when the folder isn't in git or has changes nobody has committed. Commit those first. When there is a staging copy as well, keep both in one repo, production as the first commit and staging on a branch from it, and read the one people use today unless the person says otherwise.
+6. **Pick one app, the most used first.** The logs say which; so will the person. Read one app per session, or one part of a big one (`--under <folder>`).
 
 ## List everything it can do before you read any of it
 
@@ -40,7 +45,7 @@ One page can handle a dozen buttons, so a list of pages is not a list of what pe
 
 - each form and what it posts, each button and link that does something, each branch on a posted value or an action in the address (`Select Case Request("cmd")`)
 - each route, and each screen with something to press
-- what runs on its own: scheduled tasks, scripts somebody starts by hand, jobs in the database
+- what runs on its own: scheduled tasks, scripts somebody starts by hand, jobs in the database (`tasks.csv` and `jobs.csv` when discovery collected them)
 - stored procedures and components the code calls, and which of them you can read
 
 For each, note who can get to it (the sign-in check, the role, the menu it is on). Tell the person how many there are before going on, and agree which to start with: the most used, or the ones on the screen being rebuilt next.
@@ -84,9 +89,14 @@ steps:
 - **`person`** is what they do, **`system`** what the software does in answer, in words the person would use. No function names, table names or reasons.
 - **Three to six steps.** Leave out signing in and moving between pages.
 - **Follow every call.** Open what the page includes and what those call, down to the statement that saves. Most wrong readings come from stopping at a function's name: `GetNextBakeDay` adds one day and never looks at which days the store bakes.
+- **Follow it into the database.** A procedure runs others, and a trigger runs by itself when a row is saved, so the page never mentions it. For each procedure a step runs and each table it saves to:
+  ```
+  orbit procs --schema <database-slug>=<file or folder> --from <procedure or table>
+  ```
+  It follows both all the way down and lists the files and tables for the step. Put the ones this step really sets off in `code`, `reads` and `changes`: a trigger on deleting doesn't run when the step only adds. Say what they do in `system` when a person would notice it. Open every line it says it can't follow.
 - **Name tables with their database** (`trade-desk-db.tblTiers`). Add the database to the map first if it isn't there; a name for it is enough, and the person tells you which one the connection reaches. Never open a config file for its values.
-- **A stored procedure or component you can't read** goes in `calls` by name, and what it does is a question.
-- **Counts** from logs the person gives you, already cleaned of usernames, addresses and query strings, go in `traffic`: `source`, `from`, `to`, `counted` (`sessions`, `visits` or `requests`), `app` and `steps` (step id to count). A log shows the page, not the button: when several steps share an address, the count covers them all, and Orbit says so.
+- **A procedure or component you don't have** goes in `calls` by name, and what it does is a question.
+- **Counts** go in `traffic`, from logs already turned into counts, with no user names, addresses or query strings in them. If all there is are the raw logs, count them with a script on that machine and never read them into the conversation. An entry has `source`, `from`, `to`, `counted` (`sessions`, `visits` or `requests`), `app` and `steps` (step id to count). A log shows the page, not the button: when several steps share an address, the count covers them all, and Orbit says so.
 
 **Then read it back.** Take each sentence and find the line that makes it true, as if somebody else had written it: which day, whose clock, before or after what, for everyone or only some. Fix what is wrong and keep a tally. If more than one in ten was wrong, read the rest of the app back the same way before you go on, and put the tally in the summary.
 
@@ -107,7 +117,7 @@ When the code goes against what somebody said, or two places do the same thing d
 **First prove it is a real difference.** Asking somebody to settle one that isn't costs their trust.
 
 1. People can still get to the code on both sides, and each is in a step you read. `orbit validate` refuses a side no step runs.
-2. Nothing stops the case earlier. Three routines that lend out a device looked like a disagreement until the page that hides the button for a retired one was read too.
+2. Nothing stops the case earlier. Read what shows the button as well as what runs when it is pressed: a page that never says it is too late to pause an order may hide the button for it instead.
 3. Both sides answer the same question for the same people.
 
 ```yaml
@@ -178,12 +188,12 @@ When a person tells you something happens differently from what you read, read i
 
 ```
 orbit validate <knowledge-dir>
-orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name> --schema <database-slug>=<file> --strict
+orbit survey <knowledge-dir> --code-dir <code-dir> --repo <repo-name> --schema <database-slug>=<file or folder> --strict
 orbit calls <knowledge-dir>
 orbit gaps <knowledge-dir>
 ```
 
-`--strict` fails when a reading names a file, a function or a table the code doesn't have. With `--schema`, the survey also lists code that saves into tables and columns the database no longer has: that fails when it runs, so correct the step and tell the person, since it is a bug people live with today.
+`--strict` fails when a reading names a file, a function or a table the code doesn't have. With `--schema`, the survey also lists code that saves into tables and columns the database no longer has: that fails when it runs, so correct the step and tell the person, since it is a bug people live with today. When the schema holds the procedures too, it lists the ones this code runs that no step has, and what triggers and procedures change that a step doesn't say.
 
 For each possible connection `orbit calls` lists in what you read, ask the person whether that is where it goes. A yes adds the link it gives with `--json`. A no is theirs to record: give them `orbit reject <knowledge-dir> <caller-id> --link depends_on><target-id> --by <them> --reason "<their words>"`.
 

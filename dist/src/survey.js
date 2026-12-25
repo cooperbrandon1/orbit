@@ -262,6 +262,18 @@ export function surveyText(g, s) {
             out.push(`  ${x.table}${x.column ? `.${x.column}` : ""}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
         out.push("");
     }
+    if (s.procs?.length) {
+        out.push(`Stored procedures this code runs that no step lists (${s.procs.length}). \`orbit procs --from <name>\` says what each one sets off:`);
+        for (const x of s.procs)
+            out.push(`  ${x.name}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
+        out.push("");
+    }
+    if (s.unsaid?.length) {
+        out.push(`What the database also does when a step runs (${s.unsaid.length}). Add it to the step, unless that step never sets it off:`);
+        for (const x of s.unsaid)
+            out.push(`  ${x.useCase}  step ${x.step}: ${x.because} also changes ${x.changes.join(", ")}`);
+        out.push("");
+    }
     if (s.gone.length) {
         out.push(`On the map, not in the code (${s.gone.length}). Moved, renamed or deleted:`);
         for (const x of s.gone)

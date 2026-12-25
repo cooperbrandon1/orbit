@@ -14,7 +14,7 @@ See it on a fictional bakery chain: [the example map](https://cooperbrandon1.git
 
 ## How knowledge gets in
 
-- **Code.** The survey skill reads an app a use case at a time, then reads its own sentences back against the files. `orbit survey --strict` fails when a file, function or table it names isn't in the code, and `--schema` finds code that saves into columns the database dropped. What builds what in (classic ASP includes, JS and TS imports, project references) is read straight from the code's own lines, with no model.
+- **Code.** The survey skill reads an app a use case at a time, then reads its own sentences back against the files. `orbit survey --strict` fails when a file, function or table it names isn't in the code, and `--schema` finds code that saves into columns the database dropped. What builds what in (classic ASP includes, JS and TS imports, project references) is read straight from the code's own lines, with no model. So is what a stored procedure sets off inside the database, triggers included (`orbit procs`).
 - **People talk.** The interview skill goes through what is waiting on somebody, then lets them talk, writes down what they said and turns it into proposed knowledge for someone else to confirm. They can also pick on the map's page and send what they picked.
 - **Documents.** The import skill records what existing documents state, each claim citing the document and the day it was last edited.
 - **Work.** Corrections and mismatches found while working are recorded as the person's word or as a report, never as fact.
@@ -57,6 +57,7 @@ The plugin carries its own copy of the CLI; it needs only Node.js 20 or later. U
 
 | Skill | Use it to |
 |---|---|
+| knowledge-discover | Get an old system's code, logs and database structure off its servers once, without slowing them down. |
 | knowledge-survey | Read an app: what people do in it, the rules it follows, and what there is to decide. |
 | knowledge-interview | Answer what is waiting on you, and talk about what you know. |
 | knowledge-import | Bring in what documents already say, with their dates. |

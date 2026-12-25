@@ -4,6 +4,7 @@ import { join, relative, sep } from "node:path";
 import { Graph, field, fieldList } from "./graph.js";
 import { refOf, stepsOf, tableName } from "./steps.js";
 import type { NotThere, Schema } from "./tables.js";
+import type { Unsaid } from "./procs.js";
 import { matchesAny } from "./glob.js";
 import { coverage } from "./coverage.js";
 import { TRUST_WORDS, type KNode } from "./model.js";
@@ -35,6 +36,10 @@ export interface Survey {
   broken?: BrokenSource[];
   /** Tables and columns the code writes that the database doesn't have. Filled by the shell when it is given a schema. */
   notThere?: NotThere[];
+  /** Stored procedures the code runs that no step lists, with where. Filled by the shell when it is given a schema with their text. */
+  procs?: { name: string; at: string[] }[];
+  /** What procedures and triggers change that the step setting them off doesn't say. */
+  unsaid?: Unsaid[];
   /** Which copy of the code this is, or null when it isn't in git. Filled by the shell. */
   copy?: Copy | null;
 }
@@ -291,6 +296,16 @@ export function surveyText(g: Graph, s: Survey): string {
   if (s.notThere?.length) {
     out.push(`This code writes to things the database doesn't have (${s.notThere.length}). It fails when it runs, so what it says it does is not what happens:`);
     for (const x of s.notThere) out.push(`  ${x.table}${x.column ? `.${x.column}` : ""}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
+    out.push("");
+  }
+  if (s.procs?.length) {
+    out.push(`Stored procedures this code runs that no step lists (${s.procs.length}). \`orbit procs --from <name>\` says what each one sets off:`);
+    for (const x of s.procs) out.push(`  ${x.name}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
+    out.push("");
+  }
+  if (s.unsaid?.length) {
+    out.push(`What the database also does when a step runs (${s.unsaid.length}). Add it to the step, unless that step never sets it off:`);
+    for (const x of s.unsaid) out.push(`  ${x.useCase}  step ${x.step}: ${x.because} also changes ${x.changes.join(", ")}`);
     out.push("");
   }
   if (s.gone.length) {

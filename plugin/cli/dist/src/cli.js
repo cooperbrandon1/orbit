@@ -3770,7 +3770,7 @@ ${pointer}
 var require_resolve_props = __commonJS({
   "node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
-    function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
+    function resolveProps(tokens2, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
       let atNewline = startOnNewline;
       let hasSpace = startOnNewline;
@@ -3785,7 +3785,7 @@ var require_resolve_props = __commonJS({
       let comma = null;
       let found2 = null;
       let start = null;
-      for (const token of tokens) {
+      for (const token of tokens2) {
         if (reqSpace) {
           if (token.type !== "space" && token.type !== "newline" && token.type !== "comma")
             onError(token.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
@@ -3876,8 +3876,8 @@ var require_resolve_props = __commonJS({
             hasSpace = false;
         }
       }
-      const last = tokens[tokens.length - 1];
-      const end = last ? last.offset + last.source.length : offset;
+      const last2 = tokens2[tokens2.length - 1];
+      const end = last2 ? last2.offset + last2.source.length : offset;
       if (reqSpace && next && next.type !== "space" && next.type !== "newline" && next.type !== "comma" && (next.type !== "scalar" || next.source !== "")) {
         onError(next.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
       }
@@ -4725,9 +4725,9 @@ var require_resolve_flow_scalar = __commonJS({
         }
         pos = line2.lastIndex;
       }
-      const last = /[ \t]*(.*)/sy;
-      last.lastIndex = pos;
-      match = last.exec(source);
+      const last2 = /[ \t]*(.*)/sy;
+      last2.lastIndex = pos;
+      match = last2.exec(source);
       return res + sep3 + (match?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
@@ -5216,8 +5216,8 @@ ${cb}` : comment;
        * @param forceDoc - If the stream contains no document, still emit a final document including any comments and directives that would be applied to a subsequent document.
        * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
        */
-      *compose(tokens, forceDoc = false, endOffset = -1) {
-        for (const token of tokens)
+      *compose(tokens2, forceDoc = false, endOffset = -1) {
+        for (const token of tokens2)
           yield* this.next(token);
         yield* this.end(forceDoc, endOffset);
       }
@@ -6634,12 +6634,12 @@ var require_parser = __commonJS({
               yield* this.pop(token);
           }
           if ((top.type === "document" || top.type === "block-map" || top.type === "block-seq") && (token.type === "block-map" || token.type === "block-seq")) {
-            const last = token.items[token.items.length - 1];
-            if (last && !last.sep && !last.value && last.start.length > 0 && findNonEmptyIndex(last.start) === -1 && (token.indent === 0 || last.start.every((st) => st.type !== "comment" || st.indent < token.indent))) {
+            const last2 = token.items[token.items.length - 1];
+            if (last2 && !last2.sep && !last2.value && last2.start.length > 0 && findNonEmptyIndex(last2.start) === -1 && (token.indent === 0 || last2.start.every((st) => st.type !== "comment" || st.indent < token.indent))) {
               if (top.type === "document")
-                top.end = last.start;
+                top.end = last2.start;
               else
-                top.items.push({ start: last.start });
+                top.items.push({ start: last2.start });
               token.items.splice(-1, 1);
             }
           }
@@ -6763,8 +6763,8 @@ var require_parser = __commonJS({
             this.onKeyLine = false;
             if (it.value) {
               const end = "end" in it.value ? it.value.end : void 0;
-              const last = Array.isArray(end) ? end[end.length - 1] : void 0;
-              if (last?.type === "comment")
+              const last2 = Array.isArray(end) ? end[end.length - 1] : void 0;
+              if (last2?.type === "comment")
                 end?.push(this.sourceToken);
               else
                 map.items.push({ start: [this.sourceToken] });
@@ -6956,8 +6956,8 @@ var require_parser = __commonJS({
           case "newline":
             if (it.value) {
               const end = "end" in it.value ? it.value.end : void 0;
-              const last = Array.isArray(end) ? end[end.length - 1] : void 0;
-              if (last?.type === "comment")
+              const last2 = Array.isArray(end) ? end[end.length - 1] : void 0;
+              if (last2?.type === "comment")
                 end?.push(this.sourceToken);
               else
                 seq.items.push({ start: [this.sourceToken] });
@@ -7363,7 +7363,7 @@ var require_dist = __commonJS({
 });
 
 // dist/src/cli.js
-import { existsSync as existsSync5, mkdirSync as mkdirSync3, writeFileSync as writeFileSync5, readFileSync as readFileSync6, statSync as statSync3 } from "node:fs";
+import { existsSync as existsSync5, mkdirSync as mkdirSync3, readFileSync as readFileSync6, readdirSync as readdirSync3, statSync as statSync3, writeFileSync as writeFileSync5 } from "node:fs";
 import { dirname as dirname3, join as join8, resolve as resolve3 } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -8887,8 +8887,8 @@ function dataText(g, conceptId) {
     out.push(`${concept.title}  ${concept.id}  [${TRUST_WORDS[g.trust(concept.id)]}]`);
     if (field(concept, "definition"))
       out.push(`  ${field(concept, "definition")}`);
-    const kept = stores.filter((s) => s.database);
-    const written = kept.filter((s) => s.writers.length);
+    const kept2 = stores.filter((s) => s.database);
+    const written = kept2.filter((s) => s.writers.length);
     if (written.length > 1)
       out.push(`  Written in ${written.length} databases: ${written.map((s) => s.database.title).join(", ")}. These may be separate copies.`);
     const missing = new Set(unwritten(g, concept.id).map((s) => s.database?.id));
@@ -10207,14 +10207,14 @@ function merge(root, fromId, intoId, opts = {}) {
     throw new MergeError(`${d?.by ?? "Someone"} already said these are different${d?.reason ? `: ${d.reason}` : "."} Take that record off both nodes first if it was wrong.`);
   }
   const result = { changed: [], removed: [], notes: [] };
-  const keyOf = (type, to) => `${type}>${to}`;
+  const keyOf2 = (type, to) => `${type}>${to}`;
   const doc = readDoc(root, into.file);
   const links2 = seqAt(doc, "links");
-  const have = new Set(links2.items.map((it) => keyOf(itemGet(it, "type"), itemGet(it, "to"))));
+  const have = new Set(links2.items.map((it) => keyOf2(itemGet(it, "type"), itemGet(it, "to"))));
   links2.items = links2.items.filter((it) => itemGet(it, "to") !== fromId);
   const canHoldConfirmed = into.status === "confirmed" || into.status === "stale";
   for (const l of from2.links) {
-    if (l.to === intoId || have.has(keyOf(l.type, l.to)))
+    if (l.to === intoId || have.has(keyOf2(l.type, l.to)))
       continue;
     const copy = { to: l.to, type: l.type, status: l.status === "confirmed" && !canHoldConfirmed ? "proposed" : l.status };
     if (l.note)
@@ -10224,7 +10224,7 @@ function merge(root, fromId, intoId, opts = {}) {
     if (l.at)
       copy.at = l.at;
     links2.add(doc.createNode(copy));
-    have.add(keyOf(l.type, l.to));
+    have.add(keyOf2(l.type, l.to));
   }
   if (!links2.items.length)
     doc.delete("links");
@@ -10291,7 +10291,7 @@ function merge(root, fromId, intoId, opts = {}) {
       ls.items = ls.items.filter((it) => {
         if (itemGet(it, "to") === fromId)
           it.set("to", intoId);
-        const k = keyOf(itemGet(it, "type"), itemGet(it, "to"));
+        const k = keyOf2(itemGet(it, "type"), itemGet(it, "to"));
         if (seen.has(k))
           return false;
         seen.add(k);
@@ -11170,15 +11170,15 @@ function applyAnswer(repo, read, id, given) {
       setRule(rule, ruleSays, { ...given, by, why }, source);
       files.set(had.file, rule.toString(FORMAT2));
       lines.push(`Changed ${had.id}: ${ruleSays}`);
-      const kept = ["rationale", "applies_when", "caveats"].filter((k) => had.fields[k] != null && !(k === "rationale" && why));
-      if (kept.length)
-        lines.push(`Check that the rest of it still fits: ${kept.join(", ")}.`);
+      const kept2 = ["rationale", "applies_when", "caveats"].filter((k) => had.fields[k] != null && !(k === "rationale" && why));
+      if (kept2.length)
+        lines.push(`Check that the rest of it still fits: ${kept2.join(", ")}.`);
       notify.push(...[had.review.author, ...had.review.reviewed_by ?? [], had.review.stamp?.by].filter((p) => !!p));
     } else {
       const slug = tail(gap.id), file = `nodes/rule/${slug}.yaml`;
       if (repo.nodes.some((n) => n.id === `rule:${slug}`))
         throw new AnswerError(`rule:${slug} is already on the map. Put it in \`about\` on ${gap.id}, so the answer changes that rule instead of making another.`);
-      const uses = gap.about.filter((x) => x.startsWith("use_case:"));
+      const uses2 = gap.about.filter((x) => x.startsWith("use_case:"));
       const node = {
         id: `rule:${slug}`,
         type: "rule",
@@ -11187,7 +11187,7 @@ function applyAnswer(repo, read, id, given) {
         statement: sentence(ruleSays),
         ...why ? { rationale: sentence(why) } : {},
         review: { author: by, sources: [source] },
-        ...uses.length ? { links: uses.map((to) => ({ to, type: "constrains", status: "proposed" })) } : {}
+        ...uses2.length ? { links: uses2.map((to) => ({ to, type: "constrains", status: "proposed" })) } : {}
       };
       files.set(file, (0, import_yaml3.stringify)(node, FORMAT2));
       doc.setIn(["about"], doc.createNode([`rule:${slug}`, ...gap.about]));
@@ -11596,16 +11596,16 @@ function diffRepos(base, head, actor, approvedBy) {
   const sideways = new Set(head.config.links.filter((l) => l.up === "none").map((l) => l.id));
   const merges = { retarget: /* @__PURE__ */ new Map(), takenOver: /* @__PURE__ */ new Map() };
   const alreadyMerged = mergedInto(base);
-  for (const [old, kept] of mergedInto(head)) {
-    if (alreadyMerged.get(old) === kept || !before.has(old) || after.has(old))
+  for (const [old, kept2] of mergedInto(head)) {
+    if (alreadyMerged.get(old) === kept2 || !before.has(old) || after.has(old))
       continue;
-    merges.retarget.set(old, kept);
+    merges.retarget.set(old, kept2);
   }
-  for (const [old, kept] of merges.retarget) {
-    const set = merges.takenOver.get(kept) ?? /* @__PURE__ */ new Set();
+  for (const [old, kept2] of merges.retarget) {
+    const set = merges.takenOver.get(kept2) ?? /* @__PURE__ */ new Set();
     for (const l of before.get(old).links)
       set.add(`${l.type}>${merges.retarget.get(l.to) ?? l.to}`);
-    merges.takenOver.set(kept, set);
+    merges.takenOver.set(kept2, set);
   }
   for (const [id, b] of after) {
     const a = before.get(id);
@@ -11685,15 +11685,15 @@ function diffRepos(base, head, actor, approvedBy) {
   for (const [id, a] of before) {
     if (after.has(id))
       continue;
-    const kept = merges.retarget.get(id);
-    if (kept) {
-      changes.push({ id, kind: "merged", into: kept, statusFrom: a.status, substantive: [] });
+    const kept2 = merges.retarget.get(id);
+    if (kept2) {
+      changes.push({ id, kind: "merged", into: kept2, statusFrom: a.status, substantive: [] });
       if (a.status === "confirmed") {
         const approvers = approvedBy?.filter((p) => !actor || !same(p, actor));
         if (approvers && !approvers.length) {
-          problems.push({ level: "error", file: a.file, id, message: `Reviewed knowledge is merged into ${kept}. Someone other than the person making this change approves the pull request: that approval is the decision that they are the same.` });
+          problems.push({ level: "error", file: a.file, id, message: `Reviewed knowledge is merged into ${kept2}. Someone other than the person making this change approves the pull request: that approval is the decision that they are the same.` });
         } else
-          problems.push({ level: "warning", file: a.file, id, message: `Reviewed knowledge is merged into ${kept}. Approving this pull request is the decision that they are the same thing.` });
+          problems.push({ level: "warning", file: a.file, id, message: `Reviewed knowledge is merged into ${kept2}. Approving this pull request is the decision that they are the same thing.` });
       }
       continue;
     }
@@ -12117,8 +12117,8 @@ function journeyFrom2(g, start) {
   for (const id of on) {
     if (id === start.id)
       continue;
-    const [last] = ends(g, id, true).filter((e) => on.has(e.to)).sort((a, b) => depth.get(b.to) - depth.get(a.to));
-    after.set(last.to, [...after.get(last.to) ?? [], last]);
+    const [last2] = ends(g, id, true).filter((e) => on.has(e.to)).sort((a, b) => depth.get(b.to) - depth.get(a.to));
+    after.set(last2.to, [...after.get(last2.to) ?? [], last2]);
   }
   const placed = /* @__PURE__ */ new Set();
   const size = (s) => 1 + Math.max(0, ...s.next.map(size));
@@ -12248,14 +12248,14 @@ function tiles(g, results = []) {
       answer: d.picked === null ? null : { option: d.picked, ...answered(d.gap.answer), why: d.gap.answer?.why ?? null }
     };
   });
-  const uses = /* @__PURE__ */ new Map();
+  const uses2 = /* @__PURE__ */ new Map();
   for (const u of g.ofType("use_case")) {
     if (u.status === "contradicted")
       continue;
     const rules = g.edgesOf(u.id).filter((e) => e.type === "constrains" && e.to === u.id && g.live(e)).map((e) => e.from);
     const { before, next } = besides(g, u.id);
     const apps2 = appsOf(g, u.id).map((a) => a.id);
-    uses.set(u.id, {
+    uses2.set(u.id, {
       id: u.id,
       who: peopleOf(g, u.id).map((p) => p.id),
       why: from(g, u.id, "advances").map((e) => e.to),
@@ -12274,7 +12274,7 @@ function tiles(g, results = []) {
       return { ...rowOf2(toward(start, new Set(x.stops.map((n) => n.id)))), whose: peopleOf(g, x.start.id)[0]?.id ?? null, mine: x.stops.map((n) => n.id) };
     });
     const own = unique3([...starts.flatMap(stopsOf).map((s) => s.node.id), ...alone.map((n) => n.id), ...others.flatMap((x) => x.mine)]);
-    return { id: person2?.id ?? null, starts: starts.map(rowOf2), alone: alone.map((n) => n.id), partOf: others, uses: own, apps: unique3(own.flatMap((id) => uses.get(id).apps)) };
+    return { id: person2?.id ?? null, starts: starts.map(rowOf2), alone: alone.map((n) => n.id), partOf: others, uses: own, apps: unique3(own.flatMap((id) => uses2.get(id).apps)) };
   });
   const byTitle7 = (a, b) => a.title.localeCompare(b.title);
   for (const p of g.ofType("persona").sort(byTitle7))
@@ -12282,20 +12282,20 @@ function tiles(g, results = []) {
       people2.push({ id: p.id, starts: [], alone: [], partOf: [], uses: [], apps: [] });
   const apps = g.ofType("app").filter((a) => a.status !== "contradicted").sort(byTitle7).map((a) => {
     const m = membersOf(g, a.id);
-    const own = m.useCases.filter((u) => uses.has(u.id)).map((u) => u.id);
+    const own = m.useCases.filter((u) => uses2.has(u.id)).map((u) => u.id);
     const code = m.code.filter((c) => c.status !== "contradicted").map((c) => c.id);
     return {
       id: a.id,
       owner: field(a, "owner") ?? null,
       uses: own,
-      people: unique3(own.flatMap((id) => uses.get(id).who)),
+      people: unique3(own.flatMap((id) => uses2.get(id).who)),
       code,
       servers: unique3([a.id, ...code].flatMap((id) => serversOf(g, id).map((s) => s.id))),
       databases: unique3([...databasesOf(g, a.id), ...code.flatMap((id) => databasesReached(g, g.byId.get(id)))].map((d) => d.id))
     };
   });
   const reasons = g.repo.gaps.flatMap((gap) => {
-    const on = gap.about.filter((id) => uses.has(id));
+    const on = gap.about.filter((id) => uses2.has(id));
     const r = on.length ? reasonsFor(g, on[0]).find((x) => x.gap === gap) : void 0;
     return r ? [{ id: gap.id, on, who: gap.route_to ?? null, says: r.says, from: gap.notes ?? null, answer: r.answer ? { ...answered(r.answer), agreed: !!r.answer.agreed } : null }] : [];
   });
@@ -12307,7 +12307,7 @@ function tiles(g, results = []) {
   return {
     people: people2,
     apps,
-    uses: [...uses.values()],
+    uses: [...uses2.values()],
     decisions: views,
     rules: Object.fromEntries(g.ofType("rule").filter((r) => r.status !== "contradicted").map((r) => [r.id, doingAbout(g, r).map((x) => ({ code: x.code.id, path: x.path, words: x.words, state: x.state, decision: x.on?.decision ?? null, side: x.on?.side ?? null }))])),
     reasons,
@@ -13033,6 +13033,18 @@ function surveyText(g, s) {
       out.push(`  ${x.table}${x.column ? `.${x.column}` : ""}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
     out.push("");
   }
+  if (s.procs?.length) {
+    out.push(`Stored procedures this code runs that no step lists (${s.procs.length}). \`orbit procs --from <name>\` says what each one sets off:`);
+    for (const x of s.procs)
+      out.push(`  ${x.name}: ${x.at.slice(0, 6).join(", ")}${x.at.length > 6 ? `, and ${x.at.length - 6} more` : ""}`);
+    out.push("");
+  }
+  if (s.unsaid?.length) {
+    out.push(`What the database also does when a step runs (${s.unsaid.length}). Add it to the step, unless that step never sets it off:`);
+    for (const x of s.unsaid)
+      out.push(`  ${x.useCase}  step ${x.step}: ${x.because} also changes ${x.changes.join(", ")}`);
+    out.push("");
+  }
   if (s.gone.length) {
     out.push(`On the map, not in the code (${s.gone.length}). Moved, renamed or deleted:`);
     for (const x of s.gone)
@@ -13082,8 +13094,8 @@ function sqlWrites(text3) {
   });
   return out;
 }
-function readSchema(text3) {
-  const out = /* @__PURE__ */ new Map();
+function readSchema(source) {
+  const out = /* @__PURE__ */ new Map(), text3 = source.replace(/^\uFEFF/, "");
   const add = (table, column) => {
     const t = bare(table.trim()).toLowerCase();
     if (!out.has(t))
@@ -13092,8 +13104,16 @@ function readSchema(text3) {
       out.get(t).add(bare(column.trim()).toLowerCase());
   };
   if (!/\bcreate\s+table\b/i.test(text3)) {
-    for (const l of text3.split(/\r?\n/)) {
-      const cells = l.trim().split(/[,;\t|]/).map((c) => c.trim().replace(/^"|"$/g, "")).filter(Boolean);
+    const rows = text3.split(/\r?\n/).map((l) => (l.match(/"(?:[^"]|"")*"|[^,;\t|]+|(?<=[,;\t|])(?=[,;\t|])/g) ?? []).map((c) => c.trim().replace(/^"|"$/g, "")));
+    const head = rows.find((r) => r.some(Boolean)) ?? [], isTable = head.findIndex((c) => /^table(_?name)?$/i.test(c)), isColumn = head.findIndex((c) => /^column(_?name)?$/i.test(c));
+    if (isTable >= 0 && isColumn >= 0) {
+      for (const r of rows)
+        if (r !== head && r[isTable])
+          add(r[isTable], r[isColumn]);
+      return out;
+    }
+    for (const r of rows) {
+      const cells = r.filter(Boolean);
       if (!cells.length || /^(table_?(name|schema|catalog)|column_?name|schema)$/i.test(cells[0]) || /^-+$/.test(cells[0]))
         continue;
       if (cells.length === 1 && cells[0].includes("."))
@@ -13137,6 +13157,13 @@ function readSchema(text3) {
   }
   return out;
 }
+function joinSchemas(parts) {
+  const out = /* @__PURE__ */ new Map();
+  for (const p of parts)
+    for (const [t, cs] of p)
+      out.set(t, /* @__PURE__ */ new Set([...out.get(t) ?? [], ...cs]));
+  return out;
+}
 function notInDatabase(schemas, files) {
   if (!schemas.length)
     return [];
@@ -13148,8 +13175,8 @@ function notInDatabase(schemas, files) {
       had.at.push(at);
     out.set(key2, had);
   };
-  for (const { path, uses } of files)
-    for (const u of uses) {
+  for (const { path, uses: uses2 } of files)
+    for (const u of uses2) {
       const have = schemas.map((s) => s.get(u.table.toLowerCase())).filter((x) => !!x);
       if (!have.length)
         note(u.table, void 0, `${path}:${u.line}`);
@@ -13159,6 +13186,588 @@ function notInDatabase(schemas, files) {
             note(u.table, c, `${path}:${u.line}`);
     }
   return [...out.values()].sort((a, b) => a.table.localeCompare(b.table) || (a.column ?? "").localeCompare(b.column ?? ""));
+}
+
+// dist/src/procs.js
+var LEX = /(\s+|--[^\n]*)|(\/\*)|N?'((?:[^']|'')*)'?|\[((?:[^\]]|\]\])*)\]|"((?:[^"]|"")*)"|([@#\p{L}_$][\w@#$\p{L}]*)|(\d[\w.]*|\S)/uy;
+function tokens(text3) {
+  const out = [];
+  let line2 = 1, at = 0;
+  const lines = (from2, to) => {
+    for (let i = from2; i < to; i++)
+      if (text3.charCodeAt(i) === 10)
+        line2++;
+  };
+  while (at < text3.length) {
+    LEX.lastIndex = at;
+    const m = LEX.exec(text3);
+    if (!m)
+      break;
+    let to = LEX.lastIndex;
+    if (m[2]) {
+      for (let depth = 1; depth && to < text3.length; ) {
+        if (text3.startsWith("*/", to)) {
+          depth--;
+          to += 2;
+        } else if (text3.startsWith("/*", to)) {
+          depth++;
+          to += 2;
+        } else
+          to++;
+      }
+    } else if (m[1] === void 0) {
+      const add = (kind, t) => out.push({ kind, text: t, up: kind === "word" ? t.toUpperCase() : "", line: line2, from: at, to });
+      if (m[3] !== void 0)
+        add("text", m[3]);
+      else if (m[4] !== void 0)
+        add("name", m[4].replace(/\]\]/g, "]"));
+      else if (m[5] !== void 0)
+        add("name", m[5].replace(/""/g, '"'));
+      else if (m[6] !== void 0)
+        add("word", m[6]);
+      else
+        add("mark", m[7]);
+    }
+    lines(at, to);
+    at = to;
+  }
+  return out;
+}
+var KEYWORDS = new Set("ADD ALL ALTER AND ANY AS ASC BEGIN BETWEEN BREAK BY CASE CATCH CLOSE COMMIT CONTINUE CREATE CROSS CURSOR DEALLOCATE DECLARE DEFAULT DELETE DESC DISTINCT DROP ELSE END EXCEPT EXEC EXECUTE EXISTS FETCH FOR FROM FULL GO GOTO GROUP HAVING IF IN INNER INSERT INTERSECT INTO IS JOIN LEFT LIKE MERGE NOT NULL OF ON OPEN OPTION OR ORDER OUTER OUTPUT PERCENT PIVOT PRINT RAISERROR RETURN RETURNS RIGHT ROLLBACK SELECT SET STATISTICS TABLE TABLESAMPLE THEN THROW TOP TRAN TRANSACTION TRUNCATE TRY UNION UNPIVOT UPDATE USING VALUES VIEW WAITFOR WHEN WHERE WHILE WITH".split(" "));
+var isName = (t) => !!t && (t.kind === "name" || t.kind === "word" && !KEYWORDS.has(t.up));
+function nameAt(ts, i) {
+  if (!isName(ts[i]))
+    return null;
+  const parts = [ts[i].text];
+  for (i++; ts[i]?.text === "." && ts[i].kind === "mark"; ) {
+    const t = ts[i + 1];
+    if (t && (t.kind === "name" || t.kind === "word")) {
+      parts.push(t.text);
+      i += 2;
+    } else if (t?.kind === "mark" && t.text === ".") {
+      parts.push("");
+      i++;
+    } else
+      break;
+  }
+  return { parts, next: i };
+}
+function closes(ts, i) {
+  let depth = 0;
+  for (let j = i; j < ts.length; j++) {
+    if (ts[j].kind !== "mark")
+      continue;
+    if (ts[j].text === "(")
+      depth++;
+    else if (ts[j].text === ")" && !--depth)
+      return j;
+  }
+  return ts.length - 1;
+}
+var opens = (t) => t?.kind === "mark" && t.text === "(";
+var HINTS = new Set("NOLOCK READUNCOMMITTED READCOMMITTED READPAST HOLDLOCK SERIALIZABLE ROWLOCK PAGLOCK TABLOCK TABLOCKX UPDLOCK XLOCK INDEX NOWAIT NOEXPAND".split(" "));
+var ELSEWHERE = /* @__PURE__ */ new Set(["OPENQUERY", "OPENROWSET", "OPENDATASOURCE"]);
+var kept = (table) => !/^[@#]/.test(table) && !/^(inserted|deleted)$/i.test(table) && !/(^|\.)(sys|information_schema)\./i.test(table);
+function uses(ts) {
+  const runs = [], open = [];
+  const reads = [], writes = [];
+  const aliases = [], withs = [];
+  const up = (i) => ts[i]?.up ?? "";
+  const top = (i) => up(i) !== "TOP" ? i : (i = opens(ts[i + 1]) ? closes(ts, i + 1) + 1 : i + 2, up(i) === "PERCENT" ? i + 1 : i);
+  let done = -1;
+  const tableAt = (i) => {
+    let from2;
+    if (opens(ts[i]))
+      i = closes(ts, i) + 1;
+    else {
+      const n = nameAt(ts, i);
+      if (!n)
+        return i;
+      i = n.next;
+      const last2 = n.parts[n.parts.length - 1];
+      if (opens(ts[i]) && !HINTS.has(up(i + 1))) {
+        if (ELSEWHERE.has(last2.toUpperCase()))
+          open.push({ line: ts[i].line, why: "asks another server" });
+        else
+          runs.push({ name: n.parts.join("."), line: ts[i].line, maybe: true });
+        i = closes(ts, i) + 1;
+      } else {
+        from2 = n.parts;
+        reads.push({ parts: n.parts, at: i });
+        if (opens(ts[i]))
+          i = closes(ts, i) + 1;
+      }
+    }
+    if (up(i) === "AS")
+      i++;
+    if (isName(ts[i])) {
+      if (from2)
+        aliases.push({ name: ts[i].text.toLowerCase(), parts: from2, at: i });
+      i++;
+    }
+    if (up(i) === "WITH" && opens(ts[i + 1]))
+      i = closes(ts, i + 1) + 1;
+    else if (opens(ts[i]) && HINTS.has(up(i + 1)))
+      i = closes(ts, i) + 1;
+    return i;
+  };
+  const save = (i, how) => {
+    const n = nameAt(ts, i);
+    if (n)
+      writes.push({ parts: n.parts, how, at: i });
+    return n;
+  };
+  for (let i = 0; i < ts.length; i++) {
+    const before = up(i - 1);
+    switch (up(i)) {
+      case "EXEC":
+      case "EXECUTE": {
+        if (up(i + 1) === "AS" || before === "WITH" || before === ",")
+          break;
+        const j = /^@/.test(ts[i + 1]?.text ?? "") && ts[i + 2]?.text === "=" ? i + 3 : i + 1;
+        const n = nameAt(ts, j);
+        if (opens(ts[j]) || /^@/.test(ts[j]?.text ?? "") || /^sp_executesql$/i.test(n?.parts.at(-1) ?? ""))
+          open.push({ line: ts[i].line, why: "puts its SQL together while it runs" });
+        else if (n)
+          runs.push({ name: n.parts.filter(Boolean).join("."), line: ts[i].line });
+        break;
+      }
+      case "INSERT": {
+        let j = top(i + 1);
+        if (up(j) === "INTO")
+          done = j++;
+        save(j, "insert");
+        break;
+      }
+      case "UPDATE":
+        if (before !== "FOR" && before !== "ON")
+          save(top(i + 1), "update");
+        break;
+      case "DELETE": {
+        if (before === "ON")
+          break;
+        let j = top(i + 1);
+        if (up(j) === "FROM")
+          done = j++;
+        save(j, "delete");
+        break;
+      }
+      case "DISABLE":
+        if (up(i + 1) === "TRIGGER")
+          open.push({ line: ts[i].line, why: "switches a trigger off while it runs" });
+        break;
+      case "TRUNCATE":
+        if (up(i + 1) === "TABLE")
+          save(i + 2, "empty");
+        break;
+      case "MERGE": {
+        let j = top(i + 1);
+        if (up(j) === "INTO")
+          done = j++;
+        const n = nameAt(ts, j);
+        if (!n)
+          break;
+        const how = /* @__PURE__ */ new Set();
+        for (let k = n.next, depth = 0; k < ts.length && !(ts[k].text === ";" && !depth); k++) {
+          if (up(k) === "THEN" && /^(INSERT|UPDATE|DELETE)$/.test(up(k + 1)))
+            how.add(up(k + 1).toLowerCase());
+        }
+        for (const h of how)
+          save(j, h);
+        break;
+      }
+      case "INTO":
+        if (done !== i)
+          save(i + 1, "insert");
+        break;
+      case "FROM":
+        if (done === i || /^(NEXT|PRIOR|FIRST|LAST|FETCH|DISTINCT)$/.test(before) || /^(ABSOLUTE|RELATIVE)$/.test(up(i - 2)))
+          break;
+        for (let j = tableAt(i + 1); ts[j]?.kind === "mark" && ts[j].text === ","; )
+          j = tableAt(j + 1);
+        break;
+      case "JOIN":
+      case "APPLY":
+      case "USING":
+        tableAt(i + 1);
+        break;
+      case "WITH":
+        for (let j = i + 1; ; ) {
+          if (!isName(ts[j]))
+            break;
+          const name2 = ts[j].text.toLowerCase();
+          j = opens(ts[j + 1]) ? closes(ts, j + 1) + 1 : j + 1;
+          if (up(j) !== "AS" || !opens(ts[j + 1]))
+            break;
+          const to = closes(ts, j + 1);
+          withs.push({ name: name2, from: j + 1, to });
+          if (ts[to + 1]?.text !== ",")
+            break;
+          j = to + 2;
+        }
+        break;
+      default:
+        if (isName(ts[i]) && ts[i - 1]?.text !== ".") {
+          const n = nameAt(ts, i);
+          if (n.parts.length > 1 && opens(ts[n.next]))
+            runs.push({ name: n.parts.join("."), line: ts[i].line, maybe: true });
+        }
+    }
+  }
+  const real = (parts, at, deep = 0) => {
+    if (parts.length > 1)
+      return parts;
+    const name2 = parts[0].toLowerCase();
+    const same2 = aliases.filter((a) => a.name === name2 && a.parts.join(".").toLowerCase() !== name2);
+    const alias = same2.find((a) => a.at >= at) ?? same2.at(-1);
+    if (alias && deep < 5)
+      return real(alias.parts, alias.at, deep + 1);
+    const w = withs.find((x) => x.name === name2);
+    if (!w)
+      return parts;
+    const inside = reads.find((r) => r.at > w.from && r.at <= w.to && r.parts.join(".").toLowerCase() !== name2);
+    return inside && deep < 5 ? real(inside.parts, inside.at, deep + 1) : null;
+  };
+  const named2 = new Set(withs.map((w) => w.name));
+  const words2 = (parts) => parts.join(".");
+  return {
+    runs,
+    open,
+    reads: [...new Set(reads.filter((r) => !(r.parts.length === 1 && named2.has(r.parts[0].toLowerCase()))).map((r) => words2(r.parts)))].filter(kept),
+    writes: writes.map((w) => ({ table: words2(real(w.parts, w.at) ?? ["#"]), how: w.how, line: ts[w.at].line })).filter((w) => kept(w.table))
+  };
+}
+var KIND = { PROC: "procedure", PROCEDURE: "procedure", FUNCTION: "function", VIEW: "view", TRIGGER: "trigger" };
+function readSql(text3, file) {
+  const ts = tokens(text3), code = [], follows = [], off = [];
+  const alone = (i) => ts[i].up === "GO" && ts[i - 1]?.line !== ts[i].line && (ts[i + 1]?.line !== ts[i].line || /^\d+$/.test(ts[i + 1].text));
+  const headAt = (i) => {
+    if (ts[i].up !== "CREATE" && ts[i].up !== "ALTER")
+      return null;
+    const j = ts[i + 1]?.up === "OR" ? i + 3 : i + 1;
+    return KIND[ts[j]?.up ?? ""] ? j : null;
+  };
+  let rest = "", kept2 = 0, table = "";
+  for (let i = 0; i < ts.length; i++) {
+    const j = headAt(i);
+    const n = j === null ? null : nameAt(ts, j + 1);
+    if (j !== null && n) {
+      let end = n.next;
+      while (end < ts.length && !alone(end) && headAt(end) === null)
+        end++;
+      const c = { name: n.parts.join("."), kind: KIND[ts[j].up], file, line: ts[i].line, runs: [], reads: [], writes: [], open: [] };
+      let body = n.next;
+      if (c.kind === "trigger" && ts[body]?.up === "ON") {
+        const t = nameAt(ts, body + 1);
+        while (body < end && ts[body].up !== "AS")
+          body++;
+        const head = ts.slice(t?.next ?? n.next, body).map((x) => x.up);
+        if (!t || (head[0] ?? "") === "SERVER" || /^DATABASE$/i.test(t.parts[0])) {
+          rest += text3.slice(kept2, ts[i].from);
+          kept2 = ts[end - 1].to;
+          i = end - 1;
+          continue;
+        }
+        c.on = { table: t.parts.join("."), when: ["insert", "update", "delete"].filter((e) => head.includes(e.toUpperCase())), instead: head.includes("INSTEAD") };
+      }
+      Object.assign(c, uses(ts.slice(body, end)));
+      code.push(c);
+      rest += text3.slice(kept2, ts[i].from);
+      kept2 = ts[end - 1].to;
+      i = end - 1;
+      continue;
+    }
+    if ((ts[i].up === "CREATE" || ts[i].up === "ALTER") && ts[i + 1]?.up === "TABLE")
+      table = nameAt(ts, i + 2)?.parts.join(".") ?? "";
+    if (ts[i].up === "REFERENCES" && table) {
+      const to = nameAt(ts, i + 1);
+      let k = to ? opens(ts[to.next]) ? closes(ts, to.next) + 1 : to.next : i;
+      for (; to && ts[k]?.up === "ON"; k += /^(SET|NO)$/.test(ts[k + 2]?.up ?? "") ? 4 : 3) {
+        const when = ts[k + 1]?.up.toLowerCase(), act = ts[k + 2]?.up;
+        if (act === "CASCADE" || act === "SET")
+          follows.push({ to: to.parts.join("."), table, when, how: act === "SET" ? "update" : when });
+      }
+    }
+    if (ts[i].up === "DISABLE" && ts[i + 1]?.up === "TRIGGER") {
+      const t = nameAt(ts, i + 2), on = t && ts[t.next]?.up === "ON" ? nameAt(ts, t.next + 1) : null;
+      if (ts[i + 2]?.up === "ALL")
+        off.push({ trigger: "", table: on?.parts.join(".") ?? table });
+      else if (t)
+        off.push({ trigger: t.parts.join("."), table: on?.parts.join(".") ?? table });
+    }
+  }
+  return { code, rest: rest + text3.slice(kept2), follows, off };
+}
+var keyOf = (name2) => {
+  const p = name2.toLowerCase().split(".");
+  return `${p.length > 1 && p[p.length - 2] ? p[p.length - 2] : "dbo"}.${p[p.length - 1]}`;
+};
+var last = (name2) => name2.split(".").pop();
+var short = (name2) => name2.replace(/^dbo\./i, "");
+var away = (name2) => name2.split(".").slice(0, -2).filter(Boolean).join(".");
+function rowsOf(text3) {
+  const cells = (l) => (l.match(/"(?:[^"]|"")*"|[^,;\t|]+|(?<=[,;\t|])(?=[,;\t|]|$)/g) ?? []).map((c) => c.trim().replace(/^"|"$/g, "").replace(/""/g, '"'));
+  const all = text3.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim()).map(cells);
+  const head = (all[0] ?? []).map((c) => c.toLowerCase());
+  return { head, rows: all.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""]))) };
+}
+function readDatabase(files) {
+  const parts = [], code = [], synonyms = /* @__PURE__ */ new Map(), follows = /* @__PURE__ */ new Map();
+  const off = /* @__PURE__ */ new Set(), offTables = /* @__PURE__ */ new Set(), follow2 = (x) => {
+    const had = follows.get(keyOf(x.to)) ?? [];
+    if (!had.some((h) => keyOf(h.table) === keyOf(x.table) && h.when === x.when))
+      follows.set(keyOf(x.to), [...had, x]);
+  };
+  const called = [];
+  const listed2 = [];
+  for (const { path, text: text3 } of files) {
+    if (/\.sql$/i.test(path)) {
+      const r = readSql(text3, path);
+      code.push(...r.code);
+      r.follows.forEach(follow2);
+      for (const o of r.off)
+        o.trigger ? off.add(last(o.trigger).toLowerCase()) : offTables.add(keyOf(o.table));
+      if (/\b(create|alter)\s+table\b/i.test(r.rest))
+        parts.push(readSchema(r.rest));
+      for (const [, name2, to] of r.rest.matchAll(/\bcreate\s+synonym\s+(\S+)\s+for\s+([^\s;]+)/gi))
+        synonyms.set(keyOf(name2.replace(/[[\]"]/g, "")), to.replace(/[[\]"]/g, "").toLowerCase());
+      continue;
+    }
+    const { head, rows } = rowsOf(text3), has = (...h) => h.every((x) => head.includes(x));
+    if (has("trigger", "table")) {
+      for (const r of rows) {
+        const table = [r.schema, r.table].filter(Boolean).join(".");
+        if (/^(true|1)$/i.test(r.off ?? ""))
+          off.add(r.trigger.toLowerCase());
+        if (/^(insert|update|delete)$/i.test(r.on ?? ""))
+          listed2.push({ name: [r.schema, r.trigger].filter(Boolean).join("."), table, when: r.on.toLowerCase(), instead: /^(true|1)$/i.test(r.instead ?? "") });
+      }
+    } else if (has("name", "stands_for"))
+      for (const r of rows)
+        synonyms.set(keyOf([r.schema, r.name].filter(Boolean).join(".")), r.stands_for.replace(/[[\]"]/g, "").toLowerCase());
+    else if (has("table", "to_table")) {
+      for (const r of rows)
+        for (const when of ["delete", "update"]) {
+          const act = (r[`on_${when}`] ?? "").toUpperCase();
+          if (act === "CASCADE" || act.startsWith("SET"))
+            follow2({ to: r.to_table, table: r.table, when, how: act === "CASCADE" ? when : "update" });
+        }
+    } else if (has("from", "to_name"))
+      called.push(...rows);
+    else if (has("job", "command"))
+      continue;
+    else
+      parts.push(readSchema(text3));
+  }
+  for (const t of listed2) {
+    const had = code.find((c) => c.kind === "trigger" && last(c.name).toLowerCase() === last(t.name).toLowerCase());
+    if (!had)
+      code.push({ name: t.name, kind: "trigger", file: "", line: 0, on: { table: t.table, when: [t.when], instead: t.instead }, runs: [], reads: [], writes: [], open: [{ line: 0, why: "can't be read here" }] });
+    else if (had.on && !had.on.when.includes(t.when))
+      had.on.when.push(t.when);
+  }
+  for (const r of called) {
+    const c = code.find((x) => keyOf(x.name) === keyOf(r.from)), to = [r.to_server, r.to_database, r.to_schema || "dbo", r.to_name].filter(Boolean).join(".");
+    if (!c || !r.to_name || !(r.to_kind || r.to_database) || keyOf(to) === keyOf(c.on?.table ?? ""))
+      continue;
+    if (![...c.runs.map((x) => x.name), ...c.reads, ...c.writes.map((w) => w.table)].some((n) => keyOf(n) === keyOf(to)))
+      c.open.push({ line: c.line, why: `uses ${short(to)}, and it isn't clear how` });
+  }
+  for (const c of code)
+    if (c.kind === "trigger" && (off.has(last(c.name).toLowerCase()) || c.on && offTables.has(keyOf(c.on.table))))
+      c.off = true;
+  return { schema: joinSchemas(parts), code: code.sort((a, b) => a.name.localeCompare(b.name)), synonyms, follows };
+}
+function findCode(db, name2) {
+  if (away(name2))
+    return void 0;
+  const key2 = keyOf(name2);
+  return db.code.find((c) => keyOf(c.name) === key2) ?? (name2.includes(".") ? void 0 : db.code.find((c) => last(c.name).toLowerCase() === name2.toLowerCase()));
+}
+var DOES = { insert: "adds to", update: "changes", delete: "deletes from", empty: "empties" };
+var DOING = { insert: "adding", update: "changing", delete: "deleting", empty: "emptying" };
+function follow(db, start) {
+  const from2 = findCode(db, start);
+  const table = !from2 && (db.schema.has(last(start).toLowerCase()) || db.follows.has(keyOf(start)) || db.code.some((c) => c.on && keyOf(c.on.table) === keyOf(start))) ? start : void 0;
+  if (!from2 && !table)
+    return null;
+  const lines = [], seen = /* @__PURE__ */ new Set(), every = /* @__PURE__ */ new Set(), reads = /* @__PURE__ */ new Map(), changes = /* @__PURE__ */ new Map(), missing = /* @__PURE__ */ new Set(), open = [];
+  const say = (depth, text3) => {
+    if (!(lines.at(-1)?.depth === depth && lines.at(-1)?.text === text3))
+      lines.push({ depth, text: text3 });
+  };
+  const real = (name2) => short(db.synonyms.get(keyOf(name2)) && !away(name2) ? db.synonyms.get(keyOf(name2)) : name2);
+  const note = (to, name2) => {
+    if (!to.has(name2.toLowerCase()))
+      to.set(name2.toLowerCase(), name2);
+  };
+  const fires = (name2, how, depth, path) => {
+    if (how === "empty")
+      return;
+    for (const t of db.code.filter((c) => c.on && c.on.when.includes(how) && keyOf(c.on.table) === keyOf(name2))) {
+      if (path.includes(t))
+        continue;
+      if (t.off)
+        say(depth, `(${short(t.name)} would run here, and somebody switched it off)`);
+      else {
+        say(depth, t.on.instead ? `${short(t.name)} runs instead` : `sets off ${short(t.name)}`);
+        walk(t, depth + 1, path);
+      }
+    }
+    for (const f of db.follows.get(keyOf(name2)) ?? [])
+      if (f.when === how) {
+        say(depth, `${f.how === "delete" ? "deletes" : "changes"} the rows of ${short(f.table)} that point to it`);
+        const again = changes.has(short(f.table).toLowerCase());
+        note(changes, short(f.table));
+        if (!again)
+          fires(f.table, f.how, depth + 1, path);
+      }
+  };
+  const walk = (c, depth, path) => {
+    if (seen.has(c))
+      return void (c.runs.length || c.writes.length ? say(depth, "(as above)") : 0);
+    seen.add(c);
+    if (!every.has(c))
+      for (const o of c.open)
+        open.push({ file: c.file, name: short(c.name), ...o });
+    every.add(c);
+    const on = [...path, c], told = /* @__PURE__ */ new Set();
+    for (const w of c.writes) {
+      const name2 = real(w.table), key2 = `${w.how} ${name2.toLowerCase()}`;
+      if (told.has(key2))
+        continue;
+      told.add(key2);
+      const view = findCode(db, name2)?.kind === "view" ? findCode(db, name2) : void 0;
+      const instead = db.code.some((t) => t.on?.instead && !t.off && !on.includes(t) && t.on.when.includes(w.how) && keyOf(t.on.table) === keyOf(name2));
+      say(depth, `${DOES[w.how]} ${name2}${view && !instead ? `, a view over ${view.reads.map(short).join(", ")}` : ""}`);
+      if (view && !instead)
+        view.reads.forEach((r) => note(changes, real(r)));
+      else if (!instead)
+        note(changes, name2);
+      fires(name2, w.how, depth + 1, on);
+    }
+    for (const r of c.runs) {
+      const name2 = real(r.name), to = findCode(db, name2);
+      if (!to && r.maybe || told.has(`run ${name2.toLowerCase()}`))
+        continue;
+      told.add(`run ${name2.toLowerCase()}`);
+      if (!to) {
+        missing.add(name2);
+        say(depth, `runs ${name2}, which isn't here${/^(sp|xp)_/i.test(last(name2)) ? " (most likely SQL Server's own)" : ""}`);
+      } else if (on.includes(to))
+        say(depth, `runs ${short(to.name)} again`);
+      else {
+        say(depth, `${to.kind === "function" ? "uses" : "runs"} ${short(to.name)}`);
+        walk(to, depth + 1, on);
+      }
+    }
+    const plain4 = [];
+    for (const r of c.reads) {
+      const name2 = real(r), view = findCode(db, name2);
+      if (view?.kind === "view") {
+        say(depth, `reads ${short(view.name)}, a view`);
+        walk(view, depth + 1, on);
+      } else {
+        note(reads, name2);
+        plain4.push(name2);
+      }
+    }
+    if (plain4.length)
+      say(depth, `reads ${plain4.join(", ")}`);
+  };
+  if (from2)
+    walk(from2, 0, []);
+  else {
+    const told = /* @__PURE__ */ new Map();
+    for (const how of ["insert", "update", "delete"]) {
+      seen.clear();
+      fires(table, how, 1, []);
+      const mine = lines.splice(0), key2 = JSON.stringify(mine);
+      if (mine.length)
+        told.set(key2, { hows: [...told.get(key2)?.hows ?? [], DOING[how]], lines: mine });
+    }
+    for (const t of told.values())
+      lines.push({ depth: 0, text: `${t.hows.length > 1 ? `${t.hows.slice(0, -1).join(", ")} or ${t.hows.at(-1)}` : t.hows[0]} a row` }, ...t.lines);
+  }
+  const many = new Set(db.code.filter((c, i) => db.code.findIndex((x) => x.file === c.file) !== i).map((c) => c.file));
+  const files = [...every].filter((c) => c.file).map((c) => many.has(c.file) ? `${c.file}#${last(c.name)}` : c.file);
+  return { lines, code: [...every], files, reads: [...reads].filter(([k]) => !changes.has(k)).map(([, v]) => v), changes: [...changes.values()], missing: [...missing], open };
+}
+function followText(start, f, database) {
+  const table = (t) => `${database}.${t}`;
+  const first = f.code.find((c) => last(c.name).toLowerCase() === last(start).toLowerCase());
+  const out = [first ? `${short(first.name)} (${first.file})` : `Saving to ${short(start)}`, ...f.lines.map((l) => "  ".repeat(l.depth + 1) + l.text)];
+  if (!f.lines.length)
+    out.push(first ? "  saves nothing and runs nothing" : "  sets nothing off");
+  if (f.files.length || f.changes.length) {
+    out.push("", "On a step that starts this:");
+    if (f.files.length)
+      out.push(`  code: ${f.files.join(", ")}`);
+    if (f.reads.length)
+      out.push(`  reads: [${f.reads.map(table).join(", ")}]`);
+    if (f.changes.length)
+      out.push(`  changes: [${f.changes.map(table).join(", ")}]`);
+  }
+  if (f.missing.length)
+    out.push("", `Not among the files, so nobody knows what they do: ${f.missing.join(", ")}`);
+  if (f.open.length)
+    out.push("", "Read these yourself. The names above leave out whatever they do:", ...f.open.map((o) => `  ${o.file ? `${o.file}:${o.line}` : o.name}: ${o.why}`));
+  return out.join("\n");
+}
+function databaseText(db) {
+  const of = (k) => db.code.filter((c) => c.kind === k), many = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const out = [`${many(of("procedure").length, "procedure")}, ${many(of("function").length, "function")}, ${many(of("view").length, "view")}, ${many(of("trigger").length, "trigger")}`];
+  const triggers = of("trigger");
+  if (triggers.length)
+    out.push("", "Run on their own when a row is saved:", ...triggers.map((t) => `  ${t.on ? short(t.on.table) : "?"}: ${short(t.name)}, on ${t.on?.when.join(", ") ?? "?"}${t.on?.instead ? ", instead of saving it" : ""}${t.off ? " (switched off)" : ""}`));
+  if (db.follows.size)
+    out.push("", "Rows that go or change with the row they point to, because a foreign key says so:", ...[...db.follows.values()].map((xs) => `  ${short(xs[0].to)}: ${xs.map((x) => short(x.table)).join(", ")}`));
+  const started = new Set(db.code.flatMap((c) => c.runs.map((r) => findCode(db, r.name))));
+  const alone = of("procedure").filter((c) => !started.has(c));
+  if (alone.length)
+    out.push("", `Procedures nothing in the database runs (${alone.length}). An app or a job does, or nobody does any more:`, ...alone.map((c) => `  ${short(c.name)}`));
+  const open = db.code.flatMap((c) => c.open.map((o) => `  ${c.file ? `${c.file}:${o.line}` : short(c.name)}: ${o.why}`));
+  if (open.length)
+    out.push("", `Can't be followed (${open.length}). Read these yourself:`, ...open);
+  return out.join("\n");
+}
+function procsNamed(db, files) {
+  const byName = new Map(db.code.filter((c) => c.kind === "procedure").map((c) => [last(c.name).toLowerCase(), c]));
+  const out = /* @__PURE__ */ new Map();
+  for (const { path, text: text3 } of files)
+    text3.split(/\r?\n/).forEach((l, i) => {
+      if (/^\s*('|\/\/|--|\*|#|<!--)/.test(l))
+        return;
+      const said = [...l.matchAll(/["'`]([^"'`]+)/g)].map((m) => m[1]).concat([...l.matchAll(/\bexec(?:ute)?\s+([\w.[\]$#]+)/gi)].map((m) => m[1]));
+      for (const c of new Set(said.flatMap((x) => (x.match(/[\w$#]+/g) ?? []).map((w) => byName.get(w.toLowerCase())).filter((c2) => !!c2))))
+        out.set(c, [...out.get(c) ?? [], `${path}:${i + 1}`]);
+    });
+  return out;
+}
+function unsaid(databases, useCases) {
+  const out = [];
+  for (const u of useCases)
+    for (const s of u.steps)
+      for (const [id, db] of databases) {
+        const says = new Set(s.changes.filter((t) => t.db === id).map((t) => short(t.name).toLowerCase()));
+        const starts = db.code.filter((c) => c.kind === "procedure" && c.file && s.code.some((r) => {
+          const [path, symbol] = r.split("#");
+          return symbol ? last(symbol).toLowerCase() === last(c.name).toLowerCase() : path.split("/").pop().toLowerCase() === c.file.split("/").pop().toLowerCase();
+        }));
+        const said = /* @__PURE__ */ new Set();
+        const add = (because, f) => {
+          const more = (f?.changes ?? []).filter((t) => !says.has(t.toLowerCase()) && !said.has(t.toLowerCase()));
+          more.forEach((t) => said.add(t.toLowerCase()));
+          if (more.length)
+            out.push({ useCase: u.id, step: s.id, because, changes: more });
+        };
+        for (const c of starts)
+          add(`${short(c.name)}`, follow(db, c.name));
+        for (const t of s.changes)
+          if (t.db === id)
+            add(`saving to ${t.name}`, follow(db, t.name));
+      }
+  return out;
 }
 
 // dist/src/parity.js
@@ -13460,12 +14069,12 @@ Rules: \`read/\` is what the code does, and only a survey writes there. What peo
 function initRepo(dir, name2) {
   const root = resolve2(dir);
   const title = name2 ?? basename(root);
-  const created = [], kept = [];
+  const created = [], kept2 = [];
   mkdirSync2(root, { recursive: true });
   const file = (rel, text3) => {
     const p = join7(root, rel);
     if (existsSync4(p))
-      return kept.push(rel);
+      return kept2.push(rel);
     mkdirSync2(join7(p, ".."), { recursive: true });
     writeFileSync4(p, text3);
     created.push(rel);
@@ -13474,7 +14083,7 @@ function initRepo(dir, name2) {
 `);
   for (const d of ["nodes", "read", "gaps", "transcripts", "sessions"]) {
     if (existsSync4(join7(root, d)))
-      kept.push(`${d}/`);
+      kept2.push(`${d}/`);
     else
       file(`${d}/.gitkeep`, "");
   }
@@ -13482,7 +14091,7 @@ function initRepo(dir, name2) {
   file("CLAUDE.md", claudeMd(title));
   file(".gitattributes", "read/** linguist-generated=true\n");
   file(".gitignore", "orbit-map.html\nnode_modules/\n.orbit/local.yaml\n");
-  return { root, created, kept };
+  return { root, created, kept: kept2 };
 }
 function initText(r) {
   const lines = [`Knowledge repo at ${r.root}`];
@@ -13514,9 +14123,9 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   survey --code-dir <dir> [--repo <name>] [--under <folder>] [--schema <database>=<file>]... [--strict]
                                  A code repo held up against the map: what to look for in it, what hasn't been read,
                                  what the map gets wrong about it, and the code the map does not know.
-                                 --schema: the tables and columns a database really has, as a file of names: the SQL that
-                                 makes them, or a list like table,column. Code that writes to a column that is gone
-                                 fails when it runs, and only this shows it.
+                                 --schema: what a database is made of, as a file or a folder: the SQL that makes its
+                                 tables and procedures, or a list like table,column. Shows code that writes to a column
+                                 that is gone, procedures no step lists, and what triggers do that a step leaves out.
                                  --strict exits 1 when a code node's paths match no file, or (with --repo) the map names a
                                  file, symbol or table the code doesn't have.
   parity --from <repo> --to <repo>
@@ -13570,6 +14179,10 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  model: classic ASP includes, .vbproj/.csproj references, CreateObject. Prints only
                                  the lines and names, never other file content. --map says which folder an address in
                                  a virtual include points to (/includes=../Includes); without one it's a question.
+  procs --schema <database>=<folder> [--from <procedure or table>]
+                                 What calling a stored procedure, or saving to a table, sets off inside a SQL Server
+                                 database, all the way down: the procedures and functions it runs, the triggers that
+                                 fire, and every table read and changed. Read from the SQL itself, with no model.
   blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
   viz [--out <file>] [--focus <id>] [--results <file>]...
@@ -13581,6 +14194,45 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
 
 Options: --json for machine-readable output where it applies. --help.`;
 var limitOf = (v) => v === void 0 ? void 0 : Math.max(0, Number(v) || 0);
+function readSchemas(given) {
+  const databases = /* @__PURE__ */ new Map();
+  for (const x of given) {
+    const [, db, path] = x.match(/^(?:database:)?([^=]+)=(.+)$/) ?? [];
+    if (!db)
+      return { databases, error: `--schema takes <database>=<file or folder>, like trade-desk-db=../databases/TradeDesk; got "${x}".` };
+    if (!existsSync5(path))
+      return { databases, error: `There is no schema at ${path}.` };
+    const files = statSync3(path).isDirectory() ? readdirSync3(path, { recursive: true }).map((f) => String(f).replaceAll("\\", "/")).filter((f) => /\.(sql|csv|tsv|txt)$/i.test(f)).sort() : [""];
+    if (!files.length)
+      return { databases, error: `Nothing in ${path} is a schema: give it .sql, .csv, .tsv or .txt files.` };
+    const text3 = (file) => {
+      const raw = readFileSync6(file);
+      return raw[0] === 255 && raw[1] === 254 ? raw.toString("utf16le") : raw.toString("utf8");
+    };
+    databases.set(`database:${db}`, readDatabase(files.map((f) => ({ path: f || path.split(/[\\/]/).pop(), text: text3(f ? join8(path, f) : path) }))));
+  }
+  return { databases };
+}
+function procsCommand(given, from2, asJson) {
+  const { databases, error } = readSchemas(given);
+  const [first] = databases;
+  if (error || !first || databases.size > 1) {
+    console.error(error ?? "procs needs one --schema <database>=<folder>: the SQL of its procedures and triggers, like trade-desk-db=../databases/TradeDesk.");
+    return 2;
+  }
+  const [id, db] = first;
+  if (!from2) {
+    console.log(asJson ? JSON.stringify(db.code, null, 2) : databaseText(db));
+    return 0;
+  }
+  const f = follow(db, from2);
+  if (!f) {
+    console.error(`No procedure, trigger or table called ${from2} is in there.`);
+    return 1;
+  }
+  console.log(asJson ? JSON.stringify({ ...f, code: f.code.map((c) => ({ name: c.name, kind: c.kind, file: c.file })) }, null, 2) : followText(from2, f, id.replace(/^database:/, "")));
+  return 0;
+}
 function runReader(codeDir, repoName, known, maps2) {
   const name2 = (d) => resolve3(d).split(/[\\/]/).filter(Boolean).pop() ?? d;
   const repo = repoName ?? name2(codeDir);
@@ -13691,6 +14343,8 @@ function main(argv) {
     const known2 = values.dir && existsSync5(values.dir) ? load(values.dir).config.web_addresses : {};
     return includesCommand(values["code-dir"] ?? rest[0], values.repo, known2, values.map ?? [], !!values.json);
   }
+  if (cmd === "procs")
+    return procsCommand(values.schema ?? [], values.from ?? rest[0], !!values.json);
   if (cmd === "init") {
     console.log(initText(initRepo(values.dir ?? rest[0] ?? ".", values.name)));
     return 0;
@@ -13792,24 +14446,25 @@ Run \`${initCmd}\` to start one there, or pass the folder that holds your knowle
       const files = listCodeFiles(values["code-dir"]);
       const s = survey(g, files, values.repo, values.under);
       s.copy = copyOf(values["code-dir"], today());
-      const schemas = /* @__PURE__ */ new Map();
-      for (const x of values.schema ?? []) {
-        const [, db, file] = x.match(/^(?:database:)?([^=]+)=(.+)$/) ?? [];
-        if (!db)
-          return usage(`--schema takes <database>=<file>, like trade-desk-db=tables.csv; got "${x}".`);
-        if (!g.byId.has(`database:${db}`))
-          return usage(`--schema names ${db}, and there is no database:${db} on the map.`);
-        if (!existsSync5(file))
-          return usage(`There is no schema file at ${file}.`);
-        schemas.set(`database:${db}`, readSchema(readFileSync6(file, "utf8")));
-      }
+      const { databases, error } = readSchemas(values.schema ?? []);
+      if (error)
+        return usage(error);
+      for (const id of databases.keys())
+        if (!g.byId.has(id))
+          return usage(`--schema names ${id.slice("database:".length)}, and there is no ${id} on the map.`);
+      const schemas = new Map([...databases].map(([id, d]) => [id, d.schema]));
       if (values.repo) {
         const texts = new Map(sourceFiles(g, values.repo, files).map((f) => [f, readFileSync6(join8(values["code-dir"], f), "utf8")]));
         s.broken = [...brokenSources(g, values.repo, files, (f) => texts.get(f)), ...brokenTables(g, values.repo, (f) => texts.get(f), schemas)];
       }
       if (schemas.size) {
         const code = files.filter((f) => /\.(asp|aspx|ascx|inc|vb|vbs|cs|cls|bas|frm|js|ts|sql|php|java|py)$/i.test(f) && (!s.under || f.startsWith(s.under)));
-        s.notThere = notInDatabase([...schemas.values()], code.map((path) => ({ path, uses: sqlWrites(readFileSync6(join8(values["code-dir"], path), "latin1")) })));
+        const texts = code.map((path) => ({ path, text: readFileSync6(join8(values["code-dir"], path), "latin1") }));
+        s.notThere = notInDatabase([...schemas.values()], texts.map(({ path, text: text3 }) => ({ path, uses: sqlWrites(text3) })));
+        const steps = g.ofType("use_case").map((u) => ({ id: u.id, steps: stepsOf(u).filter((x) => x.read) }));
+        s.unsaid = unsaid(databases, steps);
+        const listed2 = steps.flatMap((u) => u.steps.flatMap((x) => x.code.map((c) => c.toLowerCase())));
+        s.procs = [...databases.values()].flatMap((d) => [...procsNamed(d, texts)].map(([c, at]) => ({ name: c.name, at }))).filter((p) => !listed2.some((c) => c.split(/[/#]/).pop().replace(/\.sql$/, "").split(".").pop() === p.name.toLowerCase().split(".").pop()));
       }
       const reader = runReader(values["code-dir"], values.repo, repo.config.web_addresses, values.map ?? []);
       if (values.json) {

@@ -42,18 +42,26 @@ export function sqlWrites(text: string): SqlUse[] {
 
 /**
  * The tables and columns a schema file names. It takes the SQL that makes them (`create table`, and what `alter table` adds and
- * drops after), or a list with one column to a line: `table,column`, `schema,table,column` or `table.column`.
+ * drops after), a list with one column to a line (`table,column`, `schema,table,column` or `table.column`), or an export with a
+ * heading line that says which is which.
  */
-export function readSchema(text: string): Schema {
-  const out: Schema = new Map();
+export function readSchema(source: string): Schema {
+  const out: Schema = new Map(), text = source.replace(/^\uFEFF/, "");
   const add = (table: string, column?: string) => {
     const t = bare(table.trim()).toLowerCase();
     if (!out.has(t)) out.set(t, new Set());
     if (column?.trim()) out.get(t)!.add(bare(column.trim()).toLowerCase());
   };
   if (!/\bcreate\s+table\b/i.test(text)) {
-    for (const l of text.split(/\r?\n/)) {
-      const cells = l.trim().split(/[,;\t|]/).map((c) => c.trim().replace(/^"|"$/g, "")).filter(Boolean);
+    const rows = text.split(/\r?\n/).map((l) => (l.match(/"(?:[^"]|"")*"|[^,;\t|]+|(?<=[,;\t|])(?=[,;\t|])/g) ?? []).map((c) => c.trim().replace(/^"|"$/g, "")));
+    // An export usually says which of its columns is which: TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, …
+    const head = rows.find((r) => r.some(Boolean)) ?? [], isTable = head.findIndex((c) => /^table(_?name)?$/i.test(c)), isColumn = head.findIndex((c) => /^column(_?name)?$/i.test(c));
+    if (isTable >= 0 && isColumn >= 0) {
+      for (const r of rows) if (r !== head && r[isTable]) add(r[isTable], r[isColumn]);
+      return out;
+    }
+    for (const r of rows) {
+      const cells = r.filter(Boolean);
       if (!cells.length || /^(table_?(name|schema|catalog)|column_?name|schema)$/i.test(cells[0]) || /^-+$/.test(cells[0])) continue;
       if (cells.length === 1 && cells[0].includes(".")) add(cells[0].split(".").slice(-2)[0], cells[0].split(".").pop());
       else if (cells.length === 1) add(cells[0]);
@@ -85,6 +93,13 @@ export function readSchema(text: string): Schema {
       }
     }
   }
+  return out;
+}
+
+/** A database's structure kept in several files, one script for each table, say. */
+export function joinSchemas(parts: Schema[]): Schema {
+  const out: Schema = new Map();
+  for (const p of parts) for (const [t, cs] of p) out.set(t, new Set([...(out.get(t) ?? []), ...cs]));
   return out;
 }
 
