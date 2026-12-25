@@ -5,13 +5,13 @@ description: Answer a question about the business or the system from the Orbit k
 
 # Knowledge answer
 
-**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
 Answer from the map, show how far each claim can be believed, and say plainly when the map doesn't know.
 
 ## Steps
 
-1. Find the knowledge repo (`orbit.config.yaml` and `nodes/`).
+1. **Get to the map.** If you have Orbit's own tools (`search`, `context`, `affected`), use them wherever a command below has the same name: they fetch the map and keep it current. When they say no map is set, ask the person for their knowledge repo's git address once and call `use_map` with it. Otherwise find the knowledge repo on this machine (`orbit.config.yaml` and `nodes/`).
 2. Find the nodes the question is about:
    ```
    orbit search <knowledge-dir> <words>

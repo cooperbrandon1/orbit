@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "orbit": {
+      "command": "node",
+      "args": [
+        "./cli/dist/src/cli.js",
+        "mcp"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "SSH_AUTH_SOCK",
+        "GIT_SSH",
+        "GIT_SSH_COMMAND",
+        "GIT_CONFIG_GLOBAL",
+        "XDG_CONFIG_HOME",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "NO_PROXY",
+        "ALL_PROXY",
+        "https_proxy",
+        "http_proxy",
+        "no_proxy",
+        "all_proxy",
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "ORBIT_HOME",
+        "ORBIT_KNOWLEDGE"
+      ]
+    }
+  }
+}

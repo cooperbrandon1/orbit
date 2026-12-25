@@ -1,0 +1,24 @@
+{
+  "name": "orbit",
+  "version": "0.28.0",
+  "description": "Orbit knowledge map skills: read what an app does out of its code, ask people what the code can't settle and write down their answers, import existing documents, reconcile things written twice, build and publish the map, check a requirement against the rules, build the new version of an app from the map, and answer questions about the business and the system.",
+  "author": {
+    "name": "Brandon Cooper"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "knowledge-graph",
+    "orbit",
+    "personas",
+    "rules",
+    "onboarding"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "Orbit",
+    "shortDescription": "The map of what your software does and what the business decided about it",
+    "developerName": "Brandon Cooper",
+    "category": "Productivity"
+  }
+}

@@ -5,7 +5,7 @@ description: Build the Orbit map from a knowledge repo as an offline HTML file a
 
 # Knowledge publish
 
-**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
 Builds the map from whatever is in the knowledge repo right now and puts it where the person can see it. The file opens on People, a tile for each kind of person the software serves; each opens into their journeys, and those into the steps, code and data behind them. Apps, Questions and System are along the top. The map is generated, never edited, and never the source of truth. Changes go through an interview, a survey, an import or a pull request, then the map is built again.
 

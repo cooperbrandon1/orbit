@@ -5,7 +5,7 @@ description: Get an old system's code, logs and database structure off its serve
 
 # Knowledge discovery
 
-**Running Orbit:** `orbit` below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`.
+**Running Orbit:** `orbit` below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file.
 
 Reading an app needs its code. It goes better with what its database is made of and a count of which pages people open. On an old system all of that sits on a server, and often nowhere else. Get it once, put it in one folder, and nobody has to go back.
 

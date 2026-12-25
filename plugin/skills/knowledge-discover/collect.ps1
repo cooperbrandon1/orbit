@@ -238,6 +238,9 @@ $until = (Get-Date).AddMinutes($Minutes); $stopped = $false
 $worked = [Diagnostics.Stopwatch]::StartNew()
 function Note([string]$Text) { [void]$notes.Add($Text); Write-Host "  $Text" }
 function Expand([string]$Path) { [Environment]::ExpandEnvironmentVariables($Path) }
+# A folder the one way Windows itself writes it. IIS can have C:\PROGRA~1\App or C:\inetpub\..\apps, and every file found under
+# it comes back with the full name, so nothing would line up.
+function Get-Folder([string]$Path) { $full = [IO.Path]::GetFullPath((Expand $Path)); if ($full.Length -gt 3) { $full.TrimEnd('\', '/') } else { $full } }
 # In PowerShell a mistake in one part would end the whole run. Each part says what went wrong, and the rest carries on.
 function Try-To([string]$What, [scriptblock]$Do) { try { & $Do } catch { Note "Couldn't $($What): $($_.Exception.Message)" } }
 # Under another name until it is whole, so a run that is cut off leaves no half a file that looks finished.
@@ -318,14 +321,16 @@ if (-not $Out) { throw 'Say where to write: -Out C:\temp\orbit' }
 if (-not $Continue -and (Test-Path -LiteralPath $Out) -and (Get-ChildItem -LiteralPath $Out -Force | Select-Object -First 1)) { throw "$Out already has something in it. Give a new folder, or -Continue to carry on where a run stopped." }
 # People are using this server: let them go first.
 Try-To 'lower its own priority' { [Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'BelowNormal' }
-$before = if ($Continue -and (Test-Path -LiteralPath (Join-Path $Out 'collected.json'))) { Get-Content -LiteralPath (Join-Path $Out 'collected.json') -Raw | ConvertFrom-Json } else { $null }
+$before = if ($Continue -and (Test-Path -LiteralPath (Join-Path $Out 'collected.json'))) { [IO.File]::ReadAllText((Join-Path $Out 'collected.json')) | ConvertFrom-Json } else { $null }
 
 $places = @()
 if (Test-Path -LiteralPath $IisConfig) { Try-To "read IIS's settings (run this as an administrator)" { $script:places = @(Read-Sites ([xml](Get-Content -LiteralPath $IisConfig -Raw))) } }
 else { Note 'No IIS settings here, so no sites or logs to read.' }
 if ($Site) { $places = @($places | Where-Object { $Site -contains $_.site }) }
-$folders = @($places | ForEach-Object { (Expand $_.folder).TrimEnd('\', '/') } | Select-Object -Unique)
-$full = [IO.Path]::GetFullPath($Out)
+$folders = @($places | ForEach-Object { Get-Folder $_.folder } | Select-Object -Unique)
+# The whole path, since the parts of Windows that write the files don't know which folder PowerShell is in, and spelled out as the
+# sites' folders are: written the short way (C:\PROGRA~1), a folder inside a site would pass for one outside it.
+$Out = $full = Get-Folder $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 if ($folders | Where-Object { "$full/" -replace '\\', '/' -like "$($_ -replace '\\', '/')/*" }) { throw "$Out is inside a site, so anybody could open what this writes. Give a folder outside it." }
 # A folder inside another one is copied with it.
 $tops = @($folders | Where-Object { $f = $_; -not ($folders | Where-Object { $_ -ne $f -and $f.StartsWith($_ + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') }) })
@@ -372,7 +377,7 @@ foreach ($top in $tops) { $named[$top] = Get-FreeName (Split-Path $top -Leaf) @(
         $why = Get-SkipReason $item.Name $item.Length
         if ($why -eq 'not code') { $others["*$($item.Extension.ToLower())"] = 1 + $others["*$($item.Extension.ToLower())"]; continue }
         if ($why) { & $say $item.Name 1 $why; continue }
-        $to = Join-Path (Join-Path (Join-Path $Out 'code') $named[$top]) $item.FullName.Substring($top.Length + 1)
+        $to = Join-Path (Join-Path (Join-Path $Out 'code') $named[$top]) $item.FullName.Substring($top.Length).TrimStart('\', '/')
         if ($Continue -and (Test-Path -LiteralPath $to)) { $had++; continue }
         if (Test-Stop) { break copying }
         try {
@@ -391,7 +396,7 @@ foreach ($top in $tops) { $named[$top] = Get-FreeName (Split-Path $top -Leaf) @(
   }
 }
 Save ($places | ForEach-Object {
-    $f = (Expand $_.folder).TrimEnd('\', '/'); $top = $tops | Where-Object { $f -eq $_ -or $f.StartsWith($_ + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') } | Select-Object -First 1
+    $f = Get-Folder $_.folder; $top = $tops | Where-Object { $f -eq $_ -or $f.StartsWith($_ + [IO.Path]::DirectorySeparatorChar, 'OrdinalIgnoreCase') } | Select-Object -First 1
     [pscustomobject]@{ site = $_.site; address = $_.address; names = $_.names; code = (('code/' + $named[$top] + $f.Substring($top.Length)) -replace '\\', '/') }
   }) 'sites.csv'
 Save $left 'left-out.csv'
@@ -464,6 +469,8 @@ foreach ($d in $Database) {
   }
 }
 
-[ordered]@{ server = $Name; collected = (Get-Date).ToString('yyyy-MM-dd'); finished = -not ($stopped -or @($notes | Where-Object { $_ -match '-Continue' }).Count); files = $copied + $had; files_with_secrets_hidden = $hidden + $(if ($before) { $before.files_with_secrets_hidden } else { 0 }); left_out = $left.Count; logs = $window; log_times = 'UTC'; notes = @($notes) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Out 'collected.json') -Encoding UTF8
+$about = [ordered]@{ server = $Name; collected = (Get-Date).ToString('yyyy-MM-dd'); finished = -not ($stopped -or @($notes | Where-Object { $_ -match '-Continue' }).Count); files = $copied + $had; files_with_secrets_hidden = $hidden + $(if ($before) { $before.files_with_secrets_hidden } else { 0 }); left_out = $left.Count; logs = $window; log_times = 'UTC'; notes = @($notes) } | ConvertTo-Json -Depth 5
+# Set-Content would put a mark at the front that other tools trip over.
+[IO.File]::WriteAllText((Join-Path $Out 'collected.json'), $about)
 $last = if ($stopped) { 'Not finished: see the last lines above.' } else { 'Done.' }
 Write-Host "$last $copied files copied$(if ($had) { ", $had already there" }), $hidden of them with a password or key hidden. Everything is in $Out."
