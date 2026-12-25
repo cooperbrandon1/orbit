@@ -5,7 +5,7 @@ description: Read an app's code onto the Orbit knowledge map: what people can do
 
 # Knowledge survey
 
-**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
 The code says what the software does. Read it and write that down; nobody has to confirm it. What the software should do, and why, comes from people. So a survey leaves a person only what the code can't settle:
 
@@ -17,7 +17,7 @@ Everything nobody asks about stays as the code has it, in a new version too.
 
 ## Start
 
-1. **Find both repos:** the knowledge repo (`orbit.config.yaml` and `nodes/`) and the code repo. Real company code and knowledge never go in the public Orbit framework repo.
+1. **Find both repos:** the knowledge repo (`orbit.config.yaml` and `nodes/`) and the code repo. This writes to the knowledge repo, so it needs a working copy: if there is none here, `~/.orbit/settings.json` may have its address, and you can clone it beside the code. Real company code and knowledge never go in the public Orbit framework repo.
 2. **Ask who is running the survey** and record their git host username. They are `raised_by` on the questions.
 3. **See where things stand:**
    ```

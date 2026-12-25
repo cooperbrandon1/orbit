@@ -5,13 +5,13 @@ description: Check a requirement, ticket, design or planned change against the O
 
 # Knowledge check
 
-**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
 Catch the conflict between a requirement and how the business works while it is still cheap: before the code.
 
 ## Steps
 
-1. Find the knowledge repo (`orbit.config.yaml` and `nodes/`). If there isn't one, say so and stop: there is nothing to check against.
+1. **Get to the map.** If you have Orbit's own tools (`search`, `context`, `affected`, `report`), use them wherever a command below has the same name. They fetch the map and keep it current, so nobody needs a copy of the knowledge repo. When they say no map is set, ask the person for their knowledge repo's git address once and call `use_map` with it. Without the tools, find the knowledge repo on this machine (`orbit.config.yaml` and `nodes/`). If there is neither, say so and stop: there is nothing to check against.
 2. Pull out of the requirement the people, actions, terms and systems it mentions. Find each on the map:
    ```
    orbit search <knowledge-dir> <words>
@@ -44,7 +44,7 @@ Always show trust words. Treat Unreviewed knowledge as a lead, not a fact, and I
 
 ## While you work: when the map is wrong, or someone corrects you
 
-You are often the first to see that the map has fallen behind. Record it so the next person or agent doesn't build on it. Write files in the knowledge repo, say in one line what you wrote, and don't commit or push unless asked.
+You are often the first to see that the map has fallen behind. Record it so the next person or agent doesn't build on it. With a working copy of the knowledge repo, write files there, say in one line what you wrote, and don't commit or push unless asked. Without one, show the person the report you would send, and call the `report` tool once they say yes: it goes to the knowledge repo as a branch.
 
 **What you find doesn't match a node** (code, a screen, data, a document newer than the node): write a report. Never edit the node or change its status yourself; a person decides, and the trust word stays until they do.
 

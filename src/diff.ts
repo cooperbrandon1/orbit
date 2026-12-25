@@ -7,26 +7,40 @@ import { mergedInto } from "./merge.js";
 import { isSpoken } from "./sources.js";
 import { statedSteps } from "./steps.js";
 
+const BIG = 512 * 1024 * 1024;
 const git = (dir: string, args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
 
-/** Files of the knowledge root as they were at a git revision. */
-export function gitSource(root: string, ref: string): FileSource {
+/** Files of the knowledge root as they were at a git revision. `folder` says where they are in a bare repo, which has no folders to stand in. */
+export function gitSource(root: string, ref: string, folder?: string): FileSource {
   const abs = resolve(root);
-  const prefix = git(abs, ["rev-parse", "--show-prefix"]).trim();
-  let names: string[] = [];
+  // A bare repo is named outright: some people tell git never to use one it comes across.
+  const run = (args: string[], input?: string) => execFileSync("git", [...(folder === undefined ? ["-C", abs] : ["--git-dir", abs]), ...args], { input, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "ignore"], maxBuffer: BIG, windowsHide: true });
+  const prefix = folder ?? git(abs, ["rev-parse", "--show-prefix"]).trim();
+  const blobs = new Map<string, string>();
   try {
-    names = git(abs, ["ls-tree", "-r", "--name-only", ref, "--", "."])
-      .split("\n")
-      .filter(Boolean)
-      .map((p) => (p.startsWith(prefix) ? p.slice(prefix.length) : p));
+    for (const line of run(["ls-tree", "-r", "-z", "--full-tree", `${ref}:${prefix.replace(/\/$/, "")}`]).toString("utf8").split("\0")) {
+      const [, sha, path] = line.match(/^\d+ blob (\w+)\t([\s\S]+)$/) ?? [];
+      if (path) blobs.set(path, sha);
+    }
   } catch {
-    names = [];
+    // No such revision, or nothing in that folder then.
   }
-  const set = new Set(names);
+  // One git for all of them: starting one for each file takes half a minute on Windows with a few hundred.
+  let texts: Map<string, string> | undefined;
+  const all = () => {
+    const shas = [...new Set([...blobs].filter(([p]) => /\.ya?ml$/i.test(p)).map(([, sha]) => sha))], out = new Map<string, string>();
+    const raw = shas.length ? run(["cat-file", "--batch"], shas.join("\n") + "\n") : Buffer.alloc(0);
+    for (let at = 0; at < raw.length; ) {
+      const end = raw.indexOf(10, at), [sha, , size] = raw.toString("latin1", at, end).split(" ");
+      out.set(sha, raw.toString("utf8", end + 1, end + 1 + Number(size)));
+      at = end + 2 + Number(size);
+    }
+    return out;
+  };
   return {
-    list: (dir) => names.filter((p) => p.startsWith(dir + "/")).sort(),
-    read: (p) => git(abs, ["show", `${ref}:${prefix}${p}`]),
-    exists: (p) => set.has(p),
+    list: (dir) => [...blobs.keys()].filter((p) => p.startsWith(dir + "/")).sort(),
+    read: (p) => (texts ??= all()).get(blobs.get(p) ?? "") ?? run(["show", `${ref}:${prefix}${p}`]).toString("utf8"),
+    exists: (p) => blobs.has(p),
   };
 }
 

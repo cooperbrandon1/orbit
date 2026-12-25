@@ -22,6 +22,8 @@ import { distinct, merge, MergeError, writeText } from "./merge.js";
 import { parseLinkRef, stampFile, StampError, stampText } from "./stamp.js";
 import { renderMap } from "./viz.js";
 import { latest, readResults } from "./results.js";
+import { lookUp } from "./mcp.js";
+import { serve } from "./serve.js";
 import { includesText, readable, readIncludes } from "./includes.js";
 import { brokenSources, brokenTables, copyOf, listCodeFiles, sourceFiles, survey, surveyText } from "./survey.js";
 import { stepsOf } from "./steps.js";
@@ -31,8 +33,6 @@ import { today } from "./today.js";
 import { parity, parityText } from "./parity.js";
 import { changedSince, commitsSince, drift, driftText, noHistory } from "./drift.js";
 import { initRepo, initText } from "./init.js";
-import { matchesAny } from "./glob.js";
-import { fieldList } from "./graph.js";
 const HELP = `orbit: a knowledge map for software teams, kept as YAML in git.
 Connects what the business needs to the code and infrastructure that deliver it.
 
@@ -112,6 +112,9 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
                                  What calling a stored procedure, or saving to a table, sets off inside a SQL Server
                                  database, all the way down: the procedures and functions it runs, the triggers that
                                  fire, and every table read and changed. Read from the SQL itself, with no model.
+  mcp [knowledge-dir|address]    The map as tools for a coding agent in any repo, over the Model Context Protocol. The
+                                 plugins for Claude Code and Codex start it by themselves. It fetches the map from the
+                                 knowledge repo and keeps it current, so nobody has to clone it.
   blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
   viz [--out <file>] [--focus <id>] [--results <file>]...
@@ -345,19 +348,9 @@ function main(argv) {
         case "context": {
             if (!args.length)
                 return usage("context needs node ids or file paths.");
-            const ids = new Set();
-            for (const a of args) {
-                const found = named(g, a);
-                if (found.length)
-                    for (const n of found)
-                        ids.add(n.id);
-                else
-                    for (const n of g.ofType("implementation"))
-                        if (matchesAny(a, fieldList(n, "paths")))
-                            ids.add(n.id);
-            }
-            print(contextMarkdown(g, [...ids].length ? [...ids] : args));
-            return ids.size ? 0 : 1;
+            const ids = lookUp(g, args, { repo: values.repo });
+            print(contextMarkdown(g, ids.length ? ids : args));
+            return ids.length ? 0 : 1;
         }
         case "affected": {
             let files = args;
@@ -626,10 +619,20 @@ function usage(msg) {
     console.error(`${msg}\n\n${HELP}`);
     return 2;
 }
-try {
-    process.exitCode = main(process.argv.slice(2));
-}
-catch (e) {
+const stop = (e) => {
     console.error(`orbit: ${e.message}`);
     process.exitCode = 2;
+};
+const [first, second] = process.argv.slice(2);
+if (first === "mcp" && second !== "--help" && second !== "-h") {
+    // The one command that keeps running: it ends when whatever started it goes away, even halfway through a fetch.
+    serve(JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version, second).then(() => process.exit(0), stop);
+}
+else {
+    try {
+        process.exitCode = main(process.argv.slice(2));
+    }
+    catch (e) {
+        stop(e);
+    }
 }

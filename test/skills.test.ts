@@ -33,6 +33,20 @@ test("each skill is named after its folder, says when to use it, and is in the R
   }
 });
 
+test("Claude Code and Codex install the same plugin, and each can find the server in it", () => {
+  const json = (p: string) => JSON.parse(readFileSync(at(p), "utf8"));
+  const one = json("plugin/.claude-plugin/plugin.json"), other = json("plugin/.codex-plugin/plugin.json"), { version } = json("package.json");
+  assert.deepEqual([one.version, other.version, other.name, other.description], [version, version, one.name, one.description]);
+  assert.deepEqual([other.skills, other.mcpServers], ["./skills/", "./codex.mcp.json"]);
+  const cli = "cli/dist/src/cli.js", claude = json("plugin/.mcp.json").mcpServers.orbit, codex = json("plugin/codex.mcp.json").mcpServers.orbit;
+  assert.deepEqual([claude.command, claude.args], ["node", ["${CLAUDE_PLUGIN_ROOT}/" + cli, "mcp"]]);
+  // Codex leaves ${…} as it is and starts the server where `cwd` says, seen from the plugin's folder.
+  assert.deepEqual([codex.command, codex.args, codex.cwd], ["node", ["./" + cli, "mcp"], "."]);
+  assert.ok(codex.env_vars.includes("SSH_AUTH_SOCK") && codex.env_vars.includes("HTTPS_PROXY"), "what git needs to sign in and get out");
+  const lists = [json(".claude-plugin/marketplace.json"), json(".agents/plugins/marketplace.json")];
+  for (const l of lists) assert.deepEqual([l.name, l.plugins[0].name, l.plugins[0].source.ref, l.plugins[0].source.url], ["orbit", "orbit", "release", lists[0].plugins[0].source.url]);
+});
+
 test("the interview skill's table has every link in the model", () => {
   const { text } = skills.find((s) => s.name === "knowledge-interview")!;
   for (const l of CORE_LINK_TYPES) assert.match(text, new RegExp(`^\\| .*\`${l.id}\``, "m"), `${l.id} is in the table`);

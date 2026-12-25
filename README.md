@@ -46,14 +46,33 @@ orbit viz ~/tools/orbit/examples/bakery --out bakery-map.html
 
 [`examples/bakery`](examples/bakery) is a fictional bakery chain with eleven apps, including an old classic ASP and VB.NET estate; [`examples/bakery-code`](examples/bakery-code) is its code. Every company, person and system in them is made up.
 
-## Claude Code plugin
+## Plugins for Claude Code and Codex
+
+In Claude Code:
 
 ```
 /plugin marketplace add cooperbrandon1/orbit
 /plugin install orbit@orbit
 ```
 
-The plugin carries its own copy of the CLI; it needs only Node.js 20 or later. Update with `claude plugin marketplace update orbit`, then `claude plugin update orbit@orbit`, and restart Claude Code.
+In Codex:
+
+```
+codex plugin marketplace add cooperbrandon1/orbit
+codex plugin add orbit@orbit
+```
+
+Each carries its own copy of the CLI and needs only git and Node.js 20 or later. To update, run `claude plugin marketplace update orbit` and `claude plugin update orbit@orbit`, or `codex plugin marketplace upgrade orbit` and `codex plugin add orbit@orbit`. Then restart the tool.
+
+### The map in every repo
+
+Nobody has to clone the knowledge repo to work with it. The plugin runs a small server on the dev's own machine and gives their agent the map as tools. Say once, in any session, which map to use:
+
+> Use the Orbit map at https://github.com/example-bakery/knowledge
+
+From then on it fetches the map by itself and keeps it current, in every code repo and in both tools, with the git sign-in already on the machine. The agent is told to look up the files it is about to change before it writes code: what they do, what nobody has decided yet, which rules apply, and what else the change reaches. When it finds the map is wrong, it can send a report to a branch of the knowledge repo, for a person to look at. [How it works](docs/commands.md#the-map-in-every-repo).
+
+### Skills
 
 | Skill | Use it to |
 |---|---|

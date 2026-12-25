@@ -5,7 +5,7 @@ description: Read existing documents (wiki pages, Word and PDF files, READMEs an
 
 # Knowledge import
 
-**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
 A document is a person's statement, written down. That is why it can put knowledge on the map when code cannot: someone meant it. It is also why everything you import is **Unreviewed**: the person may have been wrong, the page may be years out of date, and nobody has checked. Import, say where it came from and how old it is, and flag it for a double-check. You never mark anything confirmed and never fill in `reviewed_by`.
 

@@ -52,6 +52,7 @@ orbit includes --code-dir <dir> [--map /includes=<dir>]...  What builds what in,
 orbit procs --schema <database>=<path> [--from <procedure or table>]  What calling a stored procedure, or saving to a table, sets off
                                               inside a SQL Server database, all the way down, triggers included. Read from the SQL, with no model.
                                               Without --from: what is in there, what runs on its own, and what can't be followed.
+orbit mcp [dir|address]                       The map as tools for a coding agent in any repo. The plugins start it (see "The map in every repo").
 orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --focus opens it on one node's page.
            [--results <file>]...              Shows what automated tests last said about each use case (see "Test results").
                                               What people pick on it stays in their browser until they copy it out for `answer --from`.
@@ -63,7 +64,31 @@ orbit viz [dir] [--out file] [--focus id]     The map, as one HTML file. --focus
 
 `--json` works on `validate`, `coverage`, `affected`, `diff`, `survey`, `parity`, `drift`, `calls`, `similar`, `confirm`, `override`, `reject`, `search`, `gaps`, `data` and `procs`.
 
-Every command takes the knowledge repo's folder first (or `-C <dir>`), except `includes` and `procs`, which read code and need none.
+Every command takes the knowledge repo's folder first (or `-C <dir>`), except `includes` and `procs`, which read code and need none, and `mcp`, which fetches its own.
+
+## The map in every repo
+
+`orbit mcp` gives a coding agent the map as tools, over the [Model Context Protocol](https://modelcontextprotocol.io). The plugins for Claude Code and Codex start it on the dev's own machine. There is nothing to host, and nobody clones the knowledge repo.
+
+| Tool | What the agent gets |
+|---|---|
+| `context` | What to know before changing some files, or about anything on the map by name. The same as `orbit context`. |
+| `affected` | What else a change to some files reaches. The same as `orbit affected`. |
+| `search` | Things on the map, by plain words. |
+| `report` | Sends a mismatch to the knowledge repo as a question on a branch of its own. It changes nothing on the map, and the agent shows the person first. |
+| `use_map` | Sets which knowledge repo to use. Once for each machine, with an address a person gives. |
+
+- **Which map:** the one set with `use_map`, for every code repo on the machine and every tool. A session inside a knowledge repo uses the files there, uncommitted changes included. `ORBIT_KNOWLEDGE` in the environment, or an address after `orbit mcp`, wins over both. When the map is in a folder of a bigger repo, put the folder after a `#`: `https://github.com/example-bakery/monorepo#knowledge`.
+- **How it stays current:** it looks for something newer when its copy is more than five minutes old. Off the network the last copy still answers, and says so. Every answer ends with which map it came from and the day that last changed.
+- **Signing in** is git's job. If `git ls-remote <address>` works on the machine, so does this. An address with a password in it is refused.
+- **What it keeps:** `~/.orbit/settings.json` has the address, and `~/.orbit/maps/` a bare copy of the knowledge repo, read straight from git. Treat that copy like the knowledge repo itself. `ORBIT_HOME` moves both.
+- **What it can't do:** answer a question, confirm anything or change what is on the map. Those take a person.
+
+Any other tool that runs MCP servers can start it, from a clone of the `release` branch:
+
+```json
+{ "mcpServers": { "orbit": { "command": "node", "args": ["/path/to/orbit/dist/src/cli.js", "mcp"] } } }
+```
 
 ## Test results
 

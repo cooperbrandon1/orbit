@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync as run_, type ExecFileSyncOptions } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,18 +9,20 @@ import { follow, readDatabase } from "../src/procs.js";
 import { readSchema } from "../src/tables.js";
 
 // The script that collects an old system off its server, run on a made-up one: IIS's settings, a folder of logs and the
-// example's code. GitHub's machines have PowerShell; without it these are skipped. No SQL Server and no Windows here, so
-// the queries and the scheduled tasks have not run anywhere in this repo.
+// example's code. GitHub's machines have PowerShell; without it these are skipped. The queries run on a real
+// SQL Server in CI, in test/on-sql-server.ps1.
 
+// A run that never comes back fails its test instead of holding up the rest.
+const execFileSync = (file: string, args: string[], options: ExecFileSyncOptions) => run_(file, args, { timeout: 90_000, ...options }) as string;
 const SCRIPT = fileURLToPath(new URL("../../plugin/skills/knowledge-discover/collect.ps1", import.meta.url));
 const CODE = fileURLToPath(new URL("../../examples/bakery-code", import.meta.url));
 const SHELL = process.env.ORBIT_PWSH ?? "pwsh";
-const has = (() => { try { execFileSync(SHELL, ["-v"], { stdio: "ignore" }); return true; } catch { return false; } })();
+const has = (() => { try { execFileSync(SHELL, ["-NoProfile", "-NonInteractive", "-Command", "exit 0"], { stdio: "ignore" }); return true; } catch { return false; } })();
 const skip = has ? false : "no PowerShell here";
 const pwsh = (command: string) => execFileSync(SHELL, ["-NoProfile", "-NonInteractive", "-Command", command], { encoding: "utf8", stdio: "pipe" });
 const quote = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const lib = (command: string) => JSON.parse(pwsh(`. ${quote(SCRIPT)} -Library; ${command} | ConvertTo-Json -Depth 5 -Compress`));
-const files = (dir: string) => (readdirSync(dir, { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isFile(): boolean }[]).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
+const files = (dir: string) => (readdirSync(dir, { recursive: true, withFileTypes: true }) as { name: string; parentPath: string; isFile(): boolean }[]).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).replaceAll("\\", "/"));
 const csv = (file: string) => readFileSync(file, "utf8").replace(/^\uFEFF/, "").trim().split(/\r?\n/).map((l) => [...l.matchAll(/"([^"]*)"/g)].map((m) => m[1]));
 
 test("passwords and keys are taken out of code, and everything else about it stays", { skip }, () => {
@@ -149,7 +151,7 @@ test("one run on a made-up server: the code without its passwords, the addresses
     <siteDefaults><logFile directory="${join(dir, "logs")}" /></siteDefaults>
     <site name="Trade desk" id="2">
       <application path="/"><virtualDirectory path="/" physicalPath="${join(CODE, "TradeDesk")}" /><virtualDirectory path="/includes" physicalPath="${join(CODE, "Includes")}" /></application>
-      <application path="/prices"><virtualDirectory path="/" physicalPath="${join(www, "PriceBook")}" /><virtualDirectory path="/2019" physicalPath="${join(www, "PriceBook/backup")}" /></application>
+      <application path="/prices"><virtualDirectory path="/" physicalPath="${www}/../www/PriceBook/" /><virtualDirectory path="/2019" physicalPath="${join(www, "PriceBook/backup")}" /></application>
       <bindings><binding protocol="http" bindingInformation="10.20.0.15:80:trade.bakery.example" /></bindings>
     </site></sites></system.applicationHost></configuration>`);
   const run = (...more: string[]) => execFileSync(SHELL, ["-NoProfile", "-NonInteractive", "-File", SCRIPT, "-Out", out, "-Name", "office-server", "-IisConfig", config, ...more], { encoding: "utf8", stdio: "pipe" });

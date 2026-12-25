@@ -99,7 +99,7 @@ test("every rule in the pages' styles is for the pages, so none of it touches Sy
   const css = HTML.slice(HTML.indexOf("<style>") + 7, HTML.indexOf("</style>")).replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith("@") && !/^(from|to|\d+%)/.test(s));
   assert.ok(selectors.length > 150);
-  assert.deepEqual(selectors.flatMap((s) => s.split(/,(?![^(]*\))/)).map((s) => s.trim()).filter((s) => !/^(\.pages|\.toast|(\[data-going="back"\])?::view-transition)/.test(s)), []);
+  assert.deepEqual(selectors.flatMap((s) => s.split(/,(?![^(]*\))/)).map((s) => s.trim()).filter((s) => !/^(\.pages|\.toast|(\[data-going="(back|left|right)"\])?::view-transition)/.test(s)), []);
 });
 
 // ------------------------------------------------------------ what the reader picks, on the page and once it is written down

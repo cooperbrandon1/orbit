@@ -24,13 +24,34 @@ jobs:
         with:
           path: site
 
+  windows:
+    # Most of the people this is for work on Windows: the map server, git and the script that collects from a server
+    # have to work there, that script in the Windows PowerShell (5.1) their servers have.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The database half of that script, on a real SQL Server. It comes with the machine and needs no account.
+      - run: npm run build
+      - run: sqllocaldb start MSSQLLocalDB
+      - run: powershell -NoProfile -File test/on-sql-server.ps1
+        timeout-minutes: 4
+      - run: npm test
+        env:
+          ORBIT_PWSH: powershell
+
   release:
     # Publishes what passed on main as a commit with the compiled code in dist/, on the `release` branch and
     # as a version tag (v<package.json version>, once per version). Each release commit sits on top of the last
     # one, so a clone of `release` updates with a plain `git pull`. Install from a clone, not a git URL: npm
     # installs a git URL globally as a link into its own temp folder, which it later empties. See the README.
     if: github.event_name == 'push'
-    needs: check
+    needs: [check, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

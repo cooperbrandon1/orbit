@@ -5,13 +5,13 @@ description: Build the new version of an app from the Orbit knowledge map, one u
 
 # Knowledge rewrite
 
-**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
+**Running Orbit:** `orbit` in the commands below means the CLI this plugin ships: `node "${CLAUDE_PLUGIN_ROOT}/cli/dist/src/cli.js"`. In Codex, where that variable is empty, it is `cli/dist/src/cli.js` in the plugin folder, two folders up from this file. Run it that way even if an `orbit` command is installed, so the CLI matches these instructions. Only if that file doesn't exist (a development copy of the plugin) use an installed `orbit`; if there is none either, say the plugin needs reinstalling from the Orbit marketplace.
 
 Three things say what to build. The map says what people do, which rules hold and who else depends on it. The old code has the details. The tests say whether the new version does the same. Take one use case through to the end before you start the next.
 
 ## Find the pieces
 
-1. **The knowledge repo** (`orbit.config.yaml` and `nodes/`), **the old code, the new code** if there is any yet, and **the tests** that run against the old version. Ask once for what you can't find. Ask for the git host username of the person you are working with too: they are the author of what you write on the map.
+1. **The knowledge repo** (`orbit.config.yaml` and `nodes/`), **the old code, the new code** if there is any yet, and **the tests** that run against the old version. Ask once for what you can't find. This writes to the knowledge repo, so it needs a working copy: if there is none here, `~/.orbit/settings.json` may have its address, and you can clone it beside the code. Ask for the git host username of the person you are working with too: they are the author of what you write on the map.
 2. **Is the map about this code?**
    ```
    orbit drift <knowledge-dir> --code-dir <old-code> --repo <old-repo>

@@ -337,13 +337,20 @@
   .pages .facts-list dd { margin-bottom: 10px; }
 }
 
-/* A tile grows into the page it opens, and going back shrinks the page into its tile. */
+/* A tile grows into the page it opens, and going back shrinks the page into its tile. A tab slides in from its own side. */
 ::view-transition-group(orbit-page) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); background: var(--bg); border-radius: 12px; overflow: clip; box-shadow: 0 10px 34px rgba(var(--shade), 0.22); }
 ::view-transition-old(orbit-page) { width: 100%; height: 100%; object-fit: none; object-position: top left; animation-duration: 0.14s; }
 ::view-transition-new(orbit-page) { width: 100%; height: auto; animation-duration: 0.24s; animation-delay: 0.05s; animation-fill-mode: both; }
 [data-going="back"]::view-transition-old(orbit-page) { height: auto; object-fit: fill; }
 [data-going="back"]::view-transition-new(orbit-page) { height: 100%; object-fit: none; object-position: top left; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+::view-transition { background: var(--bg); }
+::view-transition-group(orbit-top), ::view-transition-group(orbit-tab) { animation-duration: 0.34s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+[data-going="left"]::view-transition-old(root), [data-going="right"]::view-transition-old(root) { animation: 0.12s ease-in both orbit-out; }
+[data-going="left"]::view-transition-new(root), [data-going="right"]::view-transition-new(root) { animation: 0.34s cubic-bezier(0.2, 0, 0, 1) 0.06s both orbit-in; }
+[data-going="left"]::view-transition-old(root), [data-going="left"]::view-transition-new(root) { --way: -1; }
+@keyframes orbit-out { to { opacity: 0; transform: translateX(calc(var(--way, 1) * -40px)); } }
+@keyframes orbit-in { from { opacity: 0; transform: translateX(calc(var(--way, 1) * 72px)); } }
 @media (prefers-reduced-motion: reduce) { .pages .tile, .pages .thing, .pages .step { transition: none; } .pages a.tile:hover { transform: none; } }
 </style>
 
@@ -1154,14 +1161,15 @@ const isSystem = (raw) => /^(system|full)(-|$)/.test(raw);
 const here = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return location.hash.slice(1); } };
 document.getElementById("foot").innerHTML = `<a href="#answers" class="given" id="given" hidden></a><a href="#all">Everything on the map</a><a href="#about">About this map</a><span>Drawn ${day(D.generatedAt.slice(0, 10))}</span>${document.getElementById("orbit-logo").innerHTML}`;
 function nav(which) { for (const a of document.querySelectorAll("[data-nav]")) a.dataset.nav === which ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
-function draw(fresh = true) {
-  let raw = here(), next;
-  if (fresh) { hover = pinned = form = null; }
-  next = find(raw) ?? lost();
-  if (next.go) {
-    try { history.replaceState(history.state, "", next.go); } catch { location.hash = next.go; }
-    next = find(next.go.slice(1)) ?? lost();
-  }
+/** What the address shows, moving on from an old one to where it went. */
+function place(fresh) {
+  if (fresh) hover = pinned = form = null;
+  const next = find(here()) ?? lost();
+  if (!next.go) return next;
+  try { history.replaceState(history.state, "", next.go); } catch { location.hash = next.go; }
+  return find(next.go.slice(1)) ?? lost();
+}
+function draw(fresh = true, next = place(fresh)) {
   shown = next;
   resized.disconnect();
   page.innerHTML = next.html;
@@ -1177,32 +1185,40 @@ try { history.scrollRestoration = "manual"; } catch {}
 let step = 0, clicked = null, was = null;
 const scrolls = new Map();
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+const tabs = [...document.querySelectorAll("[data-nav]")].map((a) => a.dataset.nav);
+/** Where a page sits among the tabs, left to right. What is under none of them is past the last one. */
+const seat = (which) => { const i = tabs.indexOf(which); return i < 0 ? tabs.length : i; };
+const parsed = (html) => { const t = document.createElement("template"); t.innerHTML = html; return t.content; };
+const tileFor = (box, href) => [...box.querySelectorAll("a.tile, a.near")].find((el) => el.getAttribute("href") === href);
 function arrive() {
-  const raw = here(), old = was;
-  if (isSystem(raw)) { view.hidden = true; was = null; nav("system"); return; }
+  const raw = here(), old = was, system = isSystem(raw);
   const known = history.state?.orbit, now = known ?? (old === null && !step ? 0 : step + 1), back = known !== undefined && known < step;
   if (known === undefined) try { history.replaceState({ orbit: now }, ""); } catch {}
-  const from = clicked?.isConnected && clicked.getAttribute("href") === location.hash ? clicked : null;
+  const from = clicked?.isConnected && clicked.getAttribute("href") === location.hash ? clicked : null, tile = from?.matches(".tile, .near");
   clicked = null;
+  const next = system ? { nav: "system" } : place(true), side = seat(next.nav) - seat(document.querySelector("[data-nav][aria-current]")?.dataset.nav);
   step = now;
   was = location.hash;
-  const top = () => scrollTo(0, back || known !== undefined && known > now ? scrolls.get(now) ?? 0 : 0);
   const words = raw.startsWith("search/") ? raw.slice(7) : "";
-  if (field.value.trim() !== words) field.value = words;
-  if (view.hidden || old === null || still.matches || !document.startViewTransition || !(from || back)) {
-    view.hidden = false;
-    draw();
-    top();
-    return;
-  }
+  if (!system && field.value.trim() !== words) field.value = words;
+  const change = () => {
+    dispatchEvent(new Event("orbit:arrive"));
+    view.hidden = system;
+    if (system) { nav("system"); return; }
+    draw(true, next);
+    scrollTo(0, back || known !== undefined && known > now ? scrolls.get(now) ?? 0 : 0);
+  };
+  // A tile opens. Going up shrinks the page into its tile, where there is one. Between tabs the page slides the way the tabs sit.
+  const up = back || from && !tile, going = tile ? "in" : up && !system && tileFor(parsed(next.html), old) ? "back" : side && !words && (from || known !== undefined) ? (side > 0 ? "right" : "left") : up ? "back" : null;
+  if (old === null || !going || still.matches || !document.startViewTransition) { change(); return; }
   const named = [], name = (el) => { if (el) { el.style.viewTransitionName = "orbit-page"; named.push(el); } }, clear = () => { while (named.length) named.pop().style.viewTransitionName = ""; };
-  name(from ?? page);
-  root.dataset.going = back ? "back" : "in";
+  const slides = going === "left" || going === "right";
+  if (!slides) name(tile ? from : page);
+  root.dataset.going = going;
   const move = document.startViewTransition(() => {
     clear();
-    draw();
-    top();
-    name(back ? [...page.querySelectorAll("a.tile, a.near")].find((el) => el.getAttribute("href") === old) : page);
+    change();
+    if (!slides) name(tile ? page : tileFor(page, old));
   });
   // Two moves in a row skip the first one's motion, which is no error.
   move.ready.catch(() => {});
@@ -1227,6 +1243,7 @@ function goTo(id) {
   el.scrollIntoView({ behavior: still.matches ? "auto" : "smooth", block: "center" });
   el.querySelector("summary")?.focus({ preventScroll: true });
 }
+document.getElementById("top").addEventListener("click", (e) => { clicked = e.target.closest("a"); });
 const openForm = (key, kind) => { form = { key, kind }; again(); const f = page.querySelector(".form textarea"); f?.focus(); if (f?.value) f.select(); };
 view.addEventListener("click", (e) => {
   const a = e.target.closest("a"), t = (s) => e.target.closest(s);

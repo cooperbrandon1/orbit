@@ -1,0 +1,2 @@
+# The same files on Windows as everywhere else: the tests compare text, and a script or a plugin installed from here is read as it is.
+* text=auto eol=lf
