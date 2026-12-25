@@ -89,7 +89,7 @@ function dependentLine(d) {
     return `${d.node.title}${where} on ${d.on.title}${calls}.`;
 }
 /** "When does a change start? After the next cutoff (Rosa said so on …), or straight away (the Trade desk does this)? Ask rosa." */
-const decideLine = (d) => `${d.gap.question} ${sidesText(d)}${d.gap.route_to ? ` Ask ${d.gap.route_to}.` : ""}`;
+export const decideLine = (d) => `${d.gap.question} ${sidesText(d)}${d.gap.route_to ? ` Ask ${d.gap.route_to}.` : ""}`;
 /** "Confirm a delivery (Unreviewed), in Driver app, after Follow a delivery route" */
 function laterLine(g, h, trust) {
     const where = appsOf(g, h.node.id).map((x) => x.title).join(", ");

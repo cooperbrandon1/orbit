@@ -23,6 +23,7 @@ import { parseLinkRef, stampFile, StampError, stampText } from "./stamp.js";
 import { renderMap } from "./viz.js";
 import { latest, readResults } from "./results.js";
 import { lookUp } from "./mcp.js";
+import { runHook } from "./run-hook.js";
 import { serve } from "./serve.js";
 import { includesText, readable, readIncludes } from "./includes.js";
 import { brokenSources, brokenTables, copyOf, listCodeFiles, sourceFiles, survey, surveyText } from "./survey.js";
@@ -115,6 +116,9 @@ Usage: orbit <command> [knowledge-dir] [options]   (knowledge-dir defaults to .)
   mcp [knowledge-dir|address]    The map as tools for a coding agent in any repo, over the Model Context Protocol. The
                                  plugins for Claude Code and Codex start it by themselves. It fetches the map from the
                                  knowledge repo and keeps it current, so nobody has to clone it.
+  hook                           What the plugins run when an agent is about to change a file. It reads the coding tool's
+                                 message from its input, and holds the edit once when the map has something on that file
+                                 the agent hasn't looked at.
   blast <id|name>                What stops working if a server, database, third party, app or use case goes down,
                                  or shared code breaks, and what it relies on.
   viz [--out <file>] [--focus <id>] [--results <file>]...
@@ -623,10 +627,15 @@ const stop = (e) => {
     console.error(`orbit: ${e.message}`);
     process.exitCode = 2;
 };
+const version = () => JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
 const [first, second] = process.argv.slice(2);
 if (first === "mcp" && second !== "--help" && second !== "-h") {
     // The one command that keeps running: it ends when whatever started it goes away, even halfway through a fetch.
-    serve(JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version, second).then(() => process.exit(0), stop);
+    serve(version(), second).then(() => process.exit(0), stop);
+}
+else if (first === "hook" && second === undefined) {
+    // Nothing it could say about its own trouble is worth stopping an edit for, and the map's tools say it when asked.
+    Promise.resolve().then(() => runHook(version())).catch(() => { });
 }
 else {
     try {

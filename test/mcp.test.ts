@@ -1,16 +1,18 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { contextMarkdown } from "../src/commands.js";
 import { Graph } from "../src/graph.js";
 import { load } from "../src/load.js";
 import { MapCopy } from "../src/map-copy.js";
 import { NEW, OLD, TOOLS, instructions, lookUp, placed, read, reply, reportFile, type Server } from "../src/mcp.js";
+import { validate } from "../src/validate.js";
 
 const at = (p: string) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
 const CLI = at("dist/src/cli.js"), BAKERY = at("examples/bakery");
@@ -143,7 +145,7 @@ test("an agent in a code repo gets the map without anybody cloning it, and it st
 
   // Somebody changes the map; five minutes later so has the copy. Before that nobody asks the server again.
   let now = Date.now();
-  const copy = new MapCopy({ home: t.home, cwd: t.code, now: () => now });
+  const copy = new MapCopy({ home: t.home, cwd: t.code, now: () => now, version: "1" });
   await copy.current();
   writeFileSync(join(t.work, "nodes/concept/crumb.yaml"), "id: concept:crumb\ntype: concept\ntitle: Crumb\nstatus: proposed\ndefinition: The inside of a loaf.\nreview: { author: rosa }\n");
   t.git(t.work, "add", "-A");
@@ -162,7 +164,7 @@ test("an agent in a code repo gets the map without anybody cloning it, and it st
 });
 
 test("an address that doesn't work says what to do, and isn't kept", async () => {
-  const t = team(), copy = new MapCopy({ home: t.home, cwd: t.code, now: Date.now });
+  const t = team(), copy = new MapCopy({ home: t.home, cwd: t.code, now: Date.now, version: "1" });
   await assert.rejects(copy.use("https://ana:rye-42@example.com/knowledge.git"), (e: Error) => /has a password in it/.test(e.message) && !/rye-42/.test(e.message));
   await assert.rejects(copy.use("ext::sh -c touch% /tmp/x"), /isn't a git address/);
   await assert.rejects(copy.use("--upload-pack=touch /tmp/x"), /isn't a git address/);
@@ -204,6 +206,7 @@ test("several tools can start at once on a machine that has never had a copy", a
   writeFileSync(join(t.home, "settings.json"), JSON.stringify({ knowledge: t.url }));
   const said = await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { const s = start(t.code, t.home), r = await s.call("search", { words: "cutoff" }); await s.stop(); return r; }));
   assert.deepEqual(said.filter((r) => r.isError || !/Map: Example Bakery/.test(r.text)), []);
+  assert.equal(readdirSync(join(t.home, "maps")).length, 1, "they share one copy, and nobody leaves one behind");
 });
 
 test("in a knowledge repo it reads the files as they are, changes nobody has committed included", async () => {
@@ -217,4 +220,29 @@ test("in a knowledge repo it reads the files as they are, changes nobody has com
   const fixed = start(t.code, join(t.dir, "elsewhere"), {}, t.work);
   assert.match((await fixed.call("search", { words: "crumb" })).text, /concept:crumb/, "a folder on the command line wins");
   await fixed.stop();
+});
+
+test("what was read is kept beside the copy, says the same, and goes when the map or Orbit changes", async () => {
+  const t = team(), at = (version: string) => new MapCopy({ home: t.home, cwd: t.code, now: Date.now, version });
+  await at("1").use(t.url);
+  const copy = join(t.home, "maps", readdirSync(join(t.home, "maps"))[0]), kept = join(copy, readdirSync(copy).find((f) => /^orbit-\w+\.json$/.test(f))!);
+  const again = (await at("1").here())!;
+  for (const n of g.nodes) assert.equal(contextMarkdown(again, [n.id]), contextMarkdown(g, [n.id]), n.id);
+  assert.deepEqual(validate(again.repo).map((p) => p.message), validate(g.repo).map((p) => p.message));
+
+  // Proof that it is what gets read: a word changed in it shows, until there is a reason to read the files again.
+  const edited = () => writeFileSync(kept, readFileSync(kept, "utf8").replaceAll("Example Bakery", "Somewhere else"));
+  const name = async (version: string) => (await at(version).here())!.repo.config.name;
+  edited();
+  assert.equal(await name("1"), "Somewhere else");
+  assert.equal(await name("2"), "Example Bakery", "another version of Orbit reads the files itself");
+  edited();
+  t.git(t.work, "commit", "-q", "--allow-empty", "-m", "Something new");
+  t.git(t.work, "push", "-q", t.remote, "main");
+  const now = at("2");
+  await now.refresh();
+  assert.equal((await now.here())!.repo.config.name, "Example Bakery", "and so does anybody once the map has changed");
+  writeFileSync(kept, '{"as": "2');
+  assert.equal(await name("2"), "Example Bakery", "half a file is no file");
+  assert.deepEqual(readdirSync(copy).filter((f) => f.startsWith("orbit-")).length, 1);
 });

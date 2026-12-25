@@ -1,12 +1,13 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { gitSource } from "./diff.js";
 import { Graph } from "./graph.js";
 import { diskSource, load, loadFrom } from "./load.js";
 import { isMap, reportFile } from "./mcp.js";
 import { validate } from "./validate.js";
+const short = (s) => createHash("sha256").update(s).digest("hex").slice(0, 8);
 const FRESH_MS = 5 * 60_000, REFRESH_MS = 15_000, FIRST_MS = 120_000;
 const MAP = "refs/orbit/map";
 /** `nodes/` alone could be anybody's folder, so where an agent happens to be counts only with Orbit's own file in it. */
@@ -47,7 +48,7 @@ export class MapCopy {
             return { dir: resolve(where) };
         const [address, folder = ""] = where.split("#");
         const name = basename(address.replace(/[\\/]+$/, "").replace(/\.git$/, "")).replace(/[^\w.-]/g, "-");
-        return { address, folder: folder.replace(/^\/+|\/+$/g, ""), copy: join(this.around.home, "maps", `${name}-${createHash("sha256").update(address).digest("hex").slice(0, 8)}.git`) };
+        return { address, folder: folder.replace(/^\/+|\/+$/g, ""), copy: join(this.around.home, "maps", `${name}-${short(address)}.git`) };
     }
     /** The map to use: what was asked for, else the knowledge repo somebody is working in, else the one saved for this machine. */
     source() {
@@ -65,8 +66,20 @@ export class MapCopy {
     }
     async fetch(s, first) {
         mkdirSync(join(this.around.home, "maps"), { recursive: true });
-        if (!existsSync(join(s.copy, "HEAD")))
-            await git(["init", "-q", "--bare", s.copy]);
+        if (!existsSync(join(s.copy, "HEAD"))) {
+            // Two tools can start at the same moment on a machine that has never had a copy. Each makes an empty one under a name
+            // of its own, and the first one put in place is the one they all use. Git's sample hooks are left out: nothing runs them.
+            const own = `${s.copy}.${process.pid}`;
+            await git(["init", "-q", "--bare", "--template=", own]);
+            try {
+                renameSync(own, s.copy);
+            }
+            catch (e) {
+                rmSync(own, { recursive: true, force: true });
+                if (!existsSync(join(s.copy, "HEAD")))
+                    throw e;
+            }
+        }
         await git(["--git-dir", s.copy, "fetch", "-q", "--no-tags", "--", s.address, `+HEAD:${MAP}`], { timeout: first ? FIRST_MS : REFRESH_MS, ask: first });
         this.fetched = this.around.now();
         this.trouble = "";
@@ -101,8 +114,32 @@ export class MapCopy {
     graphOf(s, commit) {
         const key = `${s.copy}#${s.folder}@${commit}`;
         if (this.last?.key !== key)
-            this.last = { key, graph: new Graph(loadFrom(this.files(s), clean(s.address))) };
+            this.last = { key, graph: new Graph(this.repoOf(s, commit)) };
         return this.last.graph;
+    }
+    /**
+     * The map at one commit. Reading a big one out of its files takes most of a second, and a hook starts from nothing for
+     * every file an agent changes, so what was read is kept in the copy until the map or Orbit changes.
+     */
+    repoOf(s, commit) {
+        const kept = join(s.copy, `orbit-${short(s.folder)}.json`), as = `${this.around.version} ${commit}`;
+        try {
+            const had = JSON.parse(readFileSync(kept, "utf8"));
+            if (had.as === as)
+                return had.repo;
+        }
+        catch {
+            // Not there yet, or half of one: it is read again and replaced.
+        }
+        const repo = loadFrom(this.files(s), clean(s.address)), own = `${kept}.${process.pid}`;
+        try {
+            writeFileSync(own, JSON.stringify({ as, repo }));
+            renameSync(own, kept);
+        }
+        catch {
+            rmSync(own, { force: true });
+        }
+        return repo;
     }
     /** The map as it is now, or an error saying what to do about there being none. */
     async current() {
@@ -119,6 +156,11 @@ export class MapCopy {
             throw new Error(`Couldn't get the map from ${clean(s.address)}: ${this.trouble || "nothing came back"}. The person can check that \`git ls-remote ${clean(s.address)}\` works on this machine, or give another address for \`use_map\`.`);
         const graph = this.graphOf(s, tip.commit);
         return { graph, as: `Map: ${graph.repo.config.name}, last changed ${tip.day} (${tip.commit.slice(0, 7)}).${this.trouble ? ` Couldn't check for anything newer: ${this.trouble}.` : ""}` };
+    }
+    /** The commit of the copy that is here. A folder somebody works in has none, since its files change without one. */
+    async commit() {
+        const s = this.source();
+        return !s || "dir" in s ? undefined : (await this.tip(s))?.commit;
     }
     /** What is here already, without waiting for a network. */
     async here() {
