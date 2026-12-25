@@ -99,15 +99,15 @@ test("statements that write are read off the code, and a button that says Update
     "' UPDATE tblOld SET Gone = 1",
     'sql = "INSERT INTO tblOrders (AcctID, [Due Date], Qty) VALUES (" & id & ")"',
     'sql = "UPDATE [dbo].[tblOrders] SET Paused = 1, Note = \'\' WHERE OrderID = 4"',
-    'sql = "UPDATE tblDevices " & _',
+    'sql = "UPDATE tblTrays " & _',
     '      "SET Returned = 1"',
-    '<input type="submit" value="Update Device">',
+    '<input type="submit" value="Update Order">',
     'sql = "DELETE FROM tblCarts WHERE Age > 7"',
   ].join("\n");
   assert.deepEqual(sqlWrites(asp), [
     { table: "tblOrders", columns: ["AcctID", "Qty"], line: 2 },
     { table: "tblOrders", columns: ["Paused", "Note"], line: 3 },
-    { table: "tblDevices", columns: [], line: 4 },
+    { table: "tblTrays", columns: [], line: 4 },
     { table: "tblCarts", columns: [], line: 7 },
   ]);
 });
@@ -115,7 +115,7 @@ test("statements that write are read off the code, and a button that says Update
 test("a schema is the SQL that makes the tables, or a list of names", () => {
   const sql = "CREATE TABLE [dbo].[Orders] (Id INT NOT NULL, Total DECIMAL(10, 2), CONSTRAINT pk PRIMARY KEY (Id));\nALTER TABLE Orders ADD Paused BIT;\nALTER TABLE Orders DROP COLUMN Total;\nCREATE TABLE Old (Id INT);\nDROP TABLE Old;";
   assert.deepEqual([...readSchema(sql)].map(([t, c]) => [t, [...c]]), [["orders", ["id", "paused"]]]);
-  for (const list of ["TABLE_NAME,COLUMN_NAME\nOrders,Id\nOrders,Paused", "dbo,Orders,Id\ndbo,Orders,Paused", "Orders.Id\nOrders.Paused"]) assert.deepEqual([...readSchema(list)].map(([t, c]) => [t, [...c]]), [["orders", ["id", "paused"]]], list);
+  for (const list of ["TABLE_NAME,COLUMN_NAME\nOrders,Id\nOrders,Paused", "dbo,Orders,Id\ndbo,Orders,Paused", "Orders.Id\nOrders.Paused", "TABLE_CATALOG,TABLE_SCHEMA,TABLE_NAME,COLUMN_NAME,COLUMN_DEFAULT\nBakery,dbo,Orders,Id,\nBakery,dbo,Orders,Paused,\"((0),1)\"", "\uFEFF\"schema\",\"table\",\"column\",\"type\"\n\"dbo\",\"Orders\",\"Id\",\"int\"\n\"dbo\",\"Orders\",\"Paused\",\"bit\""]) assert.deepEqual([...readSchema(list)].map(([t, c]) => [t, [...c]]), [["orders", ["id", "paused"]]], list);
 });
 
 test("code that saves into a column the database dropped is found, with every place that does it", () => {
@@ -149,6 +149,11 @@ test("orbit survey --schema and --strict say so from the command line", () => {
   const r = run("--schema", `db=${schema}`);
   assert.match(r.out, /This code writes to things the database doesn't have \(1\)\. It fails when it runs/);
   assert.match(r.out, /tblOrders\.OldFlag: pay\/Card\.asp:2/);
+  // A folder of scripts, one for each table, does as well as one file.
+  mkdirSync(join(dir, "scripts"));
+  writeFileSync(join(dir, "scripts/tblOrders.sql"), "CREATE TABLE tblOrders (Paid BIT, OldFlag BIT)");
+  writeFileSync(join(dir, "scripts/tblCarts.sql"), "CREATE TABLE tblCarts (Id INT)");
+  assert.doesNotMatch(run("--schema", `db=${join(dir, "scripts")}`).out, /doesn't have/);
   assert.equal(run("--strict").status, 0);
   writeFileSync(join(kb, "read/order.yaml"), readFileSync(join(kb, "read/order.yaml"), "utf8").replace("Card.asp#Charge", "Card.asp#Refund"));
   assert.equal(run("--strict").status, 1);
